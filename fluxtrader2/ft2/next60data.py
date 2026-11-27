@@ -45,6 +45,7 @@ BACK_DAYS = pd.Timedelta(days=10)
 SLICE = "candles_5m_archive"
 TAG = "cw1"                                                  # the before-copies: data/<table>_before_cw1.parquet
 MIN_COVER = 0.95
+COVER = "cover_next60"                                       # the cover's folder under output/allgbm/: <COVER>_<seg>
 
 
 def rows() -> pd.DataFrame:
@@ -450,17 +451,17 @@ def mix() -> dict:
 def cover(seg: str) -> None:
     """The features-only cover of one segment's next sixty (`allgbm.cover`, the list as the members) → output/allgbm/cover_next60_<seg>/."""
     from . import allgbm
-    name = f"cover_next60_{seg}"
+    name = f"{COVER}_{seg}"
     if seg == "pre":
         allgbm.cover(name, LISTS["pre"], (), universe.PRE_END, allgbm.PRE_START, allgbm.PRE_GRIDS, span=allgbm.PRE_SPAN)
-    elif seg == "f12":
+    elif seg == "f12" and "f12" in LISTS:
         allgbm.cover(name, LISTS["f12"], ("F1", "F2"), None, None, None)
     elif seg == "f34":
         allgbm.cover(name, LISTS["f34"], allgbm.CONF_FOLDS, folds.bounds("F4")[1], allgbm.CONF_START, allgbm.CONF_GRIDS)
     elif seg == "f5":
         allgbm.cover(name, F5_COINS_CSV, ("F5",), folds.bounds("F5")[1], allgbm.F5_START, allgbm.F5_GRIDS)
     else:
-        raise SystemExit("next60data cover: --seg pre | f12 | f34 | f5")
+        raise SystemExit(f"cover: --seg {' | '.join(LISTS)}")
     print(f"wrote {allgbm.OUT / name}/")
 
 
