@@ -1581,6 +1581,10 @@ Options:
 - **(h) Expectation, before the count:** ≥ 97 % of the name-days have the outcome and the path; the guard's part 90 … 97 % (the open interest is the thinnest input). Before any return, for the draft's Power line: squeeze days (≥ +30 %) 0.2 … 0.6 % of the name-days — 100 … 350 on F1+F2, half on F2; a +20 % touch on 1 … 2.5 % — 600 … 1,400 triggers.
 - **(i) What it can and cannot give.** Can: a risk rule that does not depend on the model — a stop level with its measured price, and whether a blind-to-the-model flag sees the day coming. Cannot: a verdict on the one-day book, on any tier; nothing here is read on a spent cell.
 
+**DC1, the COUNT, DONE 2026-11-27 20:26 UTC by the work VM's clock (`ft2 squeeze count`, code d9dfde2 → `output/squeeze/count.md`, `count.csv` md5 5edc998c…, `name_days.parquet` d870741c…; timestamps and null flags only — no price, no return; pulled, the VM stopped).** 247 names, 483 days, 57,960 name-days — 60 names a list a day, one list and one fold each (the planted test's check on the frozen lists). **With an entry and an exit bar: 57,929 (99.95 %; the 31 without are RNDRUSDT's member days 2024-07-30 … 08-29, after its contract was renamed). With a whole path (≥ 280 bars): the same 57,929. With every input of (e) known at 00:00: 57,750 (99.6 %) — F1 28,955, F2 28,795; the thinnest input is the open interest (57,755 at 00:00, 57,761 a day earlier); the funding 57,947, the day before whole 57,930, the month 57,931.** No name without an outcome.
+**Against the expectation (h):** the outcome and the path as said (≥ 97 %); WRONG on the guard's part — 99.6 % against the 90 … 97 % said (the open interest covers these names in 2023–24 almost whole).
+**DC1's last step: R103 is DRAFTED in §8 on this count (DRAFT in its heading; no code of the read exists, no return of these name-days has been read for it). Needed from Vadim: "R103" (the text as drafted) or his changes.**
+
 **Decision DA (2026-11-26) — the brainstorm Vadim asked for ("Yes, go as recommended", after "What's next for fluxtrader 2?"): MODELLING ideas, the record first (decisions CU, CV, CW, CX, CY whole, §7's rows, §9's 18 sources, the Licenses lines of R88 … R100, R99's block, `ft2/allbook.py` / `next60.py`), every candidate grepped — the hit counts in the text; no bar joined to a label, nothing priced, no work VM, nothing registered. WRITTEN 2026-11-26 — DECIDED the same day on Vadim's "DA1 + DA2" — the block's end.**
 The question in plain words: since 2026-11-19 the project's sentence is "the model's least-liked coins, sold once a day and held a day, net about +20 a position on measured costs — at t 1.5, on the second-tier coins". **Does that once-a-day short book pay, and can we know before March?** As the record stands the answer is "wait for 2027-03-18" — and March cannot give it. The facts (cxxxv)–(cxxxix):
 - **(cxxxv) The once-a-day rule has been priced on ONE sample, and never on the main sixty.** R99's rule (the frozen forecast's lowest tenth sold at 00:00 UTC, kept while re-selected, R91's floors / cap / hedge; frozen in §8 on 2026-11-16 before it ran on any bar) has run once: as R100 (B)'s base on the NEXT SIXTY — G +49.6 a position, net +2.9 on the old cost rows, **+20.2 on the rebuilt ones (se 13.3, t 1.52; PRE −4.5, F3+F4 +38.5, F5 +43.1)**. On the screener's MEMBERS — the coins the model was built for, where its ranking is stronger (IC +0.0217 / +0.0411 / +0.0261 on F3+F4 / F5 / PRE against the next sixty's +0.0169) and the measured costs lower (spread and impact 5.9 a trade on 2022's members, 13.6 on F5's, against the next sixty's 15.4) — the money rows in the record are the HOURLY rules only: R90 (F5, long-short, re-priced −1.4), R97 (B) (PRE, R91's four-hour holds, −6.4). Grep "daybook": 1 hit in PLAN (R99's Code line); R99's Hindsight line: "the rule has NOT been run on any bar and cannot be — F1 … F5's cells are spent (R90's gate), the pre-history's are spent (R97's gate)". **No money row of any rule has ever been printed on F3+F4's members.** The code exists (`allbook.forward(…, rule=positions99)` — the function R100 (B)'s base was checked equal to); the saved forecasts exist for F5 and PRE (`output/allgbm/r89/`, `r97/`), F3+F4's is regenerated from the frozen file (`ft2/r89_model.txt`, md5 816b994c…) and must reproduce R88's described +0.0217.
@@ -17288,6 +17292,84 @@ Result:        **READ 2026-11-27 18:56 → 19:44 UTC on the work VM (`scripts/r1
                THE BROAD BOOK (printed under the gate, deciding nothing): the members +27.3 (t 2.05), the next sixty +20.2 (t 1.53), the third sixty −74.1 (t −2.36); **the three together +2.2 bps a position (se 10.2, t +0.22) on 8,783 positions — PRE +14.7, F3+F4 −1.1, F5 −12.3.** The alternative gate that was not taken (the 180 names pooled at 2.39) would have read 0.22.
                Against the expectation: (A)'s IC inside +0.004 … +0.014 (said) and NOT CONFIRMED the other side of an even bet. WRONG: (B)'s mean (−10 … +40 said, −74 read — the one-in-twenty outcome); the se (20 … 26 said, 31.4 — the tail); "the broad book clears 2.39 one time in two" (0.22); DB1's "if it is positive" premise.
                What it says and does not say: (i) **breadth did not confirm the one-day book: the one unspent universe read the other way, and the three universes together are zero.** The 120 names stay what R101 called them — SUGGESTIVE, hindsight-generated — and this read is a reason to believe them LESS: the same rule, the same model, the next tier down, and the sign flips. (ii) It does not show the 120-name lean is false: the third sixty is a different population (a third of F5's positions on names under 5 M a day; squeezes of +100 … +250 % in a day), and (A) says the ranking itself is nearly gone there. (iii) **The risk fact is new and is the rule's, not the tier's: nothing in `positions99` limits a day's loss; one position lost 2.7 times its notional. R101's funding-exit tail (−569 / −761) was the same thing, smaller.** A fact for any paper book's risk rule and for the refit's design; no guard may be cut and read on these cells, the members' or the next sixty's. (iv) R91 / R93 / R98 / R99 on F6 (2027-03-18) are unchanged — frozen, members only.
+
+### R103 — DRAFT (NOT registered: nothing below runs before Vadim's word on this text) — the ONE-DAY SQUEEZE on the training span (F1+F2, the screener's ranks 1–120; no model, no forecast): (A) is the day a coin gains 30 % visible at 00:00, before the entry, and (B) does buying a short back at a fixed loss cost money or save it — a RISK-RULE study, not a read of any book (drafted 2026-11-28 on Vadim's "DC1", P8 decision DC, after the label-free count)
+
+Question:      A short held from one 00:05 UTC to the next lost 2.7 times its notional once on the third sixty (R102) and the
+               same tail, smaller, is the members' funding exit (R101). Two plain questions about the coin's day, asked where
+               no book was ever read: (A) BEFORE — do five things known at 00:00 (yesterday's move, turnover, range, the
+               funding, the open interest) say which coins will gain 30 % by the next 00:05; (B) DURING — once a coin is 20 %
+               above the entry, does it on average go on up (a stop saves money) or come back (a stop has a price)?
+Hindsight:     stated in full. The question was raised by R101's and R102's loss tails (PRE, F3+F4, F5 — not opened here). F1+F2
+               is the exploration span: its returns have been looked at for many questions, never for this one; the trees were
+               fitted there, which is why no forecast enters. The levels (30 %; a 5 % flag; a 20 % stop), the five inputs and
+               the one-bar-late fill are written here before any return of these name-days is read for this question. A result
+               here is a property of F1+F2's top 120 coins; whether it holds for the coins a model SELECTS is not answered.
+Cells:         the NAME-DAY (coin, day d) of decision DC1's method (a)–(d): the frozen F1+F2 lists `ft2/screen_members.csv` (md5
+               0e55255d37412d3b63a021d3c8a732ab) and `ft2/screen_next60_f12.csv` (4837edbeb23039da9dc56be6bd8d92ac), 120 names a day; F1 =
+               2023-05-03 … 2023-12-30 (242 days), F2 = 2024-01-03 … 2024-08-30 (241 days). Counted label-free 2026-11-27
+               (`output/squeeze/name_days.parquet`, md5 d870741cabf42e277532a17b88444428): 57,960 name-days, 57,929 with the
+               outcome and a whole path — (B)'s sample; 57,750 with every input — (A)'s: F1 28,955 (the fit), F2 28,795 (the
+               read). [NOT in the cells: the third sixty of F1+F2 — its bars are not on disk and R102 closed that tier for the
+               rule. The alternative, his to take before the word: a count and a Data line of ≈ 4 hours first, then ranks
+               1–180.]
+Data:          on disk, nothing fetched: `data/candles_5m_archive.parquet`, `funding_archive.parquet`, `metrics.parquet` (the
+               open interest).
+Outcome:       r = the 5m close at (d+1) 00:05 over the 5m close at d 00:05, minus one (the one-day book's entry and exit
+               prices). A SQUEEZE DAY: r ≥ +0.30. Described at +0.50 and +1.00.
+(A) Inputs:    known at d 00:00, nothing later: ret_1d (the close of the last bar before d 00:00 over the same a day earlier);
+               turn_x (the quote turnover of day d−1 over the median of the 30 days before it, ≥ 20 whole days); range_1d
+               ((high − low) / open of day d−1); fund_1d (the sum of the rates settled in (d−1 00:00, d 00:00], stamps rounded
+               to the minute); oi_1d (the open interest at d 00:00 over that at (d−1) 00:00, the last non-null row within 15
+               minutes). Each ranked across the day's name-days to (0, 1], minus one half.
+(A) Guard:     ONE: a logistic fit of "squeeze day" on the five ranked inputs (L2, C = 1, an intercept) on F1's 28,955
+               name-days; the coefficients written to `ft2/r103_guard.json` and their md5 logged BEFORE any F2 return is
+               loaded. On F2 the guard FLAGS the six highest scores of each day (5 % of 120). Nothing is refitted.
+(A) Statistic: on F2: the RECALL — the share of F2's squeeze days that were flagged; the LIFT = recall / the share of
+               name-days flagged (≈ 0.05). Interval: 2,000 bootstrap draws of F2's days.
+(A) Gate:      **SEEN if the lift ≥ 3 AND the bootstrap's 5th percentile of the lift > 1; NOT SEEN if the 95th percentile of the
+               lift < 3; NOT DETECTABLE otherwise — and NOT DETECTABLE BY COUNT, nothing fitted or read, if F1 or F2 holds fewer
+               than 30 squeeze days.**
+(B) Rule:      nothing fitted; F1 and F2 both. A short entered at the 00:05 close of d. The STOP at s = 20 %: the first 5m bar
+               from d 00:10 to (d+1) 00:00 whose HIGH ≥ the entry × 1.20 triggers; the short is bought back at the NEXT bar's
+               OPEN (one bar late). A name-day that never triggers is held to (d+1) 00:05 as the book holds it.
+(B) Statistic: the CONTINUATION c = the close at (d+1) 00:05 over the fill, minus one, averaged over the name-days that
+               triggered; se clustered by day; t = mean / se. Beside it, in bps a position: THE STOP'S PRICE = the trigger
+               rate × (−mean c) (negative = the stop saves), with its interval.
+(B) Gate:      **CONTINUES (the stop saves money) if t ≥ 1.645 AND both folds' means > 0; REVERTS (the stop has a price — the
+               number beside it) if t ≤ −1.645 AND both folds' means < 0; NEITHER otherwise (the stop is free within the
+               noise stated).**
+Licenses:      a LINE IN A LATER RULE, nothing more. (B), whatever its word: the stop level and its measured price may be
+               written into the risk rule of the refit's design (after F6) or of a paper book put before Vadim. (A) SEEN: the
+               frozen guard may be carried as a DESCRIBED row (no gate) beside R99's F6 read, registered as such before
+               2027-03-18; NOT SEEN / NOT DETECTABLE: no guard. Nothing here changes R91, R93, R98 or R99, and nothing may be
+               read on PRE, F3+F4 or F5. No second guard and no second stop level's gate on these name-days.
+Described:     deciding nothing — (a) the squeeze days: counts at +30 / +50 / +100 % by fold, list, month; how many fall on
+               the same day; (b) (A): the recall at a 2 % and a 10 % flag; each input alone (the five single-input flags);
+               the coefficients; the flagged name-days' mean r against the unflagged (what the guard takes from a short);
+               (c) (B) at s = 10, 15, 30, 50 %; the fill at the trigger price and at the trigger bar's high; the hour of the
+               trigger; by list; (d) the day's result of a blind short with and without the stop: mean, the worst 0.1 % and
+               the worst name-day; (e) the continuation of the name-days the guard flagged against the rest.
+Validity:      read first, or the read is void (exit 2 before any number): (0) the guard — this block exists without the
+               word DRAFT in its heading, no (R103, ·) row in `confirmation_reads.csv`; (1) the two lists' md5 and the
+               name-days reproduced from the bars exactly as counted (57,960 / 57,929 / 57,750; F1 28,955, F2 28,795);
+               (2) the five inputs recomputed with every bar and row at or after d 00:00 removed — identical (0.0); (3) the
+               guard's file exists with its md5 logged before F2's outcome column is built; (4) every stop fill is after its
+               trigger bar and no trigger is in the entry bar. Logged under (R103, F1) and (R103, F2) once a gate's number
+               exists.
+Power:         said before any return: squeeze days 0.2 … 0.6 % of the name-days (60 … 170 a fold) — a recall's se ≈ 4 … 6
+               points, so SEEN needs a recall of ≈ 15 % with the lift's lower bound clear of 1; a 20 % touch on 1 … 2.5 % of
+               the name-days (600 … 1,400 triggers), the continuation's se ≈ 60 … 120 bps, the stop's price pinned to ≈ ± 1
+               … 3 bps a position.
+Expectation:   written before the code. (A) SEEN two in three — yesterday's turnover and range mark the coins that move
+               (volatility clusters), lift 3 … 8; the flagged coins fall as often as they rise, so the guard would also take
+               winners from a short. (B) NEITHER one in two, REVERTS one in three (a 20 % spike gives part back by 00:05),
+               CONTINUES one in six; the stop's price inside ± 3 bps a position. NOT DETECTABLE BY COUNT one in ten.
+When:          ONE read, the session of Vadim's word on this text, on the work VM (minutes).
+Code:          written after this block's registration commit, tested on planted bars only: the read beside the count in
+               `ft2/squeeze.py` (the guard; the inputs and their causal check; the fit on F1 and the frozen file; the F2
+               read; the stop's walk; the described rows), a chain script whose step names differ from the bgsh job's.
+Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
