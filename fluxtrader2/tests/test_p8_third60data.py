@@ -1,6 +1,8 @@
 """Decision DB1's count and Data line (`ft2/third60data.py`) on made-up bars: the screener's rule to rank 180 gives the third sixty and
 reproduces a frozen list row for row — or says it does not; `next60data` is pointed at the third lists and back; the cost count gives
 the hand's shares and legs."""
+import hashlib
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -87,3 +89,23 @@ def test_the_cost_count_gives_the_hands_shares_and_legs(tmp_path, monkeypatch):
     assert p["share_<5M"] == 0 and np.isnan(p["leg_<5M"]) and np.isclose(p["leg_p50"], 5.0) and np.isclose(p["turnover_p50_musd"], 10.0)
     f = T.loc["f5"]
     assert f["with_cost_row"] == 0 and f["names_without_any"] == 2 and f["share_5-15M"] == 0        # no row: nothing priced, no division by zero
+
+
+def test_the_frozen_third_lists_are_the_counts_and_touch_no_earlier_list():
+    assert {p.name: hashlib.md5(p.read_bytes()).hexdigest() for p in (*t6.LISTS.values(), t6.F5_COINS_CSV)} == t6.LISTS_MD5
+    L = {seg: pd.read_csv(p) for seg, p in t6.LISTS.items()}
+    assert {seg: len(x) for seg, x in L.items()} == {"pre": 161, "f34": 1020, "f5": 540}
+    coins = pd.read_csv(t6.F5_COINS_CSV)
+    assert len(coins) == 497
+    pd.testing.assert_frame_equal(coins, L["f5"][L["f5"]["type"] == "PERPETUAL"].reset_index(drop=True))
+    with t6.pointed() as n:
+        assert n.rows().groupby("seg").size().to_dict() == {"pre": 161, "f34": 1020, "f5": 497}
+        assert len(n.names()) == 479
+    for seg, x in L.items():
+        assert x["rank"].between(*t6.BAND).all() and not x.duplicated(["block", "symbol"]).any() and (x.groupby("block").size() <= t6.K).all()
+        for u in ("members", "next sixty"):                                                           # a name is in the third sixty only where it is on neither earlier list
+            src = {"members": {"pre": t6.universe.PRE_MEMBERS_CSV, "f34": t6.universe.F34_MEMBERS_CSV, "f5": t6.universe.F5_MEMBERS_CSV},
+                   "next sixty": {k: nd.LISTS[k] for k in ("pre", "f34", "f5")}}[u][seg]
+            e = pd.read_csv(src)
+            assert not len(x.merge(e[["block", "symbol"]], on=["block", "symbol"]))
+    assert (L["f34"].groupby("block").size() == 60).all() and (L["f5"].groupby("block").size() == 60).all() and L["pre"].groupby("block").size().max() == 31

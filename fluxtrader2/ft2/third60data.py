@@ -28,6 +28,8 @@ BAND = (2 * K + 1, 3 * K)                                    # ranks 121 … 180
 OUT = Path("output/third60data")
 LISTS = {"pre": HERE / "screen_third60_pre.csv", "f34": HERE / "screen_third60_f34.csv", "f5": HERE / "screen_third60_f5.csv"}
 F5_COINS_CSV = HERE / "screen_third60_f5_coins.csv"          # the F5 list's PERPETUAL rows — a filter of the frozen list, nothing chosen
+LISTS_MD5 = {"screen_third60_pre.csv": "091794e18b6a12d832e5137b7555eec0", "screen_third60_f34.csv": "eae127c46e809ad9495037f581ca5afb",
+             "screen_third60_f5.csv": "b90b898a57def572d87effb1bb6d6b53", "screen_third60_f5_coins.csv": "04343cb2e384ee4df33511ca6b51b81d"}   # frozen 2026-11-27 from scripts/db_count.py
 TAG = "db1"
 COVER = "cover_third60"
 UNIVERSES = {"members": {"pre": universe.PRE_MEMBERS_CSV, "f34": universe.F34_MEMBERS_CSV, "f5": universe.F5_COINS_CSV},
