@@ -16994,7 +16994,7 @@ Result:        READ 2026-11-19 on the work VM (`scripts/r100.sh`, code a57181e +
                of the text, made in the code: the averaged forecast exists only for a name IN THE LIST at the 00:00 bar; the
                hedge basket is every name of the segment's lists (R91's function), not the bar's sixty.
 
-### R101 — DRAFT 2026-11-26, NOT REGISTERED until Vadim's word on this text: R99's frozen ONE-DAY short book read ONCE on the members' HISTORY, HINDSIGHT-GENERATED — the frozen trees' lowest tenth sold once a day at 00:00 UTC and held a day (kept while it is re-selected), funding-aware, hedged, as a taker on the rebuilt cost rows — on F3+F4's members, F5's coins and the pre-history's members (P8 decision DA1, Vadim's "DA1 + DA2" of 2026-11-26; before the code is written and before any money row of this rule on these cells exists)
+### R101 — R99's frozen ONE-DAY short book read ONCE on the members' HISTORY, HINDSIGHT-GENERATED — the frozen trees' lowest tenth sold once a day at 00:00 UTC and held a day (kept while it is re-selected), funding-aware, hedged, as a taker on the rebuilt cost rows — on F3+F4's members, F5's coins and the pre-history's members (registered 2026-11-27 on Vadim's "R101" — the text as drafted 2026-11-26 (commit 498fb61), the pooled gate; P8 decision DA1, his "DA1 + DA2" of 2026-11-26 — before the code is written and before any money row of this rule on these cells exists)
 
 Question:      The once-a-day short book is the project's one lean: on the screener's ranks 61–120 it nets +20.2 bps a position on
                the measured costs, at t 1.5 (R100 (B)'s base, re-priced). In plain words: the same frozen rule has never been
@@ -17055,9 +17055,8 @@ Gate:          validity PASS, then ONE sentence, one-sided: **CLEARS if the pool
                own bar for putting this book before Vadim, and the three taints above are paid for with the stricter bar, not
                argued away. **Printed apart, under the gate and deciding nothing: F3+F4's members alone** (mean, se, t, F3 / F4) —
                the one sample with no earlier money row; a pooled CLEARS with F3+F4's own mean under one of its se is said so in
-               the Result's first line. [Vadim's to strike before registration: the alternative gate is F3+F4 ALONE at t ≥ 1.645
-               with F3 and F4 both positive — cleaner, and by the Power line it would read NOT DETECTABLE two times in three even
-               if the lean is real.]
+               the Result's first line. [The alternative put to Vadim — F3+F4 ALONE at t ≥ 1.645 with F3 and F4 both positive — was NOT taken
+               (his "R101", 2026-11-27): the pooled sentence above is the gate.]
 Licenses:      CLEARS → the paper book of THIS rule is put before Vadim now (his decision; R91's Licenses line names the build:
                the live fetchers for the model's inputs on the serve host) — four months before March, and nothing in R99's F6
                read changes. SUGGESTIVE → nothing is built; the March blocks carry one dated margin line with this read's row.
@@ -17087,7 +17086,7 @@ Expectation:   written before the code. Validity PASS; a VOID on (2) one time in
                the fourth decimal). The pooled mean +5 … +35; CLEARS one in four, SUGGESTIVE one in four, NOT DETECTABLE four in
                ten, FAILS one in ten; F3+F4 alone inside its own noise two times in three; PRE the weakest of the three (its
                costs are a 2026 fit carried back, CY1's limit (d)).
-When:          ONE read, the session of Vadim's word on this text, on the work VM.
+When:          ONE read, the session of Vadim's word on this text (2026-11-27), on the work VM.
 Code:          written after this block's registration commit, tested on planted bars only: `ft2/histbook.py` (the guard, the
                three calls of `allbook.forward` with `rule=positions99` on a sample's span, the pooled row, the gate's words, the
                described rows), `allgbm`'s F3+F4 scoring of the frozen file with the two checks of validity (2),
