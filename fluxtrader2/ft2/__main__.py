@@ -324,6 +324,11 @@ def cmd_third60data(args):
     third60data.main(args.action, args.seg)
 
 
+def cmd_thirdbook(args):
+    from . import thirdbook
+    thirdbook.main(args.action)
+
+
 def cmd_allgbm(args):
     from . import allgbm
     if args.action == "cover":                                # the features' cover on F3+F4's members — no forecast, no IC (before a registration on them)
@@ -675,6 +680,10 @@ def main(argv=None):
                                             "by turnover tier beside the members' and the next sixty's; no label → output/third60data/ (see ft2/third60data.py)")
     t6.add_argument("action", choices=["plan", "klines", "klinescheck", "funding", "metrics", "metricscheck", "mix", "cover", "costcount"])
     t6.add_argument("--seg", choices=["pre", "f34", "f5"], help="cover: the segment")
+    tb = sub.add_parser("thirdbook", help="P8 (R102): the frozen trees (A) and R99's frozen one-day short book (B) read ONCE on the third sixty (the screener's ranks 121–180; "
+                                          "F3+F4, F5's coins) — read: one silent pass, every validity before any IC or money number, the gate on the third sixty alone, the "
+                                          "ledger rows; describe: the described rows from the saved files → output/thirdbook/r102/ (see ft2/thirdbook.py)")
+    tb.add_argument("action", choices=["read", "describe"])
     cx = sub.add_parser("cxcost", help="decision CX1: the wide names' cost MEASURED (the archive's ±0.2 % depth band and tape) against costwide's pooled proxy — "
                                        "sample | fetch | validity | measure → output/cxcost/ (see ft2/cxcost.py)")
     cx.add_argument("action", choices=["sample", "fetch", "validity", "measure"])
@@ -840,7 +849,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":
