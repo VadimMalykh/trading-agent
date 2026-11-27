@@ -1546,6 +1546,13 @@ Options:
 **DB1 step (i), the COUNT, DONE 2026-11-27 12:54 UTC on the work VM (`scripts/db_count.py` → `output/db_count/count.md`; daily bars before each block start only — no 5m bar, no label).** Validity PASS on the three segments: the rule's ranks 1–60 are the frozen member lists and its ranks 61–120 the frozen next-sixty lists, row for row with the same rank (912 candidates in the archive's listing). **1,721 rows: the pre-history 161 (49 names; NO block of sixty — the listed perpetuals with 30 complete days ran out: 9 of its 17 blocks hold under ten names, two of them none; the eight blocks with ten or more hold 123 rows), F3+F4 1,020 (17 full blocks, 367 names), F5 540 (9 full blocks; 497 coin rows, 43 stock / commodity rows out; 262 coin names, 48 … 60 coins a block).** What they are: half the next sixty's turnover and an eighth of the members' — the tier's median daily quote volume 10.5 / 12.7 / 7.3 M USDT (the next sixty 20.6 / 27.8 / 15.1, the members 87 / 109 / 59); rank 121 ≈ 12.5 / 18.0 / 10.3 M; rank 180 ≈ 9.8 M on F3+F4 (6.3 … 19.4 by block) and 5.9 M on F5 (4.5 … 6.5); the same violence (4.9 / 5.7 / 5.2 % a day). **Most of these NAMES were on an earlier list in another block** (never on any: 0 / 47 / 30 names, 0 / 67 / 42 rows) — the cells are disjoint from every member and next-sixty cell (a name is in the third sixty only in the blocks where it is on neither; checked by a test), the coins are not new to the model. On the VM already: 5m candles, funding and some cost row for all but 6 of the 479 coin names, `metrics` for all but 57 — the months a list row needs are counted by the Data line's `plan`.
 **Against the expectation (f):** the pre-history is far thinner than said (161 rows against 300 … 600). **By R99's rule (a tenth of at least ten names: k = ⌊n / 10⌋) its book can open a position in at most eight of the pre-history's seventeen blocks and sells ONE name a day there (three in the last block) — the pre-history's third sixty carries almost no weight; said now, before any label.** F3+F4 as said; F5's coin rows more than said (497 against 400 … 450: 43 stock rows, fewer than the next sixty's 62, not more); the turnover as said on F5 and a little above on F3+F4; the names without any cost row far fewer than said (6 against 50 … 120).
 **The third-sixty lists FROZEN 2026-11-27, before any 5m bar of them is fetched or read by anything — the count's files unchanged: `ft2/screen_third60_pre.csv` (161 rows, md5 091794e18b6a12d832e5137b7555eec0), `screen_third60_f34.csv` (1,020, eae127c46e809ad9495037f581ca5afb), `screen_third60_f5.csv` (540, b90b898a57def572d87effb1bb6d6b53), `screen_third60_f5_coins.csv` (the 497 PERPETUAL rows, 04343cb2e384ee4df33511ca6b51b81d) — the members' columns plus `rank` (121 … 180) and `type` (the exchange's contract type; F5's from `ft2/f5_contract_types.csv`, else today's).** The `type` column decides only F5's rows; on the pre-history it is today's (4 rows of a re-used ticker read TRADIFI_PERPETUAL, 15 rows of delisted names UNKNOWN) and cuts nothing there (CW1's rule). Pinned in `third60data.LISTS_MD5`; a test holds the md5s, the row counts and the disjointness.
+**DB1 step (i), the DATA LINE and the COVER, DONE 2026-11-27 12:56 → 17:04 UTC on the work VM (`scripts/db1_data.sh`, `ft2/third60data.py`; `output/third60data/`, `output/allgbm/cover_third60_{pre,f34,f5}/`), no label read.** 479 names. Fetched: 1,203 5m month files (114 not in the archive), 514 funding months (3 absent), 33,756 `metrics` days (48 absent); 0 bad, 0 errors. Tables: the 5m slice 115,551,143 → 126,045,808 rows (698 names), funding 2,110,312 → 2,202,908 (+92,596), `metrics` 87,110,289 → 96,797,371 (654 names; 42 repeated stamps dropped), the trade mix 6,371,713 → 6,814,571 (the same 310 names; 246 of the third sixty's are in it). **Every old (symbol, stamp) row of the four tables came back with identical values against the before-copies (`data/<table>_before_db1.parquet`): 0 missing, 0 changed.** List rows covered: bars on ≥ 95 % of the block 161 of 161 / 1,019 of 1,020 / 497 of 497 (no row without a bar; the 91-day lookback ≥ 95 % on 153 / 913 / 468); positioning ≥ 95 % on 158 / 1,012 / 495; a funding stamp on every row.
+**The cost rows — `ft2 costwide` reproduces CY1's rebuilt file (the first end-to-end check, owed at the 2027-03-18 Data line): the 479 names' rows from 2021-12-01 computed with the frozen `ft2/cy1_coef.json`, 315,947 rows, of which 279,948 overlap the rebuilt file — identical to 0.0.** Merged: 367,288 → 403,287 rows (650 names); the cost file's md5 6e32193b… → **af948d10f6ef409c40832cd46a42e2dc** (every old row kept; R101's pin `histbook.COST_MD5` guards a read that is done). A cost row on 98.8 / 99.6 / 99.8 % of the third sixty's name-days (the members' 99.4 / 99.5 / 99.6); one name with none (FUSDT, F3+F4 — no bar in the archive either).
+**The cover (features only, `allgbm.cover`, the list as the members):** scorable hourly cells **PRE 114,739** (49 names; names a block 1 · 2 · 5 · 9 · 10 · 7 · 8 · 6 · 10 · 15 · 14 · 13 · 12 · 18 · 30), **F3+F4 693,279** (367 names, 59 … 60 a block — the members' 692,711), **F5's coins 339,836** (262 names; 60 · 60 · 58 · 59 · 58 · 55 · 48 · 50 · 49 a block — the next sixty's 327,533). The candle, funding, open-interest and long-short inputs 99.8–100 % on F3+F4 and F5 (`mom_12w` 92.1 / 96.3 %); the hourly sources thinner again than on the next sixty (F3+F4 / F5, the next sixty's in brackets): Coinbase 25 / 28 % (34 / 43), `krprem_dev` 28 / 25 % (37 / 37), the spot two and the trade-mix two 59 / 50 % (69 / 56), `hl_gap24_dev` 31 / 38 % (55 / 54), `wiki_dev` 10 / 6 % (13 / 12). **On the pre-history THREE inputs have no cell at all (`krprem_dev`, `wiki_dev`, `hl_gap24_dev`), `top_ls` 51 %, the spot / mix four 17 %** — with the nine blocks under ten names, the reason the draft keeps the pre-history's third sixty out of every gate.
+**The cost count (`ft2 third60data costcount`, the lists and the cost file alone):** the third sixty's median taker leg at 10,000 (half the spread + the impact, the fee apart) **7.5 / 9.0 / 13.4 bps (PRE / F3+F4 / F5) against the next sixty's 5.6 / 5.8 / 8.9 and the members' 2.7 / 2.2 / 4.0** — a round trip of ≈ 28 bps with the fees on F3+F4 and ≈ 37 on F5. By the cost row's daily turnover: under 5 M a day **12 % of the name-days on F3+F4 and 45 % on F5** (leg 14.9 / 18.1), 5–15 M 50 / 39 % (9.6 / 11.2), 15–30 M 23 / 8 %, above 30 M 15 / 8 %; the day's median turnover 11.8 / 5.5 M. **F5's third sixty is the proxy's far end: nearly half its name-days are in the tier DA2 could only describe (10,000 USDT is 0.2 % and more of such a day's turnover).**
+**Run notes:** the 2024–25 cover (367 names) was KILLED by the kernel at 32 GB (16:37 UTC; `audit.features`' positioning pivots); nothing was half-written — the tables' checks had passed and the cost file was untouched. **The work VM was resized e2-standard-8 → e2-highmem-8 (64 GB; PLAN has the precedent of a resize for a run)** and the chain resumed at that step; R102's build of F3+F4 needs the same memory. The full suite 475 green on the count's code (412de8a); the frozen lists' test was added after and passes alone.
+**Against the expectation (f), the Data line's part:** the scorable cells as said on F3+F4 (0.69 M) and F5 (0.34 M for ≈ 0.3), under the range on the pre-history (0.11 M for 0.2 … 0.4); the under-5 M tier is NOT "a small share" on F5 (45 %) — wrong, and the most important fact of the count; the hourly sources thinner again, as said.
+**DB1 step (ii): R102 is DRAFTED in §8 on these counts (the heading carries DRAFT; no code, no label, no forecast of these cells exists). Needed from Vadim: "R102" (the text as drafted) or his changes — the draft's Gate line names the one alternative.**
 
 **Decision DA (2026-11-26) — the brainstorm Vadim asked for ("Yes, go as recommended", after "What's next for fluxtrader 2?"): MODELLING ideas, the record first (decisions CU, CV, CW, CX, CY whole, §7's rows, §9's 18 sources, the Licenses lines of R88 … R100, R99's block, `ft2/allbook.py` / `next60.py`), every candidate grepped — the hit counts in the text; no bar joined to a label, nothing priced, no work VM, nothing registered. WRITTEN 2026-11-26 — DECIDED the same day on Vadim's "DA1 + DA2" — the block's end.**
 The question in plain words: since 2026-11-19 the project's sentence is "the model's least-liked coins, sold once a day and held a day, net about +20 a position on measured costs — at t 1.5, on the second-tier coins". **Does that once-a-day short book pay, and can we know before March?** As the record stands the answer is "wait for 2027-03-18" — and March cannot give it. The facts (cxxxv)–(cxxxix):
@@ -17130,6 +17137,123 @@ Result:        **READ 2026-11-27 10:49 → 11:09 UTC on the work VM (`scripts/r1
                Described, deciding nothing: (a) the parts, bps a position — PRE gross 73.7, fee 10.0, spread and impact 5.9, funding −0.8, the basket 18.6; F3+F4 40.1 / 10.0 / 6.6 / −1.1 / −3.9; F5 26.4 / 10.0 / 14.7 / +1.3 / −21.6; the hold 1.5 … 1.6 days; 2.7 positions a day (F5: 2.0). **The loss tail is the funding exit: the positions closed because the funding fell under −30 bps a day lost 569 a position on F3+F4 (44 of them) and 761 on F5 (18) — a short squeezed in a day; on PRE the same clause (24) made +62. The band exit (the coin left the tenth: 94 % of the positions) made +33.8 / +45.0 / +45.1.** By year: 2021 −53.6 (22 days), 2022 +41.2 (t 2.46), 2023 +29.5, 2024 +22.1, 2025 +22.4, 2026 +20.6 — positive in every whole year, falling. (b) on the OLD cost file +21.8 (t 1.63; NOT DETECTABLE by the same words) — the rebuild is worth +5.6 here (F5: +3.2 → +20.6, its spread and impact 32.1 → 14.7). (c) at 2,500 a side +30.8 (t 2.31). (d) spread and impact × 1.5: +23.6 (t 1.77). (e) **by the entry day's turnover: 69 % of the positions are on names above 60 M a day and net +1.9 there (G +20.7); the 15–30 M and 30–60 M names (26 %) net +92.7 and +90.5 (G +119 / +114), 5–15 M (5 %) +62.4** — the money is in the mid-liquidity names; described on spent cells, no rule may be cut from it here. (f) the next sixty beside: +20.2 (PRE −4.5, F3+F4 +38.5, F5 +43.1); **members and the next sixty together, 120 names, day-clustered within a period: +23.7 (se 9.4, t 2.54) on 6,849 positions** — not a gate, and half of it is R100's declared-development sample.
                Against the expectation: the pooled mean inside +5 … +35 (said) and the outcome one of the two said at one in four; the se as the Power line said (13.3 for 11 … 15; F3+F4 23.5 for 20 … 25); F3+F4 inside its noise (said, two in three). WRONG: "PRE the weakest" — it is the strongest (t 2.28) and carries the pooled row; and no void on (2) (one in five said).
                What it says and does not say: (i) the lean is the same sign in every period and on both universes, at a size (+20 … +35 after costs) that R99's F6 read cannot see — its Power line needs +80 … +125 on ≈ 180 days: **a NOT DETECTABLE in March is the expected reading whether or not this is real, and March alone will not settle the one-day book.** (ii) what would: more unspent cells of the SAME frozen rule (breadth — the third universe, DA3) or years of forward days; (iii) it is not a confirmation — the model's kind, the short side, the floors and the daily clock were each chosen with some of these cells in view; (iv) the tier split and the funding tail are observations, not rules.
+
+### R102 — DRAFT (NOT registered: nothing below runs before Vadim's word on this text) — the frozen TREES and R99's frozen ONE-DAY short book read ONCE on the THIRD SIXTY (the screener's ranks 121–180; 2024-09 → 2025-12 and 2026's coins): (A) does the ranking hold two tiers below the screener's cut, and (B) does the frozen rule leave money there after a taker's costs — a REPLICATION on the only historical cells nothing has read (drafted 2026-11-27 on Vadim's "DB1", P8 decision DB, after the third sixty's count, Data line and features-only cover — no forecast, no IC, no label statistic of these cells exists)
+
+Question:      The once-a-day short book made money after a taker's costs on the screener's sixty (R101: +27.3 bps a position,
+               t 2.05, SUGGESTIVE) and on the next sixty (R100 (B)'s base re-priced: +20.2, t 1.5) — 120 names together +23.7 at
+               t 2.54, on cells that each helped shape some part of the model or the rule. March's 180 days cannot see a mean
+               that size. In plain words: the sixty coins of ranks 121–180 are the last historical cells nothing has read. If the
+               same frozen model and the same frozen rule are run there once — (A) does the model still rank tomorrow's losers,
+               and (B) is money left after costs that are twice the next sixty's?
+Hindsight:     stated in full. The model (R87's recipe, R88's fit, R89's file) was chosen on F1 … F5's MEMBERS; the rule is R99's
+               block of 2026-11-16, written before it ran on any bar, kept by R100 (B) against eleven declared alternatives, read
+               on the members by R101. NOTHING of the third sixty was joined to a label, a forecast or an IC: the count read daily
+               bars before each block start; the Data line and the cover read features and cost rows only. What IS known and
+               pushes the expectation: R101's described tier row (the members' money was on names of 5 … 60 M a day) — an
+               observation on other cells; it cuts no rule here. Three choices are made on the label-free counts, said now:
+               (1) the pre-history is out of every gate; (2) the gate is on the third sixty ALONE; (3) the bar is 1.645.
+               Transfer risks, said now: these names trade an eighth of the members' turnover; **45 % of F5's name-days are under
+               5 M USDT a day — the cost rows there are the proxy's far end (DA2 could only describe that tier), and 10,000 USDT is
+               0.2 % and more of the day's turnover**; the hourly inputs (spot, Coinbase, Korea, Hyperliquid, Wikipedia) reach a
+               quarter to a half of these names against the members' half to nine tenths.
+Cells:         the frozen lists (committed 689374d, before any 5m bar of them was fetched; md5 in the Validity line):
+               F3+F4  `ft2/screen_third60_f34.csv` (1,020 rows, 367 names, 17 blocks of 60), 2024-09-03 → 2025-12-31, 693,279
+                      scorable hourly cells by the cover;
+               F5     `ft2/screen_third60_f5_coins.csv` (the F5 list's 497 PERPETUAL rows, 262 names, 9 blocks of 48 … 60; its
+                      43 stock / commodity rows are out, as in R89), 2026-01-03 → 2026-09-14, 339,836 scorable cells.
+               THE SAMPLE is these two: 1,033,115 cells. No cell of it is a member or a next-sixty cell (a name is in the third
+               sixty only in the blocks where it is on neither list — a test holds it); most NAMES were on an earlier list in
+               another block (never on any: 47 / 30 names).
+               APART, in no gate and no pooled row: `ft2/screen_third60_pre.csv` (161 rows, 49 names, 114,739 cells) — nine of
+               its seventeen blocks hold under ten names (R99's rule cannot open a position there), the others sell one name a
+               day out of 10 … 18, and three inputs have no cell. F1+F2 are the model's fit months and are not read.
+Data:          decision DB1's line, 2026-11-27 12:56 → 17:04 UTC on the work VM (`scripts/db1_data.sh`; `output/third60data/`),
+               no label read — its record is decision DB's block: every old row of the four tables back identical; `costwide`'s
+               rows identical to CY1's rebuilt file on the 279,948 overlapping rows; a cost row on 99.6 / 99.8 % of the sample's
+               name-days.
+Label:         R87's, unchanged in form, on the third universe: 1d against the third-sixty cells present at the bar, in the name's
+               own sigmas, clipped ±5.
+Features:      R89's 33, the same names in the same order, every one a rank among the bar's THIRD-SIXTY cells (the build with
+               the list as the members). Cover as counted (decision DB's block). A feature without a cell on a segment voids
+               the read.
+Model:         the FILE `ft2/r89_model.txt` (md5 816b994c136fda82eb36ceca88580d36), loaded, nothing fitted.
+(A) Statistic: R87's: the pooled IC of the forecast with the label re-centred on the cells that have a forecast at the bar, over
+               the sample's two segments together, HAC by day.
+(A) Gate:      R89's form, as R100 (A) used it. CONFIRMED AT THE TAKER BAR if t ≥ 1.645 AND IC ≥ 0.0214 AND IC > 0 in both
+               segments; CONFIRMED if t ≥ 1.645 AND IC ≥ 0.0059 AND both > 0; otherwise NOT CONFIRMED (CLOSED beside it if
+               IC + 1.96 se < 0.0059). (A) is read first and (B) is read whatever (A) says.
+(B) Rule:      R99's Rule line WHOLE, as R101 read it, "F6" read as the segment's span, the forecast saved by (A): at every
+               00:00 UTC bar with a forecast on n ≥ 10 coin cells, k = ⌊n / 10⌋; exit a held coin not among the k lowest, or
+               without a forecast, or whose last known funding scaled to a day is below −30 bps, or held 7 days; enter a short
+               in every coin among the k lowest that holds no position unless that funding is below −10 bps or it has no funding
+               row; 10,000 USDT a position, entered and exited at the close of the next 5m bar (00:05 UTC); a position open at a
+               segment's last 00:00 bar is closed there; one position a coin. In code: `allbook.positions99`, unchanged.
+(B) Pricing:   R99's (D), the taker, whole — as R101: `backtest.price`, 5 bps a side + the coin's own half-spread and impact of
+               the entry and exit day from the rebuilt wide rows (`data/cost_daily_wide.parquet`, md5
+               af948d10f6ef409c40832cd46a42e2dc — CY1's file plus this Data line's rows; DA2: STANDS at the entry minute),
+               funding on the value over the hold; the hedge the equal-weight basket of the segment's other third-sixty coins
+               over the same bars, 4 bps a position for its legs. No maker sentence.
+(B) Statistic: R91's per segment: the mean of (hedged net − 4 bps) per position, `allbook.hedged_stats` (day-clustered HAC),
+               the sign POSITIVE. THE THIRD SIXTY'S ROW: the mean over the two segments' positions together, its se from the
+               two segments' own (√Σ(n_s · se_s)² / Σ n_s), t = mean / se — R101's pooled arithmetic.
+(B) Gate:      validity PASS, then ONE sentence, one-sided, on the third sixty ALONE: **REPLICATES if the mean > 0 AND
+               t ≥ 1.645 AND both segments' means > 0; LEANS if the mean > 0 with t < 1.645, or t ≥ 1.645 with a segment's mean
+               ≤ 0; FAILS if the mean + 1.96 se < 0; NOT DETECTABLE otherwise.** Why 1.645 and not R101's 2.39: R101 paid for
+               three taints on its own cells with the stricter bar; these cells carry none — one sample, one direction named
+               beforehand, a replication. Why not the 180 names pooled: see the bracket.
+               **Printed under the gate, deciding nothing — THE BROAD BOOK:** the three universes together (R101's saved fills,
+               R100 (B)'s base fills re-priced, this read's), day-clustered across the universes within a period, pooled over
+               the periods: mean, se, t, and each universe's own row.
+               [The alternative put to Vadim — DB1's sketch: THE GATE IS THE BROAD BOOK, CLEARS at t ≥ 2.39 with each
+               universe's mean > 0. Not drafted as the gate because 120 of its 180 names are already read and stand at +23.7
+               (t 2.54): by arithmetic that sentence clears whenever the third sixty nets about +13 or more — half a standard
+               error of its own — and would clear about one time in five if the third sixty truly added nothing. It asks less
+               of the new cells; it is the easier sentence, not the cleaner one.]
+Licenses:      (B) REPLICATES with (A)'s pooled IC > 0 → the paper book of THIS rule on the screener's top 180 is put before
+               Vadim (his decision; the build is R91's Licenses line: the live fetchers for the model's inputs on the serve
+               host), and a registration extending R99's March read to F6's next and third sixty may be WRITTEN for his word
+               (its lists and Data line before any F6 bar of them is looked at). (B) REPLICATES with (A)'s IC ≤ 0 → nothing:
+               money without a ranking is not this model's. LEANS → nothing is built; the broad book's row is quoted as
+               described. NOT DETECTABLE or FAILS → the rule's history is the 120 names; the third tier is closed for it. In
+               every case: **no second form on these cells** (no other hold, tail, hour, side, floor, cap, size, universe cut
+               or statistic), the third sixty is SPENT for this forecast and this rule, R91 / R93 / R98 / R99 and F6 stand as
+               written, and a REPLICATES is a historical estimate, never a forward confirmation.
+Described:     deciding nothing: (a) per segment and together — the positions, the hold, the exits by clause, the entries the
+               floor skipped; gross, fee, other cost, funding, the hedge; by fold (F3 / F4), F5's halves, by calendar year;
+               USDT a day; (b) the same positions at 2,500 a side; (c) costs × 1.5; (d) by the entry day's turnover tier — the
+               under-5 M tier's row apart; (e) the pre-history's third sixty (the IC and the book, whatever it yields); (f) (A)
+               by segment and by block.
+Validity:      read first, or the read is void (exit 2 before any IC or money number): (0) the guard — this block exists
+               without the word DRAFT in its heading, no (R102, ·) row in `confirmation_reads.csv`; (1) the lists' md5
+               (`screen_third60_f34.csv` eae127c46e809ad9495037f581ca5afb, `screen_third60_f5.csv`
+               b90b898a57def572d87effb1bb6d6b53, `screen_third60_f5_coins.csv` 04343cb2e384ee4df33511ca6b51b81d,
+               `screen_third60_pre.csv` 091794e18b6a12d832e5137b7555eec0), the model file's md5, the cost file's md5 as above;
+               (2) the build — the 33 inputs R89's by name and order, each with a cell on both segments, the scorable cells
+               693,279 and 339,836 exactly (the cover's), the candle features causal (the midpoint check 0.0); (3) per segment
+               R99's book validity (`allbook.forward`'s: ≥ 95 % of the positions priced, no coin in two positions, every entry
+               after its decision, every exit by a clause or the span's end, every decision at 00:00, every hold whole days)
+               and ≥ 470 of F3+F4's 483 and ≥ 245 of F5's 255 decision days with a 00:00 bar on n ≥ 10; (4) R101's and R100 (B)'s
+               saved fills present for the broad book's row. The books are computed silently: no number is printed before
+               the last check. Logged under (R102, F3+F4) and (R102, F5) once the gate's number exists.
+Power:         from R101 (F3+F4's members: 1,408 positions, se 23.5; F5: 509, se 42.1) and R100's F3+F4 part (se 23.9), on
+               thinner and more violent names: ≈ 1,300 … 1,500 and ≈ 450 … 550 positions, the third sixty's se 20 … 26 bps a
+               position. **REPLICATES needs a mean of ≈ +33 … +43; a true mean of +25 replicates about one time in four, +40
+               about one in two; a true zero passes under one time in twenty.** (A): se ≈ 0.006 on 738 days — an IC of +0.010
+               reads t ≈ 1.7.
+Expectation:   written before the code. Validity PASS. (A): the pooled IC +0.004 … +0.014 (the ranking thins with rank: the
+               members' +0.022 … +0.041, the next sixty's +0.017); CONFIRMED one time in two, never at the taker bar. (B): the
+               third sixty's mean −10 … +40 — the gross larger than the members' if R101's tier row carries over, the costs
+               ≈ 18 … 27 a position against the members' 6 … 15, F5 the weaker segment; REPLICATES one in five, LEANS one in
+               two, NOT DETECTABLE one in four, FAILS one in twenty. The broad book's t at or above 2.39 one time in two.
+When:          ONE read, the session of Vadim's word on this text, on the work VM (64 GB since 2026-11-27: the F3+F4 build of
+               367 names does not fit 32 GB).
+Code:          written after this block's registration commit, tested on planted bars only: a module beside `ft2/histbook.py`
+               and `ft2/next60.py` (the guard; the two builds with the third lists as the members and the frozen file's score —
+               `next60`'s (A); the two calls of `allbook.forward` with `rule=positions99`; the third sixty's row and the
+               gate's words; the broad book's row from the three sets of fills; the described rows), a chain script whose step
+               names differ from the bgsh job's.
+Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 

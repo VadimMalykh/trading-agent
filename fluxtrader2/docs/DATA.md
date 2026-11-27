@@ -715,6 +715,16 @@ into the parquet it replaced (78,767 new rows on 90 names, 55,278 overlapping ro
 (t0 − 2 d → t0 + 8 d) complete at ≥ 95 %; every one of the 91 names at 100 % of the bars over 2026-01-01 → 2026-09-15. F5's end for R76:
 2026-09-15 (the fold as defined; frozen at R76's read).
 
+### The third sixty's Data line (decision DB1, 2026-11-27; `ft2 third60data`, `scripts/db1_data.sh`, 12:56 → 17:04 UTC on the work VM; `output/third60data/`)
+The names of the three frozen third-sixty lists (`ft2/screen_third60_{pre,f34,f5}.csv` — the screener's ranks 121–180; F5: the PERPETUAL rows, `screen_third60_f5_coins.csv`): 479.
+The same code as the next sixty's line (`next60data`'s functions pointed at the third lists; before-copies `data/<table>_before_db1.parquet`): 1,203 kline month files fetched (114 not in
+the archive), 514 funding months (3 absent), 33,756 `metrics` days (48 absent); 0 bad, 0 errors. Tables after: `candles_5m_archive` 126,045,808 rows / 698 names (was 115,551,143 / 692; md5
+e21f674e…), `funding_archive` 2,202,908 / 698 (was 2,110,312; b9dcf585…), `metrics` 96,797,371 / 654 (was 87,110,289 / 597; 4fae9b78…), `perp_mix_1h` 6,814,571 (was 6,371,713; the same
+310 names; 58256807…), `cost_daily_wide` 403,287 rows / 650 names (was 367,288 / 644; **md5 af948d10f6ef409c40832cd46a42e2dc**, was 6e32193b…). Every old (symbol, stamp) row of the four
+tables identical against the before-copy. **`ft2 costwide` with the frozen `ft2/cy1_coef.json` reproduces CY1's rebuilt rows: 279,948 overlapping rows identical to 0.0** (the first
+end-to-end check of the command since the rebuild). `allgbm.cover` on F3+F4's 367 third-sixty names needs more than 32 GB (`audit.features`' positioning pivots): **the work VM is
+e2-highmem-8 (64 GB) since this line.** FUSDT (one F3+F4 row) has no bar in the archive.
+
 ### The next sixty's Data line (decision CW1, 2026-11-17; `ft2 next60data`, `scripts/cw1_data.sh`, 13:40 → 19:29 UTC on the work VM; `output/next60data/`)
 The names of the four frozen next-sixty lists (`ft2/screen_next60_{pre,f12,f34,f5}.csv`; F5: the PERPETUAL rows, `screen_next60_f5_coins.csv`): 517. For each list row (block a → b) the
 line fetches the 5m months of a − 91 d … b + 2 d, the funding months and the `metrics` days of a − 10 d … b: 1,440 kline month files (5,808 on disk, 220 not in the archive), 538 funding
