@@ -1557,7 +1557,7 @@ Options:
 
 **DB1 step (iii) DONE — R102 READ 2026-11-27 19:44 UTC (§8 R102's Result): (A) NOT CONFIRMED (pooled IC +0.0071, t 1.14); (B) FAILS (−74.1 bps a position, se 31.4, t −2.36). The third tier is closed for the rule; the three universes together +2.2 (t 0.22). Decision DB is finished.**
 
-**Decision DD (2026-11-28) — after R103: the stop is free and cuts the tail; the guard is small. What is written down from it, and what does the research time go to next? — WRITTEN 2026-11-28 — OPEN.**
+**Decision DD (2026-11-28) — after R103: the stop is free and cuts the tail; the guard is small. What is written down from it, and what does the research time go to next? — WRITTEN 2026-11-28 — DECIDED the same day on Vadim's "DD1 + DD2" — the block's end.**
 
 - **(cxlvi) What is known.** On F1+F2's top 120, blind to any model: a +20 % stop on a one-day short costs +0.11 bps a position (−0.82 … +1.03) and takes the worst day from −82 % to −48 %; a guard of five inputs known at 00:00 holds three times its share of the +30 % days (9 of 57 on F2) and is no better than yesterday's range alone; the flagged coins are also the short's better half at the median.
 - **(cxlvii) What is not known.** What either does to the BOOK's own shorts (the model's lowest tenth) — only F6 can say; whether the top 120 can have a +100 % day (none in 2023–24; the third sixty had them in 2025–26).
@@ -1567,6 +1567,11 @@ Options:
 - **DD4 — nothing new; the calendar** (the serve check 2026-12-01; the F6 session 2027-03-18; R96 2027-07-17). Not recommended: the research time is free.
 
 **Recommendation: DD1 + DD2.** Needed from Vadim: "DD1 + DD2", or another option.
+
+**DECIDED 2026-11-28: DD1 + DD2 (Vadim's "DD1 + DD2").**
+- **DD1 (i): R104 is DRAFTED in §8 (DRAFT in its heading; nothing of it is coded or run).** Said against DD1's own wording, found on reading R99's block before the draft: R103's Licenses line names the GUARD as a described row beside R99's F6 read; it does NOT name the stop there (the stop is licensed for the refit's design and a paper book), and R99's block ends "No further rule, hold, hour, tenth or execution on F6's cells after this block". The draft therefore carries the stop's rows as an AMENDMENT for his explicit yes (a described row, no gate, registered before any F6 bar is read by this line — the form R93, R98 and R99 themselves took), and names the guard-only text as the alternative.
+- **DD1 (ii), the line for the refit's design (dated 2026-11-28, R103 (B)):** a one-day short carries a loss limit of +20 % against its last 00:05 mark, bought back at the next bar; measured on F1+F2's top 120, blind to any model: free in the mean (+0.11 bps a position, −0.82 … +1.03), the worst day −82 % → −48 %, a gap not capped. What it does to a model's own shorts is unmeasured until F6.
+- **DD2:** the record swept first (§9's rows, the brainstorms' kept ideas, §7's families, DATA.md's unread tables), then decision DE below it — the short list.
 
 **Decision DC (2026-11-27) — after R102: the one unspent universe read the other way. What does the research time go to until the March read? — WRITTEN 2026-11-27 — DECIDED 2026-11-28 on Vadim's "DC1, then handoff" — the block's end.**
 
@@ -17415,6 +17420,63 @@ Result:        **READ 2026-11-28 14:35 → 14:39 UTC on the work VM (`scripts/r1
                Described, deciding nothing: (a) **squeeze days are rarer than said and none reached +100 %** — 96 of 57,929 name-days (0.17 %): F1 39, F2 57; members 54, next sixty 42; 23 at ≥ +50 %, 0 at ≥ +100 %; on 75 days, the most on one day 5; 26 of the 96 in March 2024. (b) the guard is yesterday's RANGE: coefficients range_1d +2.41, turn_x +1.35, ret_1d +0.82, oi_1d −0.43, fund_1d +0.03; on F2 range_1d alone flags the same number (9, lift 3.14) and fund_1d alone, on a coefficient the fit left at zero, 10 (3.49); at 2 flags a day the guard catches 2 (lift 2.1, 0.0 … 5.1), at 12 a day 11 (1.92). **What it takes from a short on F2: the flagged name-days fell MORE often and further at the median (55.5 % fell, median r −92 bps, against 53.3 % and −38) — their mean r −2.0 bps against the rest's −10.5: the guard removes the squeeze tail and the short's better half together.** (c) the stop at the other levels, the same answer: +10 % (4,450 triggers) continuation +3.2 (se 22.1); +15 % (1,695) +5.0 (26.3); +30 % (225) +19.6 (81.4); +50 % (45) −43.8 (171); each price inside ± 3 bps a position. At +20 % the fill stood 14 bps UNDER the trigger price on average (the touch is often a wick) and once 23 % above it; of the 770 triggered name-days 19 ended under the entry, 425 between 0 and +20 %, 230 at +20 … +30 %, 96 at ≥ +30 %; by list the members +42.1, the next sixty −64.5; triggers cluster at 14–17 UTC. (d) **a blind short of every name-day, gross, in notional: no stop −3.0 bps a day in the mean, the worst 0.1 % −35.6 %, the worst day −81.9 %; with the +20 % stop −3.1, −22.1 %, −47.6 %** (+10 %: −2.7, −14.1 %, −47.6 %) — the mean does not move, the tail does; a gap through the level is not capped. (e) F2's triggers by the guard's flag: flagged 82, continuation −78.4; the rest 355, +64.4.
                Against the expectation: (A) SEEN as said (two in three), the lift at the said range's floor (3 … 8 said, 3.14 read); "the flagged coins fall as often as they rise, so the guard would also take winners from a short" — as said. (B) NEITHER as said (one in two); the price inside ± 3 as said. WRONG: the squeeze days' rate — 0.2 … 0.6 % said (60 … 170 a fold; DC1's (h): 100 … 350 on the span), 0.13 % and 0.20 % read (39 and 57): F1's count stood 9 above the floor under which nothing would have been fitted. The continuation's se better than said (60 … 120 said, 42.5).
                What it says and does not say: (i) **the stop is the usable fact: at +20 % it is free in the mean (± 1 bps a position) and takes the worst day from −82 % to −48 % and the worst 0.1 % from −36 % to −22 %** — on a blind short of the top 120, gross; the book's own selection (the model's lowest tenth leans on coins that have just moved) is not answered here, only F6 can. (ii) The guard is real and small: SEEN at the edge of its gate on 57 squeeze days, no better than one input alone, and paid for with the short's better half — a described row beside R99's F6 read at most, not a filter to build on. (iii) **The loss that raised the question is not in these cells: no coin of ranks 1–120 gained 100 % in a day on F1+F2; R102's +246 % was the third sixty in 2026.** The study measured the tail the top 120 had in 2023–24, which is the smaller one. (iv) A stop does not cap a gap: one fill was 48 % above the entry.
+
+### R104 — DRAFT (NOT registered: nothing below is coded or run before Vadim's word on this text) — R103's STOP and GUARD carried forward to F6 as DESCRIBED rows, no gate: beside R99's read on 2027-03-18, what the +20 % loss limit and the frozen guard's flag would have done to the one-day book's OWN shorts, and R103's two statistics once more on F6's member name-days (drafted 2026-11-28 on Vadim's "DD1", P8 decision DD, before any F6 bar is read by anything of this line)
+
+Question:      R103 measured the stop and the guard on a BLIND short of F1+F2's top 120. The one-day book does not short blindly:
+               it sells the model's lowest tenth, which leans on coins that have just moved. In plain words: on the months nobody
+               has seen, (S) would the +20 % loss limit have saved or cost R99's own shorts, and (G) were the shorts the guard
+               flagged the ones that hurt? And, blind to the model again: do R103's two numbers repeat on F6's coins?
+Hindsight:     stated in full. Every level and file is R103's, frozen: the +20 % level, the one-bar-late fill, the five inputs,
+               `ft2/r103_guard.json` (md5 cc8350cc330bdc6abc05762a33e1396a — never refitted). Nothing of F6 has been read by this
+               line. NEW here, written once: on F6 the day's names are the MEMBERS only (≤ 60 a day; no next-sixty list exists
+               for F6), so the guard's ranks are across the members with every input and it flags THREE a day (5 % of 60).
+AMENDMENT:     his explicit yes is needed for (S). R103's Licenses line names the guard as a described row beside R99's read;
+               it does not name the stop there, and R99's block ends "No further rule, hold, hour, tenth or execution on F6's
+               cells after this block". (S) is a described row with no gate, registered before any F6 bar is read — it decides
+               nothing and changes no sentence of R91, R93, R98 or R99; it IS a seventh look at F6's cells in the plain sense.
+               The alternative, his to take: "R104, guard only" — rows (G) and (N-A) alone.
+Six gates:     unchanged. R104 adds NO gate and no sentence: R99's (D) and (E) are read, logged and worded before any row here
+               is computed, and no row here can turn a FAILS / NOT DETECTABLE into anything, nor license a trade, a paper book or
+               a rule. A row here may be quoted in the refit's design, with its n beside it.
+Cells:         R99's own (D) positions on F6 as its read saves them (`output/allbook/r99/fills.parquet`, its md5 written into
+               this read) — rows (S) and (G); and the NAME-DAYS (coin, day d) of `ft2/screen_members_f6_coins.csv` as R91's
+               session freezes it, d from F6's first day to its last with an exit bar inside F6 — rows (N-A), (N-B).
+Data:          the tables R91's session builds, nothing fetched for this: the 5m bars, the funding, the open interest.
+(S) the stop on the book's shorts: each position is cut into its days (the 00:05 close of d → the 00:05 close of d+1). On the
+               FIRST day whose 5m high, from d 00:10 to (d+1) 00:00, reaches that day's 00:05 close × 1.20 the short is bought
+               back at the next existing bar's open and the position ENDS (it is not re-opened inside the same position). The
+               row: per position, the stop's gross effect = (R99's exit price − the stop's fill) / the entry price for a stopped
+               position, 0 otherwise (positive = the stop saved) — its mean, day-clustered se, the number stopped; R99's worst
+               position with and without the stop; the same at +10, +15, +30, +50 %. Said: gross only — the earlier exit pays
+               the same one crossing; the funding and the hedge over the dropped bars are not re-priced.
+(G) the guard on the book's shorts: at each position's ENTRY day the frozen guard's score over that day's member name-days with
+               every input (R103's five inputs and ranks, BUILT (1)–(6) unchanged); the three highest are flagged. The row: the
+               positions entered on a flagged name-day against the rest — their number, R99's own (hedged net − 4 bps) mean of
+               each (R99's numbers, nothing re-priced), the share of the book's ten worst positions that were flagged.
+(N-A), (N-B):  R103's two statistics on F6's member name-days, blind to the model, R103's code unchanged but for three flags a
+               day: (N-A) the squeeze days (r ≥ +30 %), the recall and the lift of the three flags with the bootstrap's 5th …
+               95th percentile; (N-B) the +20 % stop's triggers, the continuation, the stop's price in bps a position; a blind
+               short's mean, worst 0.1 % and worst day with and without. Under 30 squeeze days (expected: F6 holds ≈ 10,800
+               name-days, so ≈ 15 … 25) (N-A) prints its counts and says "too few to read".
+Validity:      (0) the guard — this block exists without DRAFT in its heading; (R99, F6) is in `confirmation_reads.csv` and its
+               (D) gate file is on disk BEFORE anything here is computed; the guard file's md5 is cc8350cc…; (1) the inputs'
+               causal check (each day recomputed on tables cut at d 00:00, identical to 0.0); (2) every stop fill after its
+               trigger bar, no trigger in an entry bar, every position's days whole. A failure voids these rows only — R99's
+               read stands. Not logged in `confirmation_reads.csv` (no gate); written under R99's Result as "R104's rows".
+Power:         said now: R99 expects 300 … 700 positions; a +20 % touch on ≈ 1.3 % of name-days means ≈ 7 … 15 stopped
+               positions — (S) is a handful of cases, an anecdote with its n; (G) three flags a day against k = 3 … 6 shorts:
+               0 … 60 flagged positions. (N-B) ≈ 140 triggers (se ≈ 100 bps); (N-A) ≈ 20 squeeze days, the lift's interval
+               wider than 0 … 8. None of it can confirm or refute R103; it shows the direction on unseen months.
+Expectation:   written before the code: (S) the mean effect inside ± 3 bps a position, the worst position better with the
+               stop two times in three; (G) the flagged positions worse than the rest in the mean one time in two (R103: the
+               flagged fall more at the median and carry the tail); (N-B) the continuation inside ± 200 bps, either sign;
+               (N-A) too few to read two times in three.
+When:          in R91's session on or after 2027-03-18, after R99's (D) ledger row; minutes.
+Code:          written after this block's registration commit, tested on planted bars only: a `forward` action in
+               `ft2/squeeze.py` (its guard; the positions cut into days; R103's `inputs`, `walk`, `flag`, `lift`, `b_row` with
+               the flags a day as a parameter), run by R99's chain as its last step.
+Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
