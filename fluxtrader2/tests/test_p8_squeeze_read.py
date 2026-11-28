@@ -220,3 +220,105 @@ def test_few_squeeze_days_fit_nothing_and_keep_no_guard(tmp_path, monkeypatch):
     gate = sq.read(_world(seed=8, per_fold=20), expect=False)
     assert gate["a"]["verdict"] == "NOT DETECTABLE BY COUNT" and gate["a"]["guard_md5"] is None and "lift" not in gate["a"]
     assert not sq.GUARD_FILE.exists() and not (sq.R_OUT / "guard.json").exists() and gate["b"]["verdict"] in ("CONTINUES", "REVERTS", "NEITHER")
+
+
+# ---- R104: R103's stop and guard carried forward as described rows --------------------------------------------------------------------
+def _flat(sym, a, b, px=100.0):
+    t = pd.date_range(a, b, freq="5min", inclusive="left", tz=UTC)
+    return pd.DataFrame({"symbol": sym, "open_time": t, "open": px, "high": px * 1.001, "low": px * 0.999, "close": px, "volume": 1.0}).set_index("open_time")
+
+
+def test_the_stop_on_a_position_is_against_each_days_mark_on_the_books_clock_and_ends_it():
+    T = lambda x: pd.Timestamp(x, tz=UTC)                                            # noqa: E731
+    b = _flat("A", "2026-10-01", "2026-10-06")
+    b.loc[T("2026-10-02 00:00"), "high"] = 130.0                                    # the entry day's MARK bar (it opens at 00:00): never a trigger
+    b.loc[T("2026-10-02 23:55"):, ["open", "high", "low", "close"]] = [112.0, 112.1, 111.9, 112.0]       # +12 % by the next mark
+    b.loc[T("2026-10-03 09:00"), "high"] = 125.0                                    # +25 % on the ENTRY price, +11.6 % on day two's mark: no trigger
+    b.loc[T("2026-10-03 15:00"), "high"] = 135.0                                    # ≥ 112 × 1.20 = 134.4: the trigger, on day two (k = 1)
+    b.loc[T("2026-10-03 15:05"), "open"] = 133.0                                    # the fill, one bar late
+    b.loc[T("2026-10-04 12:00"), "high"] = 160.0                                    # day three would trigger again: the position has ended
+    b.loc[T("2026-10-05 00:00"), "close"] = 120.0                                   # R99's exit: the close stamped 10-05 00:05
+    fills = pd.DataFrame({"symbol": ["A"], "side": [-1], "entry_t": [T("2026-10-02 00:05")], "exit_t": [T("2026-10-05 00:05")], "entry_px": [100.0], "exit_px": [120.0], "gross_bps": [-2000.0], "hedged_net_bps": [-2010.0]})
+    P = sq.position_days(fills)
+    assert list(P["k"]) == [0, 1, 2] and list(P["day"]) == [T("2026-10-02"), T("2026-10-03"), T("2026-10-04")]
+    f, Wd, chk = sq.stop_rows(fills, b.reset_index())
+    assert chk == {"positions": 1, "position_days": 3, "days_without_a_mark": 0, "entry_is_the_books": True, "exit_is_the_books": True, "walk_ok": True}
+    assert list(Wd["entry"]) == [100.0, 112.0, 112.0] and pd.isna(Wd.loc[0, "trig_t_20"]) and Wd.loc[1, "trig_t_20"] == T("2026-10-03 15:00")
+    assert f.loc[0, "stopped_20"] and f.loc[0, "stop_day_20"] == 1 and f.loc[0, "fill_20"] == 133.0
+    assert f.loc[0, "eff_20"] == pytest.approx((120.0 - 133.0) / 100.0 * 1e4)       # the stop COST 13 % of the notional here: bought at 133, the book left at 120
+    assert f.loc[0, "stopped_10"] and f.loc[0, "stop_day_10"] == 0 and not f.loc[0, "stopped_50"] and f.loc[0, "eff_50"] == 0.0     # +10 %: day one's 23:55 bar (112.1 ≥ 110)
+    S = sq.s_table(f).set_index("stop")
+    assert S.loc["+20%", "stopped"] == 1 and S.loc["+20%", "the worst position, gross bps"] == pytest.approx(-2000.0) and S.loc["+20%", "the same with the stop"] == pytest.approx(-3300.0)
+    wrong = fills.assign(entry_px=101.0)                                            # not the book's mark: the row must say so
+    assert not sq.stop_rows(wrong, b.reset_index())[2]["entry_is_the_books"]
+    with pytest.raises(ValueError, match="whole number of days"):
+        sq.position_days(fills.assign(exit_t=T("2026-10-05 01:05")))
+
+
+def _forward_world(tmp_path, monkeypatch, heading="### R104 — R103's STOP and GUARD (REGISTERED 2026-11-28)", r99=True):
+    plan = tmp_path / "PLAN.md"
+    plan.write_text(f"# plan\n\n{heading}\n")
+    monkeypatch.setattr(sq.bt, "PLAN", plan)
+    monkeypatch.setattr(sq.bt, "READS", tmp_path / "reads.csv")
+    monkeypatch.setattr(sq, "F_OUT", tmp_path / "r104")
+    monkeypatch.setattr(sq, "GUARD_FILE", tmp_path / "guard.json")
+    sq.GUARD_FILE.write_text(json.dumps({"registration": "R103", "inputs": list(sq.INPUTS), "coef": [0.8, 1.4, 2.4, 0.0, -0.4], "intercept": -7.0}))
+    monkeypatch.setattr(sq, "GUARD_MD5", sq._md5(sq.GUARD_FILE))
+    if r99:
+        pd.DataFrame({"read_at": ["x"], "registration": ["R99"], "fold": ["F6"], "strategy": ["s"], "params": ["{}"]}).to_csv(sq.bt.READS, index=False)
+    D, bars, fund, oi = _world(seed=11, n=24, per_fold=30)
+    D = D[D["fold"] == "F2"]
+    days = sorted(D["day"].unique())
+    lst = tmp_path / "members.csv"
+    pd.DataFrame({"block": pd.Timestamp(days[0]).strftime("%Y-%m-%d"), "symbol": sorted(D["symbol"].unique())}).to_csv(lst, index=False)
+    close = bars.set_index(["symbol", "open_time"])["close"]
+    rng, rows = np.random.default_rng(5), []
+    for d in days[:-4]:
+        for s in rng.choice(sorted(D["symbol"].unique()), 3, replace=False):
+            n = int(rng.integers(1, 4))
+            e, x = close[(s, pd.Timestamp(d))], close[(s, pd.Timestamp(d) + n * sq.DAY)]
+            rows.append({"symbol": s, "side": -1, "entry_t": pd.Timestamp(d) + sq.FIVE, "exit_t": pd.Timestamp(d) + n * sq.DAY + sq.FIVE, "entry_px": e, "exit_px": x, "gross_bps": -(x / e - 1) * 1e4, "hedged_net_bps": -(x / e - 1) * 1e4 - 20})
+    fills, gate = tmp_path / "fills.parquet", tmp_path / "gate.json"
+    pd.DataFrame(rows).to_parquet(fills, index=False)
+    gate.write_text("{}")
+    return dict(world=(bars, fund, oi), fills=fills, gate=gate, start=pd.Timestamp(days[0]), end=pd.Timestamp(days[-1]) + 2 * sq.DAY, lst=lst, hedge_bps=4.0), len(rows), len(days)
+
+
+def test_the_forward_rows_come_after_r99_once_and_decide_nothing(tmp_path, monkeypatch, capsys):
+    kw, n_pos, n_days = _forward_world(tmp_path, monkeypatch)
+    out = sq.forward(**kw)
+    v = json.loads((sq.F_OUT / "validity.json").read_text())
+    assert v["status"] == "PASS" and v["S"]["entry_is_the_books"] and v["S"]["exit_is_the_books"] and v["N"]["causal_gap"] == 0.0 and v["N"]["walk_ok"] and v["positions"] == n_pos
+    S = pd.DataFrame(out["S"]).set_index("stop")
+    assert list(S.index) == ["+10%", "+15%", "+20%", "+30%", "+50%"] and (S["positions"] == n_pos).all() and S.loc["+20%", "stopped"] >= 1 and S.loc["+10%", "stopped"] >= S.loc["+30%", "stopped"]
+    assert (S["the same with the stop"] >= S["the worst position, gross bps"] - 1e-9).all() or S.loc["+20%", "stopped"] > 0
+    G = pd.DataFrame(out["G"]).set_index("the entry day")
+    assert G["positions"].sum() == n_pos and G["of the book's ten worst"].sum() == 10 and G.loc["flagged", "positions"] >= 1
+    assert out["N_A"]["flagged"] == sq.FLAGS_F6 * out["N_A"]["days"] and out["N_A"]["days"] == n_days and out["N_B"]["triggers"] >= 10 and "F6" in out["N_B"]
+    assert out["decides"].startswith("nothing") and not sq.bt.READS.read_text().count("R104")          # no ledger row: no gate
+    text = (sq.F_OUT / "rows.md").read_text()
+    assert "## (S)" in text and "## (G)" in text and "## (N-A)" in text and "## (N-B)" in text and "VOID" not in text and "\\n" not in text
+    with pytest.raises(SystemExit, match="once"):
+        sq.forward(**kw)
+
+
+def test_the_forward_guard_refuses_a_draft_a_missing_r99_row_and_another_guard_file(tmp_path, monkeypatch):
+    kw, _, _ = _forward_world(tmp_path, monkeypatch, heading="### R104 — DRAFT (NOT registered)")
+    with pytest.raises(SystemExit, match="DRAFT"):
+        sq.forward(**kw)
+    kw, _, _ = _forward_world(tmp_path, monkeypatch, r99=False)
+    sq.bt.READS.unlink(missing_ok=True)
+    with pytest.raises(SystemExit, match="after R99"):
+        sq.forward(**kw)
+    kw, _, _ = _forward_world(tmp_path, monkeypatch)
+    monkeypatch.setattr(sq, "GUARD_MD5", "0" * 32)
+    with pytest.raises(SystemExit, match="frozen guard"):
+        sq.forward(**kw)
+    assert not (sq.F_OUT / "rows.json").exists()
+
+
+def test_few_squeeze_days_forward_say_too_few_to_read(tmp_path, monkeypatch):
+    kw, _, _ = _forward_world(tmp_path, monkeypatch)
+    monkeypatch.setattr(sq, "MIN_SQ", 10_000)
+    out = sq.forward(**kw)
+    assert out["N_A"]["readable"] is False and "too few to read" in (sq.F_OUT / "rows.md").read_text()

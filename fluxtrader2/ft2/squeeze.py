@@ -289,10 +289,12 @@ def ranked(X: pd.DataFrame) -> pd.DataFrame:
 
 
 # ---- the outcome and (B)'s walk ------------------------------------------------------------------------------------------------------
-def walk(S: pd.DataFrame, bars: pd.DataFrame, levels=STOPS) -> pd.DataFrame:
+def walk(S: pd.DataFrame, bars: pd.DataFrame, levels=STOPS, entry_tod: pd.Timedelta = FIVE) -> pd.DataFrame:
     """One row a name-day of `S` (symbol, day), in S's order. `entry` = the close of the bar that opens at d 00:05, `exit` = the same at
     (d+1) 00:05, r = exit / entry − 1. For a level s: the first bar from d 00:10 to (d+1) 00:00 whose high ≥ entry × (1 + s) triggers
-    (`trig_t_…`, `trig_high_…`); the fill is the NEXT existing bar's open (`fill_t_…`, `fill_…`); c = exit / fill − 1."""
+    (`trig_t_…`, `trig_high_…`); the fill is the NEXT existing bar's open (`fill_t_…`, `fill_…`); c = exit / fill − 1.
+    `entry_tod` is the entry bar's OPEN time of day: R103's 00:05 (its close is the price at 00:10 by the clock); R104's (S) passes
+    00:00 — the book's own mark, the close the backtester stamps 00:05 — and every bar above moves five minutes earlier with it."""
     K = pd.DataFrame({"symbol": S["symbol"].astype(str).to_numpy(), "day": _ns(S["day"])})
     names = sorted(K["symbol"].unique())
     K["sid"] = _sid(K["symbol"], names)
@@ -300,14 +302,14 @@ def walk(S: pd.DataFrame, bars: pd.DataFrame, levels=STOPS) -> pd.DataFrame:
     b = b[b["sid"] >= 0].sort_values(["sid", "t"], kind="stable").reset_index(drop=True)
     same = (b["sid"].shift(-1) == b["sid"]).to_numpy()
     b["nt"], b["nopen"] = b["t"].shift(-1).where(same), b["open"].shift(-1).where(same)
-    eb = b.loc[(b["t"] - b["t"].dt.floor("D")) == FIVE, ["sid", "t", "close"]]
+    eb = b.loc[(b["t"] - b["t"].dt.floor("D")) == entry_tod, ["sid", "t", "close"]]
     eb = eb.assign(day=eb["t"].dt.floor("D"))[["sid", "day", "close"]]
     K = K.merge(eb.rename(columns={"close": "entry"}), on=["sid", "day"], how="left")
     K = K.merge(eb.assign(day=eb["day"] - DAY).rename(columns={"close": "exit"}), on=["sid", "day"], how="left")
     K["r"] = K["exit"] / K["entry"] - 1
-    b["day"] = (b["t"] - FIVE).dt.floor("D")
+    b["day"] = (b["t"] - entry_tod).dt.floor("D")
     P = b.merge(K[["sid", "day", "entry"]], on=["sid", "day"])
-    P = P[P["t"] >= P["day"] + 2 * FIVE].sort_values(["sid", "t"], kind="stable")          # never the entry bar
+    P = P[P["t"] >= P["day"] + entry_tod + FIVE].sort_values(["sid", "t"], kind="stable")  # never the entry bar
     for s in levels:
         h = P[P["high"] >= P["entry"] * (1 + s)].drop_duplicates(["sid", "day"], keep="first")
         g = _tag(s)
@@ -318,14 +320,14 @@ def walk(S: pd.DataFrame, bars: pd.DataFrame, levels=STOPS) -> pd.DataFrame:
     return K.drop(columns="sid")
 
 
-def walk_ok(W: pd.DataFrame, levels=STOPS) -> bool:
-    """Validity (4): an entry and an exit on every row; every fill after its trigger bar and no later than the exit bar; no trigger in
-    the entry bar."""
-    ok = bool(np.isfinite(W["entry"]).all() and np.isfinite(W["exit"]).all() and (W["entry"] > 0).all())
+def walk_ok(W: pd.DataFrame, levels=STOPS, entry_tod: pd.Timedelta = FIVE, whole: bool = True) -> bool:
+    """Validity (4): an entry and an exit on every row (`whole`); every fill after its trigger bar and no later than the exit bar; no
+    trigger in the entry bar."""
+    ok = bool(np.isfinite(W["entry"]).all() and np.isfinite(W["exit"]).all() and (W["entry"] > 0).all()) if whole else True
     for s in levels:
         g = _tag(s)
         h = W[W[f"trig_t_{g}"].notna()]
-        ok = ok and bool((h[f"fill_t_{g}"] > h[f"trig_t_{g}"]).all() and (h[f"trig_t_{g}"] >= h["day"] + 2 * FIVE).all() and (h[f"fill_t_{g}"] <= h["day"] + DAY + FIVE).all()
+        ok = ok and bool((h[f"fill_t_{g}"] > h[f"trig_t_{g}"]).all() and (h[f"trig_t_{g}"] >= h["day"] + entry_tod + FIVE).all() and (h[f"fill_t_{g}"] <= h["day"] + DAY + entry_tod).all()
                          and np.isfinite(h[f"fill_{g}"]).all() and (h[f"fill_{g}"] > 0).all() and (h[f"trig_high_{g}"] >= h["entry"] * (1 + s)).all())
     return ok
 
@@ -399,16 +401,16 @@ def verdict_b(t: float, m1: float, m2: float) -> str:
     return "NEITHER"
 
 
-def b_row(W: pd.DataFrame, s: float = STOP) -> dict:
+def b_row(W: pd.DataFrame, s: float = STOP, parts: tuple = ("F1", "F2")) -> dict:
     """(B) at a level: the continuation over the name-days that triggered, clustered by day; each fold's mean; the stop's price in bps a
     position = the trigger rate × (− the mean continuation), with its clustered se over every name-day (negative = the stop saves)."""
     g = _tag(s)
     h = W[W[f"trig_t_{g}"].notna()]
     p = cmean(h[f"c_{g}"], h["day"])
-    f = {k: (float(h.loc[h["fold"] == k, f"c_{g}"].mean()) if (h["fold"] == k).any() else float("nan")) for k in ("F1", "F2")}
+    f = {k: (float(h.loc[h["fold"] == k, f"c_{g}"].mean()) if (h["fold"] == k).any() else float("nan")) for k in parts}
     price = cmean(np.where(W[f"trig_t_{g}"].notna(), -W[f"c_{g}"].fillna(0.0), 0.0) * 1e4, W["day"])
     return {"level": s, "name_days": int(len(W)), "triggers": p["n"], "rate": p["n"] / len(W) if len(W) else float("nan"), "days_with_a_trigger": p["clusters"], "mean_c": p["mean"], "se": p["se"], "t": p["t"],
-            "F1": f["F1"], "F2": f["F2"], "triggers_F1": int((h["fold"] == "F1").sum()), "triggers_F2": int((h["fold"] == "F2").sum()),
+            **f, **{f"triggers_{k}": int((h["fold"] == k).sum()) for k in parts},
             "price_bps": price["mean"], "price_se": price["se"], "price_lo": price["mean"] - T_BAR * price["se"], "price_hi": price["mean"] + T_BAR * price["se"]}
 
 
@@ -629,5 +631,195 @@ def describe(R: pd.DataFrame, W: pd.DataFrame, g: dict | None) -> str:
     return "\n\n".join(out)
 
 
+# ======================================================================================================================================
+# R104 (PLAN §8, registered 2026-11-28) — R103's stop and guard carried forward to F6 as DESCRIBED rows, no gate, beside R99's read.
+# Nothing here runs before R99's (D) row is in the ledger; nothing here is logged there; a failure voids these rows only.
+# ======================================================================================================================================
+REG4 = "R104"
+F_OUT = OUT / "r104"
+GUARD_MD5 = "cc8350cc330bdc6abc05762a33e1396a"               # ft2/r103_guard.json as R103's read froze it: never refitted
+F6_LIST = Path("ft2/screen_members_f6_coins.csv")            # as R91's session freezes it
+FLAGS_F6 = 3                                                 # 5 % of the sixty members a day
+ZERO = pd.Timedelta(0)
+
+
+def guard_forward(fills: Path, gate: Path) -> None:
+    """The block exists without DRAFT in its heading; (R99, F6) is in the ledger and its (D) gate and fills are on disk; the guard's
+    file is R103's; these rows have not been written."""
+    m = re.search(rf"^### {REG4} .*$", bt.PLAN.read_text(), flags=re.M) if bt.PLAN.exists() else None
+    if not m:
+        raise SystemExit(f"no '### {REG4} ' block in {bt.PLAN}: write the registration before the rows")
+    if "DRAFT" in m.group(0):
+        raise SystemExit(f"{REG4}'s heading says DRAFT: nothing before Vadim's word on its text")
+    r = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    if not ((r["registration"].astype(str) == "R99") & (r["fold"].astype(str) == "F6")).any() or not Path(gate).exists() or not Path(fills).exists():
+        raise SystemExit(f"{REG4}'s rows come after R99's (D): no (R99, F6) ledger row, or no {gate} / {fills}")
+    if not GUARD_FILE.exists() or _md5(GUARD_FILE) != GUARD_MD5:
+        raise SystemExit(f"{GUARD_FILE} is not R103's frozen guard ({GUARD_MD5})")
+    if (F_OUT / "rows.json").exists():
+        raise SystemExit(f"{REG4}'s rows are written ({F_OUT}): once")
+
+
+def forward_name_days(lst: Path | str, start: pd.Timestamp, end: pd.Timestamp, fold: str = "F6") -> pd.DataFrame:
+    """The member name-days of a forward span: each block's coins from the block's start to the next block's (30 days at most), the day
+    kept if it is inside [start, end) and R103's exit bar, the one that opens at (d+1) 00:05, is before `end`."""
+    m = pd.read_csv(lst)
+    m["block"] = pd.to_datetime(m["block"], utc=True)
+    starts, parts = sorted(m["block"].unique()), []
+    for i, a in enumerate(starts):
+        a = pd.Timestamp(a)
+        b = min(a + nd.BLOCK, end, *([pd.Timestamp(starts[i + 1])] if i + 1 < len(starts) else []))
+        days = pd.date_range(max(a.floor("D"), start), b - pd.Timedelta(seconds=1), freq="D")
+        days = days[days + DAY + FIVE < end]
+        syms = m.loc[m["block"] == a, "symbol"].astype(str).to_numpy()
+        parts.append(pd.DataFrame({"list": "members", "fold": fold, "symbol": np.repeat(syms, len(days)), "day": np.tile(days, len(syms))}))
+    D = pd.concat(parts, ignore_index=True)
+    D["day"] = _ns(D["day"])
+    return D
+
+
+def position_days(fills: pd.DataFrame) -> pd.DataFrame:
+    """R99's positions cut into their days on the BOOK's clock. The backtester stamps a bar by its close (t = open time + 5 min): a
+    position entered at the stamp d 00:05 is marked at the close of the bar that OPENS at d 00:00. One row a (position, day k): `day`
+    = the mark bar's open, d + k."""
+    f = fills.reset_index(drop=True)
+    e, x = _ns(f["entry_t"]) - FIVE, _ns(f["exit_t"]) - FIVE
+    n = ((x - e) / DAY).to_numpy()
+    if not (np.isfinite(n).all() and (n >= 1).all() and (n == np.round(n)).all() and ((e - e.floor("D")) == ZERO).all()):
+        raise ValueError("a position is not a whole number of days from a 00:05 stamp")
+    n = n.astype(int)
+    pos = np.repeat(np.arange(len(f)), n)
+    k = np.concatenate([np.arange(i) for i in n]) if len(n) else np.array([], int)
+    return pd.DataFrame({"pos": pos, "k": k, "symbol": f["symbol"].astype(str).to_numpy()[pos], "day": _ns(pd.DatetimeIndex(e)[pos] + pd.to_timedelta(k, unit="D"))})
+
+
+def stop_rows(fills: pd.DataFrame, bars: pd.DataFrame, levels=STOPS) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """(S): on the FIRST day of a position whose 5m high, after the day's mark bar, reaches the mark × (1 + s) the short is bought back
+    at the next existing bar's open and the position ends. Per position and level: `stopped_…`, `fill_…`, and the stop's gross effect
+    `eff_…` = (R99's exit price − the fill) / the entry price in bps (positive = the stop saved; 0 if never stopped). Returns the
+    positions, the position-days' walk, and the checks."""
+    f = fills.reset_index(drop=True).copy()
+    P = position_days(f)
+    Wd = walk(P[["symbol", "day"]], bars, levels, entry_tod=ZERO)
+    Wd = pd.concat([P[["pos", "k"]], Wd], axis=1)
+    first, last = Wd[Wd["k"] == 0].set_index("pos"), Wd.sort_values(["pos", "k"]).groupby("pos").tail(1).set_index("pos")
+    rel = lambda a, b: np.abs(np.asarray(a, float) / np.asarray(b, float) - 1)      # noqa: E731
+    chk = {"positions": int(len(f)), "position_days": int(len(P)), "days_without_a_mark": int(Wd["entry"].isna().sum()),
+           "entry_is_the_books": bool((rel(first["entry"].reindex(f.index), f["entry_px"]) < 1e-9).all()), "exit_is_the_books": bool((rel(last["exit"].reindex(f.index), f["exit_px"]) < 1e-9).all()),
+           "walk_ok": walk_ok(Wd, levels, entry_tod=ZERO, whole=False)}
+    for s in levels:
+        g = _tag(s)
+        h = Wd[Wd[f"trig_t_{g}"].notna()].sort_values(["pos", "k"]).drop_duplicates("pos", keep="first").set_index("pos")
+        f[f"stopped_{g}"] = f.index.isin(h.index)
+        f[f"stop_day_{g}"] = h["k"].reindex(f.index).to_numpy()
+        f[f"fill_{g}"] = h[f"fill_{g}"].reindex(f.index).to_numpy()
+        f[f"eff_{g}"] = np.where(f[f"stopped_{g}"], (f["exit_px"] - f[f"fill_{g}"]) / f["entry_px"] * 1e4, 0.0)
+    return f, Wd, chk
+
+
+def s_table(f: pd.DataFrame, levels=STOPS) -> pd.DataFrame:
+    rows, day = [], _ns(f["entry_t"]).floor("D")
+    for s in sorted(levels):
+        g = _tag(s)
+        e = cmean(f[f"eff_{g}"], day)
+        gross = -(f["exit_px"] / f["entry_px"] - 1) * 1e4                            # a short's gross, bps of the notional
+        rows.append({"stop": f"+{s:.0%}", "positions": len(f), "stopped": int(f[f"stopped_{g}"].sum()), "the stop's gross effect, bps a position": e["mean"], "se": e["se"],
+                     "the worst position, gross bps": float(gross.min()) if len(f) else float("nan"), "the same with the stop": float((gross + f[f"eff_{g}"]).min()) if len(f) else float("nan"),
+                     "the stopped positions' mean effect": float(f.loc[f[f"stopped_{g}"], f"eff_{g}"].mean()) if f[f"stopped_{g}"].any() else float("nan")})
+    return pd.DataFrame(rows)
+
+
+def g_rows(f: pd.DataFrame, R: pd.DataFrame, hedge_bps: float) -> pd.DataFrame:
+    """(G): R99's positions by the guard's flag on their ENTRY day (R99's own hedged net − the hedge's bps; nothing re-priced)."""
+    k = pd.DataFrame({"symbol": f["symbol"].astype(str).to_numpy(), "day": _ns(f["entry_t"]).floor("D")}).merge(R[["symbol", "day", "flag"]], on=["symbol", "day"], how="left")["flag"]
+    lab = np.where(k.isna(), "no inputs that day", np.where(k == True, "flagged", "not flagged"))  # noqa: E712
+    x = f["hedged_net_bps"].to_numpy(float) - hedge_bps
+    worst = set(np.argsort(x)[:10])
+    rows = []
+    for name in ("flagged", "not flagged", "no inputs that day"):
+        m = lab == name
+        rows.append({"the entry day": name, "positions": int(m.sum()), "hedged net − hedge, mean bps": float(np.nanmean(x[m])) if m.any() else float("nan"), "median": float(np.nanmedian(x[m])) if m.any() else float("nan"),
+                     "of the book's ten worst": int(sum(1 for i in worst if m[i]))})
+    return pd.DataFrame(rows)
+
+
+def forward(world: tuple | None = None, fills: Path | str | None = None, gate: Path | str | None = None, start: pd.Timestamp | None = None, end: pd.Timestamp | None = None,
+            lst: Path | str = F6_LIST, hedge_bps: float | None = None, guarded: bool = True) -> dict:
+    """R104's rows, after R99's (D). `world` = (bars, fund, oi) replaces the tables (the planted tests)."""
+    from . import allbook as ab
+    fills, gate = Path(fills or ab.OUT / ab.NAME99 / "fills.parquet"), Path(gate or ab.OUT / ab.NAME99 / "gate.json")
+    start, end, hedge_bps = start or ab.F6_START, end or ab.F6_END, ab.HEDGE_BPS if hedge_bps is None else hedge_bps
+    if guarded:
+        guard_forward(fills, gate)
+    F_OUT.mkdir(parents=True, exist_ok=True)
+    f = pd.read_parquet(fills)
+    f = f[f["gross_bps"].notna() & (f["side"] < 0)].reset_index(drop=True)
+    g = json.loads(GUARD_FILE.read_text())
+    v: dict = {"registration": REG4, "started": _now(), "fills_md5": _md5(fills), "guard_md5": _md5(GUARD_FILE), "positions": int(len(f))}
+    D = forward_name_days(lst, start, end)
+    bars, fund, oi = _load(pd.concat([D[["symbol", "day"]], pd.DataFrame({"symbol": f["symbol"].astype(str), "day": _ns(f["entry_t"]).floor("D")})], ignore_index=True)) if world is None else world
+    out, text = {"registration": REG4, "decides": "nothing: described rows, no gate"}, [f"# {REG4} — R103's stop and guard on F6: DESCRIBED rows, no gate (beside R99's read)", f"generated {_now()} · R99's fills {v['fills_md5']} · the guard {v['guard_md5']}"]
+    # ---- (S): the stop on the book's own shorts, the book's clock ----
+    try:
+        fs, Wd, chk = stop_rows(f, bars)
+        v["S"] = chk
+        if not (chk["entry_is_the_books"] and chk["exit_is_the_books"] and chk["walk_ok"]):
+            raise ValueError("validity (2): the position-days' marks are not the book's prices, or a fill is not after its trigger")
+        S = s_table(fs)
+        fs.to_parquet(F_OUT / "positions.parquet", index=False)
+        out["S"] = S.to_dict("records")
+        text += ["## (S) the stop on R99's own shorts (gross; the mark is each day's 00:05 close by the book's stamp; the position ends at the first stop)", S.to_markdown(index=False, floatfmt="+.1f"),
+                 f"{chk['position_days']} position-days; {chk['days_without_a_mark']} without a mark bar (not watched)."]
+    except Exception as e:                                                           # noqa: BLE001 — a failure voids this row only
+        v["S_void"] = repr(e)
+        text.append(f"## (S) VOID — {e!r}")
+    # ---- (G), (N-A), (N-B): the member name-days, R103's clock and code, three flags a day ----
+    try:
+        E = eligible(D, bars, fund, oi)
+        key = ["list", "fold", "symbol", "day"]
+        G, Sd = E.loc[E["guard_part"], key].reset_index(drop=True), E.loc[E["stop_part"], key].reset_index(drop=True)
+        v["N"] = {"name_days": int(len(E)), "stop_part": int(len(Sd)), "guard_part": int(len(G))}
+        X = inputs(G, bars, fund, oi)
+        v["N"]["causal_gap"] = causal_gap(G, bars, fund, oi)
+        if v["N"]["causal_gap"] != 0.0:
+            raise ValueError("validity (1): an input changes when the rows at or after d 00:00 are removed")
+        R = ranked(pd.concat([G, X[list(INPUTS)]], axis=1))
+        R["score"] = score(R, g)
+        R["flag"] = flag(R["day"], R["symbol"], R["score"], FLAGS_F6)
+        W = Sd.join(walk(Sd, bars).drop(columns=["symbol", "day"]))
+        v["N"]["walk_ok"] = walk_ok(W)
+        if not v["N"]["walk_ok"]:
+            raise ValueError("validity (2): a stop fill is not after its trigger bar, or a trigger is in the entry bar")
+        R["r"] = R[["symbol", "day"]].merge(W[["symbol", "day", "r"]], on=["symbol", "day"], how="left")["r"].to_numpy()
+        R = R[np.isfinite(R["r"])].reset_index(drop=True)
+        R["squeeze"] = R["r"] >= SQUEEZE
+        Gr = g_rows(f, R, hedge_bps)
+        out["G"] = Gr.to_dict("records")
+        text += [f"## (G) R99's shorts by the frozen guard's flag on the entry day ({FLAGS_F6} flags a day over the members with every input)", Gr.to_markdown(index=False, floatfmt="+.1f")]
+        n_sq = int(R["squeeze"].sum())
+        a = lift(R["day"], R["flag"], R["squeeze"])
+        out["N_A"] = {"squeeze_days": n_sq, "readable": n_sq >= MIN_SQ, **a}
+        text += ["## (N-A) the guard on F6's member name-days, blind to the model",
+                 f"{a['name_days']} name-days in {a['days']} days, {n_sq} squeeze days (r ≥ +{SQUEEZE:.0%}); {a['flagged']} flagged ({a['share_flagged']:.2%}), {a['caught']} caught"
+                 + (f": recall {a['recall']:.1%}, lift {a['lift']:.2f} (5th … 95th percentile {a['lift_p5']:.2f} … {a['lift_p95']:.2f})." if n_sq >= MIN_SQ else f" — under {MIN_SQ} squeeze days: too few to read.")]
+        b = b_row(W, STOP, parts=("F6",))
+        blind = pd.DataFrame([{"a blind short's day, gross": lab, "mean bps": x.mean() * 1e4, "the worst 0.1 % (bps)": x.quantile(0.001) * 1e4, "the worst name-day (bps)": x.min() * 1e4}
+                              for lab, x in (("no stop", -W["r"]), (f"stop +{STOP:.0%}", pd.Series(-np.where(W[f"trig_t_{_tag(STOP)}"].notna(), W[f"fill_{_tag(STOP)}"] / W["entry"] - 1, W["r"]))))])
+        out["N_B"] = {**b, "blind": blind.to_dict("records")}
+        text += ["## (N-B) the +20 % stop on F6's member name-days, blind to the model",
+                 f"triggered on {b['triggers']} of {b['name_days']} name-days ({b['rate']:.2%}); the continuation after the one-bar-late fill {b['mean_c'] * 1e4:+.1f} bps (se {b['se'] * 1e4:.1f}, t {b['t']:+.2f}); "
+                 f"the stop's price {b['price_bps']:+.2f} bps a position ({b['price_lo']:+.2f} … {b['price_hi']:+.2f}; negative = the stop saves).", blind.to_markdown(index=False, floatfmt="+.1f")]
+        W.merge(R.drop(columns=["list", "fold", "r"]), on=["symbol", "day"], how="left").to_parquet(F_OUT / "name_days.parquet", index=False)
+    except Exception as e:                                                           # noqa: BLE001
+        v["N_void"] = repr(e)
+        text.append(f"## (G), (N-A), (N-B) VOID — {e!r}")
+    v["status"] = "PASS" if "S_void" not in v and "N_void" not in v else "PARTLY VOID"
+    (F_OUT / "validity.json").write_text(json.dumps(v, indent=1, default=str))
+    (F_OUT / "rows.json").write_text(json.dumps(out, indent=1, default=str))
+    (F_OUT / "rows.md").write_text("\n\n".join(text) + "\n")
+    print("\n\n".join(text), flush=True)
+    return out
+
+
 def main(action: str) -> None:
-    {"count": count, "read": read}[action]()
+    {"count": count, "read": read, "forward": forward}[action]()
