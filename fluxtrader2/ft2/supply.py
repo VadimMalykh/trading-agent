@@ -22,7 +22,8 @@ RAW_LIVE = Path("data/raw/external/supply_live")
 CP_COINS = "https://api.coinpaprika.com/v1/coins"
 CP_HIST = "https://api.coinpaprika.com/v1/tickers/{id}/historical?start={start}&interval=1d&limit=5000"
 DAYS = 364                    # the free plan refuses a start more than 365 days back, to the second
-PAUSE = 1.2
+PAUSE = 66.0                  # the free plan: 60 requests an HOUR (its 402 says so; met at request 80 on 2026-11-28) — 54 an hour leaves room for the recorder
+WAIT_402 = 900.0              # the hourly limit met anyway: wait and ask again, the coin is not skipped
 UNRANKED = 10 ** 6
 
 
@@ -71,11 +72,20 @@ def year() -> pd.DataFrame:
         if f.exists():
             continue
         time.sleep(PAUSE)
-        try:
-            d = wiki._get(CP_HIST.format(id=i, start=start), retries=3)
-        except RuntimeError as e:
+        d, err = None, None
+        for _ in range(8):
+            try:
+                start = f"{pd.Timestamp.now('UTC') - pd.Timedelta(days=DAYS):%Y-%m-%d}"      # the limit slides with the clock: a fetch that crosses midnight asks one day later
+                d, err = wiki._get(CP_HIST.format(id=i, start=start), retries=2), None
+                break
+            except RuntimeError as e:
+                err = e
+                if "402" not in str(e):
+                    break
+                time.sleep(WAIT_402)
+        if err is not None:
             failed.append(i)
-            print(f"{n + 1}/{len(ids)} {i}: FAILED {e}", flush=True)
+            print(f"{n + 1}/{len(ids)} {i}: FAILED {err}", flush=True)
             continue
         f.write_text(json.dumps({"fetched": f"{pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M}", "start": start, "data": d or []}))
         if (n + 1) % 50 == 0:

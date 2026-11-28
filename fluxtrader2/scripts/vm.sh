@@ -134,7 +134,12 @@ case "$cmd" in
     use_serve; ensure_ssh_alias
     mkdir -p "$ROOT/fluxtrader2/data/raw/external/supply_live" "$ROOT/fluxtrader2/output/supply_live"
     rsync -az "$SSH_HOST:$REMOTE_DIR/data/raw/external/supply_live/" "$ROOT/fluxtrader2/data/raw/external/supply_live/"
-    rsync -az "$SSH_HOST:$REMOTE_DIR/output/supply_live/" "$ROOT/fluxtrader2/output/supply_live/" && echo "pulled the live supply files" >&2 ;;
+    rsync -az "$SSH_HOST:$REMOTE_DIR/output/supply_live/" "$ROOT/fluxtrader2/output/supply_live/" && echo "pulled the live supply files" >&2
+    # the one-off free year (DF1 ii), fetched on this host 2026-11-28/29: its raw answers and table, if there
+    mkdir -p "$ROOT/fluxtrader2/data/raw/external/coinpaprika_hist" "$ROOT/fluxtrader2/output/supply"
+    gssh "mkdir -p ~/$REMOTE_DIR/data/raw/external/coinpaprika_hist ~/$REMOTE_DIR/output/supply"
+    rsync -az "$SSH_HOST:$REMOTE_DIR/data/raw/external/coinpaprika_hist/" "$ROOT/fluxtrader2/data/raw/external/coinpaprika_hist/"
+    rsync -az "$SSH_HOST:$REMOTE_DIR/output/supply/" "$ROOT/fluxtrader2/output/supply/" && echo "pulled the free year" >&2 ;;
   serve-pull-liq)   # the all-names liquidation files (decision CX2; small) and their hourly log → the laptop; never deletes on the host
     use_serve; ensure_ssh_alias
     mkdir -p "$ROOT/fluxtrader2/data/raw/external/binance_liq_live" "$ROOT/fluxtrader2/output/liq_live"
