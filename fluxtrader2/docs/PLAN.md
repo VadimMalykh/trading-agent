@@ -1578,6 +1578,10 @@ The question in plain words: on 2027-03-18 four frozen things are read on F6 (R9
 
 **Recommendation: DG1 + DG2 (with TV-keep).** Needed from Vadim: "DG1 + DG2", or his strikes on the ladder's steps.
 
+**DECIDED 2026-11-28: DG1 + DG2 (Vadim's "DG1+DG2").** "TV-keep" is taken with it — the recommendation he answered named it ("DG1 + DG2 (with TV-keep)"); said here as his to refuse: the caps are an input's history, no standalone read on 2023–24. In the block's order: (clx) (b) run the same evening (below); the ladder's registration is DRAFTED as §8 R105 and the F6 rows' as §8 R106 — **both DRAFTS, nothing registered, no builder written, no fit: the texts go back to him first.**
+
+**(clx) (b) DONE 2026-11-28 19:10 UTC on the work VM, label-free (`scripts/de3_capcheck.py` → `output/de3/capcheck.md` md5 8fa1899d…, `capcheck_events.csv` 8b6f901d…, `capcheck_coins.csv` 4b805461…; pulled): TradingView's caps are NOT today's supply written backwards — inputs 8–10 stay, at a SEVEN-day lag.** The implied supply = the day's cap ÷ the name's own price level of the day (`px` of its cost row, the contract's 1000× divided out); no return, no label; every day from 2026-09-15 dropped before anything was computed (the last price day 2026-09-14). **(A) All 283 member coins with a series and a price: none is flat** (the 7-day median's max / min under 1.02: 0 coins; 1.02 … 1.10: 19; above 1.10: 264) — a series built from one supply number would be flat for all. **(B) The frozen unlock lists (173 events of 22 names, 167 measurable, 157 of ≥ 1 % of the implied supply): the step across the unlock day (the median of the 7 days after against the 7 before) is 0.5 … 2 × the tokens at 62, under 0.2 × at 28, between or opposite at 67; the median 0.37 ×** — a 2–4 % monthly unlock sits inside the ratio's own noise (two venues' closes), so most rows say little. **The 18 events of ≥ 10 %: 3 step on the day at the right size (ARB 2024-03-22: 86 % unlocked, +106 %; TIA 2024-10-30: 79 %, +80 %; ONDO 2026-01-17: 62 %, +54 %); 4 are late, partial or opposite (SUI's 2024-04-01 arrives on 2024-05-02; DYDX 2024-03-01 0.38 ×; EIGEN 2024-12-09 −0.32 ×); 11 show nothing — 8 of them events the list itself flags as not unlocked as dated or in that amount (DYDX three times, STRK twice, BIGTIME, ZETA, EIGEN), 3 unflagged (APE 2023-09-15, CYBER 2023-12-14, TRUMP 2026-01-17 — the vendor does not count those tokens as circulating, or missed them).** DYDX's 81 % of 2023-12-01 appears as +68 % on 2024-01-16. **What it says:** the supply behind the cap is a vendor's moving number — as-of-the-day in kind, late by weeks in places, blind to some unlocks. **What it cannot say:** whether a past value was restated later (only a re-download against today's files can; noted for the 2027-03 session). **Consequence, dated before any builder is written:** inputs 8–10 use the cap of SEVEN days before (DE1's own rule for an unverified supply — (clv)'s "the day before" is replaced by this line); an error of a late unlock moves a rank among sixty by a few places and is left as is; the 20 series beyond 2× of the recorder stay excluded until (clx) (c) maps them.
+
 **Decision DF (2026-11-28) — after DE1's audit: no documented free source holds a coin's supply before 2025-11-28. Is the size-and-float line worth money, a grey endpoint, or only a forward record? — WRITTEN 2026-11-28 — OPEN.**
 
 - **(cl) DE1's AUDIT, step (i), DONE 2026-11-28 15:05 → 15:10 UTC from the work VM (`scripts/de1_probe.py` → `output/de1/probe.json`; ten probes a coin on six coins — ARB, CFX, PEPE of 2023, HYPE, PUMP, ZORA of 2025–26; no price joined to anything).** What answered: **CoinGecko, keyless** — `market_chart` and `market_chart/range` for 2023 refuse with 401, code 10012: "Public API users are limited to querying historical data within the past 365 days"; `history` and `circulating_supply_chart` were throttled (429) at one request a 7 s. **CoinPaprika, free** — `tickers/{id}/historical` at 1d answers for the last 30 days (price, volume_24h, market_cap — the supply is the ratio) and refuses 2023 with 402: "daily historical data before 2025-11-28 … is not allowed in this plan". **CoinCap v2 and Messari v1** — the hosts no longer resolve. **DefiLlama's coins API** — price only. **CoinMarketCap's site endpoint** (`api.coinmarketcap.com/data-api/v3/cryptocurrency/historical` — the website's own, UNDOCUMENTED, not its licensed API) — answered 200 for 2023-05 with a daily `marketCap` and `circulatingSupply` (ARB 2023-05-03: 1,275,000,000 — the launch float, so the series looks point-in-time rather than today's supply written backwards; one coin, not a proof); two more requests looked at its fields, nothing was fetched in bulk.
@@ -17549,6 +17553,116 @@ BUILT:         2026-11-28, after the registration's commit (6d8e747), on planted
                name-day rows void separately; the rows go to `output/squeeze/r104/` (`rows.md`, `rows.json`,
                `validity.json`), a second run refuses. AT THE SESSION: `python -m ft2 squeeze forward` as the last step of
                R99's chain, after `ft2 allbook daybook`; its text under R99's Result as "R104's rows".
+Result:        —
+
+### R105 — DRAFT (NOT registered; Vadim's word "R105" registers it): the refit's RECIPE chosen by a DECLARED DEVELOPMENT on the spent cells — six yes / no steps on a three-step walk-forward of the members from the pre-history to F5, one keep rule, one frozen file (drafted 2026-11-28 on Vadim's "DG1+DG2", P8 decision DG / the block DE3; no builder written, no fit, no F6 bar)
+
+Question:      the trees were built once, on F1+F2, from 33 inputs. In plain words: before the model for the next forward span is
+               registered in March, WHICH of six changes make its forecast better on days it was not fitted on — more history, six
+               candle-built inputs, four size / cost inputs, another label, larger trees, more training names? Each is asked once,
+               in a fixed order, against the recipe as it stands, on the history already read.
+Hindsight:     stated in full: EVERY cell here is spent — each fold has been read by this model family (R87 … R102). This is
+               development, in R100 (B)'s sense: its numbers choose a recipe and are NEVER quoted as evidence that the forecast or
+               any book works; the only test of the result is forward (R106's described rows on F6, then F7). The ten inputs, the
+               two labels and the larger parameter set were written in P8's block DE3 before any of them was computed.
+Cells:         the screener's members, each list as frozen: PRE (`screen_members_pre.csv`, 2021-12-10 → 2023-04-23), F1+F2
+               (`screen_members.csv`), F3+F4 (`screen_members_f34.csv`), F5's coins (`screen_members_f5_coins.csv`); each built by
+               `allgbm.build` exactly as its own read built it (R97, R87, R88, R89: the market's start, the hourly grids, the end
+               2026-09-15 for F5). Step S6 adds, as TRAINING rows only, the next sixty of each span (`screen_next60_*.csv`, R100's
+               builds). NO bar at or after 2026-09-15 00:00 UTC is read by any step (asserted on every frame).
+Walk-forward:  three expanding steps, the scored fold never in its own fit, a training cell kept only if its label ends at least two
+               days before the scored fold begins: W1 fit PRE → score F1+F2; W2 fit PRE + F1+F2 → score F3+F4; W3 fit PRE … F4 →
+               score F5's coins. A model here is `lightgbm` with `allgbm.PARAMS` (seed 87, deterministic) unless a step says so.
+The 33:        R89's inputs in R88's order, unchanged.
+The ten:       each known at t, each entered like the 33 (the percentile rank among the bar's member cells that have it, ≥ 5):
+               `secrel_1h`, `secrel_4h`, `secrel_1d` — the name's log return over the window minus the mean of the OTHER member
+                 cells of its sector at the bar (≥ 3 of them, else absent; sector "other" and an unmapped name: absent); the sector
+                 from `ft2/sector_map.csv` as DE2 freezes it (its md5 written into this block at registration);
+               `dist_high` — log(close ÷ the highest 5m close of the trailing 364 days), the name's life if it has 90 … 363 days,
+                 absent under 90 (a Data line, counted first, if a member's year before its first block is not on disk);
+               `range_1d` — (the highest high − the lowest low) ÷ the close over the trailing 24 hours, against its own median at
+                 the same hour over the 28 days before;
+               `age` — days since the perpetual's first bar;
+               `cost_leg` — half the spread + the impact at 10,000 from the name's own cost row of the last WHOLE UTC day before t
+                 (`cost_daily_wide` after CY1; the twelve from `cost_daily`);
+               `cap_rank`, `turn_cap`, `oi_cap` — the cap of the UTC day SEVEN days before t; the cap alone, the trailing 30 days'
+                 median dollar volume ÷ it, the open interest known at t × the close ÷ it. The cap: `tv_cryptocap` (the series
+                 `series_by_base.csv` marks valid, plus (clx) (c)'s hand mapping if done before registration) to 2025-11-27,
+                 `supply_year` from 2025-11-28; no cap that day: absent. W1's fit holds a cap on PRE's last 4½ months only — said.
+Baseline B0:   the 33, R87's label, `allgbm.PARAMS`, W1–W3 as above (the pre-history IN the fit).
+The ladder:    six steps in this order; a kept step becomes part of the recipe the next step is compared against:
+               S1  the pre-history OUT of the fit (W2: fit F1+F2; W3: fit F1 … F4) against B0. Only W2 and W3 can say.
+               S2  + `secrel_1h / 4h / 1d`, `dist_high`, `range_1d`, `age` (one block, all six or none).
+               S3  + `cost_leg`, `cap_rank`, `turn_cap`, `oi_cap` (one block, all four or none).
+               S4  the label, two alternatives each against R87's: (a) R87's label with the funding of the label's own 288 bars
+                   taken out of the move before the division by sigma (what a holder of the move earns net of funding); (b) a
+                   classifier (the same parameters, the binary objective) of "R87's label is in the lowest tenth of the bar's
+                   member cells", its forecast the negative of the probability.
+               S5  ONE larger parameter set: 600 trees, 31 leaves, everything else `allgbm.PARAMS`.
+               S6  the next sixty's cells added to the fit (their features ranked within their own list, as R100 built them); the
+                   members scored as before.
+Statistic:     paired, by UTC day of the scored folds. (I) for S1, S2, S3, S5, S6: the day's IC — the correlation of the forecast
+               with R87's realised label re-centred on the day's scored member cells (R53's (A) on one day) — the candidate's minus
+               the current recipe's; (T) for S4, where the labels differ: at the day's 00:00 bar the candidate's ⌊n / 10⌋ lowest
+               forecasts among the member cells, each sold at the close of the 00:05 bar and bought back at the next day's, MINUS
+               the equal-weight basket of the other members over the same bars, PLUS the funding a short receives — bps, the mean
+               over the tenth, before spread, impact and fees — the candidate's minus the current recipe's. Both: the mean over
+               the pooled days of the three (S1: two) scored folds, Newey–West with two daily lags, one-sided.
+Keep rule:     the SAME for every step, written before any fit: KEPT if t ≥ 2.00 (S4's two alternatives: t ≥ 2.24 each; both
+               pass → the larger mean) AND the difference is positive on at least two of the three scored folds (S1: on both);
+               else NOT KEPT. S1 is the one step whose candidate SHRINKS the model: PRE leaves the fit only if S1 is KEPT. A step
+               not kept is left out of THIS file — it is not parked and not closed. No second pass, no reordering, no step added.
+Output:        (1) `ft2/de3_recipe.json` — the kept steps, the date, the input names in order, the parameters; (2) the FILE: the
+               recipe fitted ONCE on every cell of its training lists whose label ends before 2026-09-15 00:00 UTC (R98's form —
+               no statistic of this fit is computed or printed), `ft2/r105_model.txt`, its md5 in a Fitted line here; (3) the
+               ladder's table (each step: the paired mean, se, t, the folds' signs, KEPT / NOT KEPT) under Result, headed
+               "DEVELOPMENT — not evidence". Ledger: one row a fold, "(R105, PRE) … (R105, F5), development"; a second run is
+               refused by the guard.
+Validity:      before any step counts: the four lists' md5 as their registrations wrote them; the 33 names in order in every build;
+               the baseline's harness reproduces two printed numbers — a fit on F1+F2 alone scored on F5's coins gives R89's IC,
+               and the 33-input cells of F1 … F5 count R98's 1,683,926; every new input causal by a planted test (bars after t
+               altered, the input at t unchanged: 0.0) and by `allgbm`'s own causal check on each build; no cell, cap, cost row or
+               bar at or after 2026-09-15; the cap's lag ≥ 7 days on every cell. A FAIL: nothing is fitted, the block says why.
+Licenses:      a recipe and a file — nothing else. Not a read, not a paper book, no number for any later registration's
+               Expectation line except as "the development's table said". The file is read on F6 only as R106 writes it.
+Power:         unknown and said: the paired daily IC difference of two tree files sharing most inputs has not been measured here;
+               the keep rule's false-keep rate is ≈ 2 % a step, one step in eight over the ladder; a real gain of +0.002 IC is
+               likely under the rule's reach — the ladder will leave real but small gains out, and that is accepted.
+Expectation:   written now. KEPT: S1 one in five (PRE stays in); S2 one in three; S3 one in four; S4 (a) one in six, (b) one in
+               five; S5 one in three; S6 one in four. The likeliest recipe: the 33 + one block, the pre-history in. All six not
+               kept: one in five — then the file is B0's recipe fitted to 2026-09-15 (R98's fit with the pre-history added).
+Cost:          ≈ 23 fits + the last one, 6–8 hours of the work VM; two sessions of code before it.
+When:          after the registration: the builders and their tests, then the harness, then ONE run; frozen before 2027-03-18.
+Code:          written after this block's registration: the ten inputs' builders (`ft2/refit.py`), the harness (`ft2 refit dev`), the
+               guard, planted tests.
+Result:        —
+
+### R106 — DRAFT (NOT registered; Vadim's word "R106" registers it, with the AMENDMENT named below): R105's file on F6 as DESCRIBED rows, no gate — read in R91's session after R91, R93, R98, R99 and R104 (drafted 2026-11-28 on Vadim's "DG1+DG2", P8 decision DG2; before any F6 bar is read by anything of this line)
+
+Question:      in plain words: on the six months nobody has seen, does the file R105's ladder produced rank the coins better than the
+               two files already registered there — and what would R99's unchanged one-day rule have earned on ITS lowest tenth?
+Hindsight:     the recipe was chosen on spent cells (R105); the file is frozen by md5 before 2027-03-18 and sees no bar from
+               2026-09-15. Nothing of F6 has been read by this line.
+AMENDMENT:     R99's block ends "No further rule … on F6's cells after this block". These rows put a second model's forecast
+               through R99's rule on F6's cells — as DESCRIBED rows with no gate, registered before any F6 bar is read (R104's
+               form). His "DG1+DG2" answered a recommendation that named this amendment; the word "R106" on this text is the
+               explicit yes. Without it: row (a) alone (an IC, no rule).
+Model:         `ft2/r105_model.txt` by the md5 of R105's Fitted line; its inputs built on F6's coin cells as R105 defines them
+               (the cap from `supply_year` to 2026-11-27 and the recorder's files after, seven days lagged).
+Fold / Cells:  R91's: F6 = 2026-09-17 → 2027-03-16, `ft2/screen_members_f6_coins.csv` as R91's session freezes it.
+Rows:          DESCRIBED, deciding nothing: (a) R89's statistic for this file on F6's coin cells, and the paired daily IC
+               difference against R89's file and against R98's (mean, HAC se); (b) R99's rule unchanged on this file's forecast, as
+               a taker on the rebuilt cost rows — the mean hedged net a position, its se, the two halves; the share of positions
+               it shares with R99's own book; the paired daily difference of the two books' hedged net; (c) the same with R104's
+               +20 % stop.
+Gate:          NONE. It licenses nothing; no row raises or lowers any registered bar on F6. What the rows are FOR: March's
+               registration for F7 names its file by the recipe (P8, DE3 (clviii)) whatever these rows say — they are the first
+               out-of-sample sight of that recipe, printed beside the registration.
+Validity:      `allbook`'s guard: the `### R106 ` block, F6's last bar passed, (R91, F6), (R93, F6), (R98, F6), (R99, F6) in the
+               ledger and (R106, F6) not; the file's md5; R91's validity (2)–(4) on this forecast; the candle and positioning
+               inputs whole (≥ 99 %); a new input that cannot be built on F6 is left absent and named.
+When:          ONCE, on or after 2027-03-18, the last read of R91's session.
+Code:          written after registration: `ft2 refit forward` — R98's session code with the file and the input list as parameters.
 Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
