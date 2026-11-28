@@ -501,6 +501,281 @@ def read(out_dir: str = OUT_DIR, pairs: list[str] | None = None) -> int:
 
 
 # --------------------------------------------------------------------------------------
+# C2 — the funding of every USDT-margined perpetual (docs/CARRY_STUDY.md §C2)
+# --------------------------------------------------------------------------------------
+
+S3 = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
+WIDE_DIR = "output/archive/carry_wide"
+WIDE_CACHE = "output/archive/carry_wide_zips"
+WIDE_FROM = "2024-01"
+VOL_FROM = "2025-11"
+WINDOWS = {"2024": ("2024-01-01", "2025-01-01"), "2025": ("2025-01-01", "2026-01-01"),
+           "recent": ("2025-11-01", "2026-11-01")}
+TIERS = (("1-50", 1, 50), ("51-150", 51, 150), ("151+", 151, 10 ** 9))
+STEADY_ANN = 0.20
+STEADY_MONTHS = 9
+YEAR_MIN_DAYS = 180
+MONTH_MIN_DAYS = 20
+C2_MEDIAN = 0.05
+C2_STEADY_N = 10
+C2_NEXT = 0.20
+
+
+def parse_listing(xml: str) -> tuple[list[str], list[str], str | None]:
+    """One S3 listing page → (sub-prefixes, keys, next marker or None)."""
+    import re
+    from html import unescape
+    prefixes = [unescape(x) for x in re.findall(r"<CommonPrefixes><Prefix>([^<]+)</Prefix>", xml)]
+    keys = [unescape(x) for x in re.findall(r"<Key>([^<]+)</Key>", xml)]
+    nxt = None
+    if "<IsTruncated>true</IsTruncated>" in xml:
+        m = re.search(r"<NextMarker>([^<]+)</NextMarker>", xml)
+        nxt = unescape(m.group(1)) if m else (keys[-1] if keys else prefixes[-1])
+    return prefixes, keys, nxt
+
+
+def _list(prefix: str) -> tuple[list[str], list[str]]:
+    from urllib.parse import quote
+    prefixes, keys, marker = [], [], None
+    while True:
+        url = f"{S3}?delimiter=/&prefix={quote(prefix)}" + (f"&marker={quote(marker)}" if marker else "")
+        blob = _get(url)
+        if blob is None:
+            raise RuntimeError(f"listing {prefix}: 404")
+        p, k, marker = parse_listing(blob.decode())
+        prefixes += p
+        keys += k
+        if marker is None:
+            return prefixes, keys
+
+
+def wide_symbols() -> list[str]:
+    """Every fundingRate directory whose name ends in USDT and holds no underscore."""
+    root = "data/futures/um/monthly/fundingRate/"
+    names = [p[len(root):].rstrip("/") for p in _list(root)[0]]
+    return sorted(n for n in names if n.endswith("USDT") and "_" not in n)
+
+
+def _fetch_zip(key: str, path: str) -> str:
+    from urllib.parse import quote
+    if os.path.exists(path + ".ok"):
+        return "cached"
+    blob = _get(DL + quote(key))
+    if blob is None:
+        return "missing"
+    chk = _get(DL + quote(key) + ".CHECKSUM")
+    if chk is None:
+        raise RuntimeError(f"{key}: zip exists but its .CHECKSUM does not")
+    want, got = chk.decode().split()[0].lower(), hashlib.sha256(blob).hexdigest()
+    if want != got:
+        raise RuntimeError(f"{key}: sha256 mismatch (published {want[:12]}…, got {got[:12]}…)")
+    with open(path, "wb") as f:
+        f.write(blob)
+    open(path + ".ok", "w").close()
+    return "ok"
+
+
+def parse_volume(raw: bytes, sym: str) -> pd.DataFrame:
+    head = raw[:64].decode(errors="replace")
+    df = pd.read_csv(io.BytesIO(raw), header=0 if head.startswith("open_time") else None)
+    if df.shape[1] != len(KLINE_COLS):
+        raise RuntimeError(f"{sym}: expected {len(KLINE_COLS)} kline columns, got {df.shape[1]}")
+    df.columns = KLINE_COLS
+    return pd.DataFrame({"symbol": sym, "day": _stamps(df["open_time"].to_numpy(np.int64)),
+                         "quote_volume": df["quote_volume"].astype("float64")})
+
+
+def wide_fetch(start: str = WIDE_FROM, vol_from: str = VOL_FROM, end_month: str | None = None,
+               cache: str = WIDE_CACHE, out_dir: str = WIDE_DIR, threads: int = 32) -> None:
+    os.makedirs(cache, exist_ok=True)
+    os.makedirs(out_dir, exist_ok=True)
+    end_month = end_month or str(pd.Period(date.today(), "M") - 1)
+    syms = wide_symbols()
+    print(f"wide-fetch: {len(syms)} symbols; funding {start} -> {end_month}, 1d klines {vol_from} -> {end_month}")
+
+    def month_of(key: str) -> str:
+        return key[-11:-4]                                       # …-YYYY-MM.zip
+
+    def keys_of(sym: str) -> list[tuple[str, str, str]]:
+        out = []
+        for kind, prefix, lo in (("funding", f"data/futures/um/monthly/fundingRate/{sym}/", start),
+                                 ("vol", f"data/futures/um/monthly/klines/{sym}/1d/", vol_from)):
+            for k in _list(prefix)[1]:
+                if k.endswith(".zip") and lo <= month_of(k) <= end_month:
+                    out.append((kind, sym, k))
+        return out
+
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=threads) as ex:
+        jobs = [j for js in ex.map(keys_of, syms) for j in js]
+    print(f"  listed {len(jobs)} files in {time.time() - t0:.0f}s")
+    counts = {"ok": 0, "cached": 0, "missing": 0}
+
+    def path_of(j) -> str:
+        return os.path.join(cache, f"{j[0]}-{os.path.basename(j[2])}")
+
+    with ThreadPoolExecutor(max_workers=threads) as ex:
+        for i, st in enumerate(ex.map(lambda j: _fetch_zip(j[2], path_of(j)), jobs), 1):
+            counts[st] += 1
+            if i % 4000 == 0:
+                print(f"  {i}/{len(jobs)} ({time.time() - t0:.0f}s) {counts}", flush=True)
+    print(f"  done: {counts} in {time.time() - t0:.0f}s")
+
+    for kind, parse, name in (("funding", parse_funding, "wide_funding"), ("vol", parse_volume, "wide_volume")):
+        frames = []
+        for j in jobs:
+            if j[0] != kind or not os.path.exists(path_of(j) + ".ok"):
+                continue
+            with zipfile.ZipFile(path_of(j)) as zz:
+                with zz.open(zz.namelist()[0]) as f:
+                    frames.append(parse(f.read(), j[1]))
+        df = pd.concat(frames, ignore_index=True)
+        tcol = "ts" if kind == "funding" else "day"
+        df = df.drop_duplicates(subset=["symbol", tcol], keep="last").sort_values(["symbol", tcol]).reset_index(drop=True)
+        if kind == "funding":
+            df = df[["symbol", "ts", "rate"]]
+        path = os.path.join(out_dir, f"{name}.parquet")
+        df.to_parquet(path, index=False)
+        print(f"{name}: {len(df):,} rows, {df['symbol'].nunique()} symbols, "
+              f"{df[tcol].min():%Y-%m-%d} .. {df[tcol].max():%Y-%m-%d} -> {path}")
+
+
+def _in_window(f: pd.DataFrame, lo: str, hi: str) -> pd.DataFrame:
+    """Settlements whose stamp, rounded to the hour, falls in [lo, hi)."""
+    t = pd.DatetimeIndex(f["ts"]).round("h")
+    keep = np.asarray((t >= pd.Timestamp(lo, tz="UTC")) & (t < pd.Timestamp(hi, tz="UTC")))
+    return f.iloc[np.flatnonzero(keep)]
+
+
+def window_funding(f: pd.DataFrame, lo: str, hi: str, min_days: float) -> pd.DataFrame:
+    """Per symbol over [lo, hi): summed rate × 365 ÷ days, days = first-to-last settlement with the
+    fencepost restored (n settlements span n − 1 intervals). Index symbol; columns ann, days."""
+    x = _in_window(f, lo, hi)
+    a = x.groupby("symbol").agg(s=("rate", "sum"), n=("rate", "size"), a=("ts", "min"), b=("ts", "max"))
+    a = a[a["n"] >= 2]
+    days = (a["b"] - a["a"]) / pd.Timedelta(days=1) * a["n"] / (a["n"] - 1)
+    out = pd.DataFrame({"ann": a["s"] * 365.0 / days, "days": days})
+    return out[out["days"] >= min_days]
+
+
+def size_rank(vol: pd.DataFrame, lo: str, hi: str) -> pd.DataFrame:
+    """Rank 1 = the largest median daily quote volume over [lo, hi). Index symbol; rank, med_vol."""
+    v = vol[(vol["day"] >= pd.Timestamp(lo, tz="UTC")) & (vol["day"] < pd.Timestamp(hi, tz="UTC"))]
+    med = v.groupby("symbol")["quote_volume"].median().sort_values(ascending=False)
+    return pd.DataFrame({"rank": np.arange(1, len(med) + 1), "med_vol": med.to_numpy()}, index=med.index)
+
+
+def months_between(lo: str, hi: str) -> list[pd.Period]:
+    return list(pd.period_range(pd.Period(lo, "M"), pd.Period(hi, "M") - 1, freq="M"))
+
+
+def monthly_table(f: pd.DataFrame, lo: str, hi: str) -> pd.DataFrame:
+    """symbol × month: annualised funding of months with ≥ MONTH_MIN_DAYS; NaN elsewhere."""
+    cols = {}
+    for m in months_between(lo, hi):
+        cols[str(m)] = window_funding(f, str(m.start_time.date()), str((m + 1).start_time.date()), MONTH_MIN_DAYS)["ann"]
+    return pd.DataFrame(cols)
+
+
+def positive_months(f: pd.DataFrame, lo: str, hi: str) -> pd.Series:
+    x = _in_window(f, lo, hi)
+    month = x["ts"].dt.round("h").dt.strftime("%Y-%m").to_numpy()
+    sums = x.groupby([x["symbol"].to_numpy(), month])["rate"].sum()
+    return (sums > 0).groupby(level=0).sum()
+
+
+def steady_payers(f: pd.DataFrame, lo: str, hi: str) -> pd.DataFrame:
+    w = window_funding(f, lo, hi, YEAR_MIN_DAYS)
+    w["pos_months"] = positive_months(f, lo, hi).reindex(w.index).fillna(0).astype(int)
+    return w[(w["ann"] >= STEADY_ANN) & (w["pos_months"] >= STEADY_MONTHS)].sort_values("ann", ascending=False)
+
+
+def persistence(mt: pd.DataFrame, universe: pd.Index | None = None) -> pd.DataFrame:
+    """Per consecutive month pair: n, the Spearman rank correlation, the next-month funding of the
+    tenth that paid most this month, and of everyone (the comparison)."""
+    if universe is not None:
+        mt = mt.loc[mt.index.intersection(universe)]
+    rows = []
+    cols = list(mt.columns)
+    for a, b in zip(cols[:-1], cols[1:]):
+        x = mt[[a, b]].dropna()
+        if len(x) < 10:
+            continue
+        k = max(1, len(x) // 10)
+        top = x.sort_values(a, ascending=False).head(k)
+        rows.append({"month": a, "next": b, "n": len(x), "spearman": float(x[a].rank().corr(x[b].rank())),
+                     "top_now": float(top[a].mean()), "top_next": float(top[b].mean()), "all_next": float(x[b].mean())})
+    return pd.DataFrame(rows)
+
+
+def c2_verdict(median_recent: float, steady_top150: int, top_next_150: float) -> str:
+    if median_recent < C2_MEDIAN and steady_top150 < C2_STEADY_N and top_next_150 < C2_NEXT:
+        return "CARRY ON BINANCE CLOSED"
+    if steady_top150 >= C2_STEADY_N and top_next_150 >= C2_NEXT:
+        return "WORTH A COSTED STUDY"
+    return "UNCLEAR"
+
+
+def wide_read(out_dir: str = WIDE_DIR) -> int:
+    f = pd.read_parquet(os.path.join(out_dir, "wide_funding.parquet"))
+    vol = pd.read_parquet(os.path.join(out_dir, "wide_volume.parquet"))
+    lo, hi = WINDOWS["recent"]
+    rk = size_rank(vol, lo, hi)
+    print("C2 — THE FUNDING OF EVERY USDT-MARGINED PERPETUAL (docs/CARRY_STUDY.md §C2)\n")
+    print(f"data: {f['symbol'].nunique()} symbols with settlements, {f['ts'].min():%Y-%m-%d} .. {f['ts'].max():%Y-%m-%d}; "
+          f"{len(rk)} symbols ranked by recent-year volume; rates outside ±3 % a settlement: {int((f['rate'].abs() > 0.03).sum())}")
+    twelve = window_funding(f[f["symbol"].isin(DEFAULT_PAIRS)], lo, hi, YEAR_MIN_DAYS)["ann"]
+    print(f"check against C1: the twelve's recent-year median here {_pct(float(twelve.median()))} on {len(twelve)} pairs "
+          f"(C1 printed +1.04 % on twelve, HYPE on five weeks)\n")
+
+    print("1. THE SPREAD ACROSS SYMBOLS — gross funding to a short, a year, per dollar of position")
+    print(f"  {'window':<8}{'tier':<9}{'n':>5}{'p25':>10}{'median':>10}{'p75':>10}{'p90':>10}{'>=10 %':>9}{'>=20 %':>9}{'<=-10 %':>9}")
+    med_recent = float("nan")
+    for name, (a, b) in WINDOWS.items():
+        w = window_funding(f, a, b, YEAR_MIN_DAYS)["ann"]
+        tiers = [("all", w)] + [(t, w[w.index.isin(rk.index[(rk["rank"] >= r0) & (rk["rank"] <= r1)])]) for t, r0, r1 in TIERS]
+        for t, x in tiers:
+            if not len(x):
+                continue
+            q = x.quantile([0.25, 0.5, 0.75, 0.9])
+            print(f"  {name:<8}{t:<9}{len(x):>5}{_pct(q[0.25]):>10}{_pct(q[0.5]):>10}{_pct(q[0.75]):>10}{_pct(q[0.9]):>10}"
+                  f"{100 * (x >= 0.10).mean():>7.1f} %{100 * (x >= 0.20).mean():>7.1f} %{100 * (x <= -0.10).mean():>7.1f} %")
+            if name == "recent" and t == "all":
+                med_recent = float(q[0.5])
+    print()
+
+    st = steady_payers(f, lo, hi).join(rk, how="left")
+    top150 = st[st["rank"] <= 150]
+    print(f"2. STEADY PAYERS, recent year (>= {100 * STEADY_ANN:.0f} % a year, positive in >= {STEADY_MONTHS} months, >= {YEAR_MIN_DAYS} days): "
+          f"{len(st)} symbols — " + ", ".join(f"{t} {int(((st['rank'] >= r0) & (st['rank'] <= r1)).sum())}" for t, r0, r1 in TIERS)
+          + f", unranked {int(st['rank'].isna().sum())}")
+    for sym, r in st.head(40).iterrows():
+        rank = f"#{int(r['rank'])}" if np.isfinite(r["rank"]) else "unranked"
+        volm = f"{r['med_vol'] / 1e6:,.1f}" if np.isfinite(r["med_vol"]) else "—"
+        print(f"  {sym:<20}{_pct(r['ann']):>10}  positive months {int(r['pos_months']):>2}  days {r['days']:>5.0f}  size {rank:>9}  median day ${volm} M")
+    print()
+
+    mt = monthly_table(f, lo, hi)
+    print("3. DOES IT LAST? the tenth that paid most this month, read the next month (a year, gross)")
+    out = {}
+    for label, uni in (("top 150 by size", rk.index[rk["rank"] <= 150]), ("all symbols", None)):
+        p = persistence(mt, uni)
+        out[label] = p
+        print(f"  {label}")
+        print(f"  {'month':<9}{'n':>5}{'rank corr':>11}{'top, this month':>18}{'top, next month':>18}{'everyone, next':>17}")
+        for _, r in p.iterrows():
+            print(f"  {r['month']:<9}{int(r['n']):>5}{r['spearman']:>11.2f}{_pct(r['top_now']):>18}{_pct(r['top_next']):>18}{_pct(r['all_next']):>17}")
+        print(f"  {'mean':<9}{p['n'].mean():>5.0f}{p['spearman'].mean():>11.2f}{_pct(p['top_now'].mean()):>18}"
+              f"{_pct(p['top_next'].mean()):>18}{_pct(p['all_next'].mean()):>17}\n")
+    top_next = float(out["top 150 by size"]["top_next"].mean())
+    v = c2_verdict(med_recent, len(top150), top_next)
+    print(f"READING RULE: median symbol {_pct(med_recent)} (bar 5 %), steady payers in the top 150: {len(top150)} (bar 10), "
+          f"the top tenth's next month in the top 150: {_pct(top_next)} (bar 20 %)")
+    print(f"VERDICT: {v}")
+    return 0
+
+
+# --------------------------------------------------------------------------------------
 # cli
 # --------------------------------------------------------------------------------------
 
@@ -514,6 +789,9 @@ def add_parser(sub) -> None:
     f.add_argument("--end-month", default=None, help="last monthly file (default: last month)")
     f.add_argument("--threads", type=int, default=16)
     s2.add_parser("read")
+    w = s2.add_parser("wide-fetch", help="C2: funding of every USDT-margined perpetual + 1d volume")
+    w.add_argument("--threads", type=int, default=32)
+    s2.add_parser("wide-read", help="C2: the spread, the steady payers, the persistence, the verdict")
     ap.set_defaults(fn=_main)
 
 
@@ -522,4 +800,9 @@ def _main(args) -> int:
         pairs = [p.strip().upper() for p in args.pairs.split(",") if p.strip()]
         fetch(pairs, args.start, args.end_month, threads=args.threads)
         return 0
+    if args.job == "wide-fetch":
+        wide_fetch(threads=args.threads)
+        return 0
+    if args.job == "wide-read":
+        return wide_read()
     return read()

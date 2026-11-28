@@ -321,6 +321,25 @@ knowing those and no number of any other symbol.
 
 `carry.py`: the archive listing, `wide-fetch`, `wide-read`; tests beside C1's.
 
+### BUILT 2026-11-28 (Claude) — mechanical choices fixed before the first wide number
+
+`carry.py` (`wide_symbols`, `wide_fetch`, `window_funding`, `size_rank`, `monthly_table`,
+`steady_payers`, `persistence`, `c2_verdict`, `wide_read`), `m3 carry wide-fetch|wide-read`,
+four planted tests beside C1's ten (14 green in `ml_analysis`; no wide file opened).
+
+- **Days in a window** = first-to-last settlement with the fencepost restored (× n ÷ (n − 1)),
+  so a full year of 8-hour settlements counts as the full year.
+- **A settlement's window** is decided by its stamp rounded to the hour, `[start, end)`.
+- **Size tiers apply to every window by the recent year's rank** — a 2024 row's tier is where
+  the symbol stands now; a symbol with no recent-year volume is in "all" only.
+- **Positive months** are counted over every calendar month in which the symbol settled.
+- **The top tenth** = ⌊n ÷ 10⌋ symbols (at least one) among those with both months valid (≥ 20
+  days each). A symbol delisted the next month drops out of that pair — the read is therefore
+  slightly kind to the rule, said here before it is read.
+- **The verdict's persistence figure** = the mean over the eleven month pairs of the recent
+  year, top 150 by size.
+- **A self-check printed first:** the twelve's recent-year median, to be compared with C1's.
+
 ```sh
 ./scripts/m3.sh tests/test_carry.py
 ./scripts/m3.sh -m m3 carry wide-fetch | tee logs/c2_fetch_20261128.log

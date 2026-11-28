@@ -159,6 +159,66 @@ def test_parsers():
     assert g.rate[0, 0] == 1e-4                                    # a stamp 4 ms past the hour lands in it
 
 
+# ---- C2 --------------------------------------------------------------------------------
+
+def _settle(sym: str, lo: str, hi: str, rate, every: int = 8) -> pd.DataFrame:
+    ts = pd.date_range(lo, hi, freq=f"{every}h", tz="UTC", inclusive="left") + pd.Timedelta(milliseconds=3)
+    r = rate(ts) if callable(rate) else np.full(len(ts), rate)
+    return pd.DataFrame({"symbol": sym, "ts": ts, "rate": r})
+
+
+def test_window_funding_annualises_and_filters():
+    f = pd.concat([_settle("AUSDT", "2024-01-01", "2025-01-01", 1e-4),
+                   _settle("BUSDT", "2024-09-01", "2025-01-01", 5e-4),           # 122 days: not a year
+                   _settle("CUSDT", "2024-01-01", "2025-01-01", 1e-4 / 2, every=4)])
+    w = C.window_funding(f, "2024-01-01", "2025-01-01", C.YEAR_MIN_DAYS)
+    assert list(w.index) == ["AUSDT", "CUSDT"]
+    assert abs(w.loc["AUSDT", "ann"] - 0.1095) < 1e-9 and abs(w.loc["CUSDT", "ann"] - 0.1095) < 1e-9
+    assert abs(w.loc["AUSDT", "days"] - 366) < 1e-6                              # 2024 is a leap year
+    m = C.window_funding(f, "2024-09-01", "2024-10-01", C.MONTH_MIN_DAYS)
+    assert abs(m.loc["BUSDT", "ann"] - 5e-4 * 3 * 365) < 1e-9
+
+
+def test_steady_payers_need_level_and_months():
+    lo, hi = "2025-11-01", "2026-11-01"
+    burst = lambda ts: np.where(ts.month == 3, 60e-4, -1e-4)                      # one huge month, the rest negative
+    f = pd.concat([_settle("STEADYUSDT", lo, hi, 3e-4), _settle("BURSTUSDT", lo, hi, burst),
+                   _settle("LOWUSDT", lo, hi, 1e-4), _settle("NEWUSDT", "2026-08-01", hi, 9e-4)])
+    st = C.steady_payers(f, lo, hi)
+    assert list(st.index) == ["STEADYUSDT"] and st.loc["STEADYUSDT", "pos_months"] == 12
+    w = C.window_funding(f, lo, hi, C.YEAR_MIN_DAYS)["ann"]
+    assert w["BURSTUSDT"] >= C.STEADY_ANN and "NEWUSDT" not in w.index
+
+
+def test_persistence_picks_before_it_is_paid():
+    syms = [f"S{i:02d}USDT" for i in range(20)]
+    mt = pd.DataFrame({"2026-01": np.arange(20) / 100.0, "2026-02": 0.0, "2026-03": np.nan}, index=syms)
+    mt.loc["S19USDT", "2026-02"] = 0.50
+    mt.loc["S18USDT", "2026-02"] = -0.10
+    mt.loc["S00USDT", "2026-02"] = 9.0                                            # huge next month, bottom this month
+    p = C.persistence(mt)
+    assert len(p) == 1 and p["n"].iloc[0] == 20                                   # the all-NaN month makes no pair
+    assert abs(p["top_next"].iloc[0] - 0.20) < 1e-12 and abs(p["top_now"].iloc[0] - 0.185) < 1e-12
+    sub = C.persistence(mt, pd.Index(syms[:10]))
+    assert sub["n"].iloc[0] == 10 and abs(sub["top_next"].iloc[0]) < 1e-12        # S09 alone
+
+
+def test_size_rank_listing_and_verdict():
+    days = pd.date_range("2025-11-01", "2026-11-01", freq="D", tz="UTC", inclusive="left")
+    vol = pd.concat([pd.DataFrame({"symbol": s, "day": days, "quote_volume": v}) for s, v in (("AUSDT", 5.0), ("BUSDT", 9.0))])
+    rk = C.size_rank(vol, "2025-11-01", "2026-11-01")
+    assert rk.loc["BUSDT", "rank"] == 1 and rk.loc["AUSDT", "rank"] == 2
+    xml = ("<ListBucketResult><IsTruncated>true</IsTruncated><NextMarker>p/B&amp;B/</NextMarker>"
+           "<Contents><Key>p/x-2024-01.zip</Key></Contents><Contents><Key>p/x-2024-01.zip.CHECKSUM</Key></Contents>"
+           "<CommonPrefixes><Prefix>p/AUSDT/</Prefix></CommonPrefixes><CommonPrefixes><Prefix>p/B&amp;B/</Prefix></CommonPrefixes></ListBucketResult>")
+    pre, keys, nxt = C.parse_listing(xml)
+    assert pre == ["p/AUSDT/", "p/B&B/"] and keys == ["p/x-2024-01.zip", "p/x-2024-01.zip.CHECKSUM"] and nxt == "p/B&B/"
+    assert C.parse_listing("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>")[2] is None
+    assert C.c2_verdict(0.01, 3, 0.10) == "CARRY ON BINANCE CLOSED"
+    assert C.c2_verdict(0.01, 12, 0.25) == "WORTH A COSTED STUDY"
+    assert C.c2_verdict(0.01, 12, 0.10) == "UNCLEAR" and C.c2_verdict(0.06, 3, 0.10) == "UNCLEAR"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
