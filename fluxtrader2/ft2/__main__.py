@@ -691,7 +691,7 @@ def main(argv=None):
     tb.add_argument("action", choices=["read", "describe"])
     sqz = sub.add_parser("squeeze", help="P8 (decision DC1): the one-day squeeze on the training span F1+F2 — count: the LABEL-FREE count of the name-days (ranks 1–120) with an "
                                          "outcome bar, a whole path and each input known at 00:00; timestamps only → output/squeeze/ (see ft2/squeeze.py)")
-    sqz.add_argument("action", choices=["count"])
+    sqz.add_argument("action", choices=["count", "read"])
     cx = sub.add_parser("cxcost", help="decision CX1: the wide names' cost MEASURED (the archive's ±0.2 % depth band and tape) against costwide's pooled proxy — "
                                        "sample | fetch | validity | measure → output/cxcost/ (see ft2/cxcost.py)")
     cx.add_argument("action", choices=["sample", "fetch", "validity", "measure"])

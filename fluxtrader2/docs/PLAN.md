@@ -17370,6 +17370,32 @@ When:          ONE read, the session of Vadim's word on this text, on the work V
 Code:          written after this block's registration commit, tested on planted bars only: the read beside the count in
                `ft2/squeeze.py` (the guard; the inputs and their causal check; the fit on F1 and the frozen file; the F2
                read; the stop's walk; the described rows), a chain script whose step names differ from the bgsh job's.
+BUILT:         2026-11-28, after the registration's commit (1c1f114), before any return of these name-days was read: the read in
+               `ft2/squeeze.py` below the count (`ft2 squeeze read`), `scripts/r103.sh` (job `r103chain`, step `r103_read`), seven
+               planted tests (`tests/test_p8_squeeze_read.py`). The MECHANICAL choices the text left open, each written here
+               before the run: (1) the 5m table holds no quote volume — the day's turnover is Σ close × volume of its bars;
+               (2) turn_x's median is over the WHOLE days (≥ 280 bars) among d−31 … d−2; the count's month check (≥ 20 whole
+               days among d−30 … d−1, d−1 whole) leaves ≥ 19 of them, the smallest number logged in validity; (3) ret_1d's
+               two closes are the last bar that OPENED before d 00:00 and before (d−1) 00:00, no age limit, the number of
+               name-days where either is older than an hour logged; (4) a funding stamp is FLOORED to the minute, as the count
+               did; (5) validity (2)'s "at or after d 00:00" is read as: every bar that OPENS at or after d 00:00, and every
+               funding and open-interest row stamped AFTER d 00:00 — the settlement and the open-interest row AT d 00:00 are
+               the Inputs line's own (the entry is ten minutes later); each day is recomputed on the cut tables by the same
+               function and must equal the whole-table value to 0.0; (6) the ranks are across the day's name-days that have
+               every input (both lists together), ties averaged, an input that is not finite at the middle (logged; expected
+               0); (7) the fit is scikit-learn's logistic regression (lbfgs, C = 1, tolerance 1e-10); the score is the file's
+               coefficients on the ranks; a tie in the six goes to the earlier symbol; (8) the 30-squeeze-day rule counts (A)'s
+               name-days; the order is F1's outcome → F1's count (under 30: nothing fitted) → the fit → the file and its md5 →
+               F2's outcome → F2's count (under 30: the file is REMOVED, nothing read); (9) the bootstrap draws F2's days with
+               replacement, seed 103; a draw without a squeeze day is dropped and counted; (10) "clustered by day" is the
+               sandwich with G / (G − 1); the stop's price is the mean over EVERY name-day of (− c if triggered, else 0) with
+               the same clustering, its interval ± 1.645 se; (11) the fill is the next EXISTING bar's open; a trigger in the
+               path's last bar fills at the exit bar's open; (12) the described 2 % and 10 % flags are 2 and 12 a day; a
+               single-input flag takes the six on its coefficient's side; (13) validity (3) and (4) can only be checked inside
+               the run — ONE silent pass: any validity failure removes the guard's file and every number before anything is
+               printed (exit 2); the ledger rows are written after the gate's file. Said beside (B)'s registered price: c is
+               measured on the FILL, so in the short's notional the saving is c × fill / entry (≈ 1.2 c) — described row (d)
+               carries the notional accounting; the gate is the registered one.
 Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
