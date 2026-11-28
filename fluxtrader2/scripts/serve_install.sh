@@ -8,6 +8,8 @@
 #   ft2-check   1st of month 01:30 UTC  python -m ft2 serve check   the harness re-run over the ledger's life, diffed against it
 #   ft2-cexlive 06:00:30 UTC daily      python scripts/cexflow_live.py   R96's fetch (PLAN §8 R96): DefiLlama's Binance balance file as fetched,
 #               gzipped → data/raw/external/defillama_cex_live/, one row in output/cexflow_live/fetch_log.csv; standard library only
+#   ft2-supply  23:40:10 UTC daily      python scripts/supply_live.py    the supply recorder (PLAN P8 decision DF1): CoinPaprika's tickers and CoinGecko's
+#               markets pages as answered, gzipped → data/raw/external/supply_live/, one row a source in output/supply_live/fetch_log.csv; standard library only
 #
 # AccuracySec=1s: systemd's default timer accuracy is one minute, which would make every decision late.
 # Persistent=true: a run missed while the host was down fires at boot (decide then records the bars as `late`, mark catches up).
@@ -51,6 +53,7 @@ unit decide "decide at HH:00:15 UTC"        decide "*-*-* *:00:15"   280
 unit mark   "mark at HH:05:15 UTC"          mark   "*-*-* *:05:15"   240
 unit check  "monthly causal check"          check  "*-*-01 01:30:00" 3600
 unit cexlive "R96 daily balance fetch 06:00:30 UTC" "$WD/scripts/cexflow_live.py" "*-*-* 06:00:30" 400 " "
+unit supply  "DF1 daily supply recorder 23:40:10 UTC" "$WD/scripts/supply_live.py" "*-*-* 23:40:10" 900 " "
 
 # ft2-quotes: the all-names quote recorder (PLAN P8 decision CW2) — a long-running service, not a timer: one poll every 30 s on the clock.
 # Restart=always: a crash or a reboot resumes at the next half-minute and appends to the day's file. Standard library only.
@@ -98,7 +101,7 @@ MemoryMax=100M
 WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now ft2-decide.timer ft2-mark.timer ft2-check.timer ft2-cexlive.timer
+sudo systemctl enable --now ft2-decide.timer ft2-mark.timer ft2-check.timer ft2-cexlive.timer ft2-supply.timer
 systemctl list-timers 'ft2-*' --no-pager
 # restart, not only enable: a code change to quotes_live.py takes effect (the gap is one or two polls)
 sudo systemctl enable ft2-quotes.service

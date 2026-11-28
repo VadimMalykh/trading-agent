@@ -177,3 +177,31 @@ only be recorded live. Installed 2026-11-19 by `vm.sh serve-install` (the same s
   2027-03-18, beside the quotes' 5.7 GB and R96's ≈ 4 GB on a disk with 15 GB free. If the disk line shows under 4 GB free
   before March: `vm.sh serve-pull-liq`, verify the laptop copies by size, then delete the host's OLDEST liquidation files
   by hand (they are small enough for the laptop; the quote files are not).
+
+## The daily supply recorder (`ft2-supply`) — a fifth job on this host, independent of the others
+
+PLAN P8 decision DF1 (2026-11-28): no documented free source serves a coin's circulating supply or market cap before the last
+365 days (DE1's audit), so the series is recorded from now — point-in-time by construction. Installed 2026-11-28 by
+`vm.sh serve-install` (the same script, idempotent — this IS the reinstall step):
+
+- **Unit:** `ft2-supply.timer` → `ft2-supply.service`, `OnCalendar=*-*-* 23:40:10`, `Persistent=true`, `TimeoutStartSec=900`;
+  runs `~/ft2-venv/bin/python ~/fluxtrader2/scripts/supply_live.py` — standard library only. Nine requests a day: CoinPaprika's
+  `/v1/tickers` (one; the 2,000 largest coins) and CoinGecko's `/coins/markets` pages 1…8 (15 s apart; a 429 waits 60 s, 120 s,
+  180 s and tries again). About three minutes.
+- **Files (never under `output/serve/`):** `data/raw/external/supply_live/coinpaprika_<YYYYMMDD>T<HHMM>Z.jsonl.gz` and
+  `coingecko_<…>.jsonl.gz` — each source AS ANSWERED, one line a page; the name carries the minute the run started; never
+  overwritten. `output/supply_live/fetch_log.csv`: `started_utc, done_utc, source, file, raw_bytes, raw_md5, coins, status` —
+  one row a source a run.
+- **Health:** `vm.sh serve-status` — the `supply (DF1)` line: the last two log rows (both `ok`, today's or yesterday's date,
+  `coins` 2000) and the folder's size. A source that failed leaves `error: …` and no file; nothing is back-filled — that
+  source's day is gone, the other source still holds it. Two failed days in a row from one source: look at the answer by hand
+  (`curl -s https://api.coinpaprika.com/v1/tickers | head -c 300`) — a changed plan or path is the likely cause.
+- **Known-at:** a value is known at its file's minute. A study deciding at 00:00 UTC of day d may use the file started on d−1.
+- **Backup:** `vm.sh serve-pull-supply` (rsync, never deletes on the host) with the monthly serve check; ≈ 0.7 MB a day
+  (≈ 250 MB a year) — no disk question.
+- **A hand run** (`vm.sh serve-ssh 'sudo systemctl start ft2-supply.service'`) is harmless: its files carry their own minute.
+- **Reinstall on a new host:** `vm.sh setup`, `vm.sh serve-install`; copy the last `serve-pull-supply` back into the same two
+  folders if the history is to live on the host.
+- **Stop:** `vm.sh serve-ssh 'sudo systemctl disable --now ft2-supply.timer'`.
+- Nothing reads these files for a decision: they are a fetch log until a registration names them (PLAN §8); joining them to a
+  price of F6 before the 2027-03-18 reads is a look at F6 and is forbidden. The table: `python -m ft2 supply live`.
