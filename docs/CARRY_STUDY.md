@@ -242,3 +242,87 @@ universe of smaller coins (richer and more negative funding, thinner books, wide
 separate registration with its own costs), and other venues. The read also says something about
 the directional model's own costs: a short held through 2026 on these pairs paid or received
 almost nothing in funding, so funding is not a hidden drag on the paper ledger's shorts.
+
+---
+
+## C2 — the funding of every Binance perpetual: is carry dead everywhere, or only on the twelve?
+
+**Status: 🔵 REGISTERED 2026-11-28 on Vadim's "yes go", after C1's read and before any code or any
+number outside the twelve.** A look, not a strategy test: no rule is traded, no fee is charged.
+
+### In plain terms
+
+C1 found that shorts on our twelve pairs collected about 1 % a year over the last twelve months.
+Small coins often have much larger funding, in both directions. This reads the same raw number —
+what a short would have collected, per dollar of position, per year — for **every USDT-margined
+perpetual in Binance's archive, delisted ones included**, and asks two things: how many coins
+still pay well *steadily*, and whether last month's best payers are still paying the next month
+(a coin has to be picked before it pays, not after).
+
+### Data, fixed now
+
+- **Symbols:** every directory under the archive's `futures/um/monthly/fundingRate/` whose name
+  ends in `USDT` and holds no `_` (919 plain names plus a few non-Latin ones on 2026-11-28; the
+  listing was read for names only). Delisted symbols stay in — the archive keeps their files.
+- **Funding:** the monthly files 2024-01 → 2026-10, sha256-verified. **Volume:** the perp's 1d
+  klines for 2025-11 → 2026-10, used only to rank symbols by size.
+- **Windows:** 2024, 2025, and the recent year (2025-11-01 → 2026-10-31), the one that decides.
+- **A symbol's funding in a window** = its summed settlement rates × 365 ÷ the days from its
+  first to its last settlement inside the window (arm A's basis: per dollar of current notional,
+  gross). It counts in a year window with ≥ 180 such days, in a calendar month with ≥ 20.
+- **Size tier:** rank by the recent year's median daily quote volume — 1–50, 51–150, 151+.
+
+### Measurements — the list is the registration
+
+1. **The spread across symbols**, per window and per size tier: quartiles, the 90th percentile,
+   the share of symbols at ≥ 10 % and ≥ 20 % a year, and at ≤ −10 % (the mirror trade, which
+   needs the coin borrowed — described, not pursued).
+2. **Steady payers, recent year:** symbols with funding ≥ 20 % a year AND a positive sum in at
+   least 9 of their months AND ≥ 180 days. Counted per tier and listed with their volume.
+3. **Does it last?** For each month of the recent year: the Spearman rank correlation between
+   that month's funding and the next month's across symbols; and **the next-month funding of the
+   tenth of symbols that paid most this month** (equal-weighted mean, a year), in the top 150 by
+   size and in all. This is the gross of "hold last month's best payers" — the simplest rule
+   that picks before it is paid.
+
+### The reading rule, written now
+
+- **CARRY ON BINANCE CLOSED** iff, on the recent year, the median symbol is under 5 % a year AND
+  fewer than 10 steady payers sit in the top 150 by size AND the top tenth's next-month funding
+  (top 150) is under 20 % a year.
+- **WORTH A COSTED STUDY** iff at least 10 steady payers sit in the top 150 AND that next-month
+  figure is at or above 20 % a year. It licenses *writing* a C3 with real costs — whether each
+  coin has a spot market at all, its spread and depth, the margin stop that closed 14 of C1's 33
+  positions — and nothing else.
+- **UNCLEAR** otherwise — the table goes to Vadim.
+
+Why 20 %: gross on notional halves on capital (C1's convention) before any fee, so 20 % here is
+the least that could reach C1's 8 % floor after costs.
+
+### What this cannot say, stated now
+
+No fees, no spot leg (many small perpetuals have no Binance spot market, and without one there
+is no trade), no price path. A coin that pays 50 % a year while rising fivefold is a margin
+problem, not an income. A pass here is a reason to look, never a result.
+
+### Expectation, recorded before the run
+
+**CLOSED, or UNCLEAR on the persistence figure.** The median symbol near zero or negative; a
+handful of steady payers, mostly outside the top 150; last month's best payers still positive
+the next month but well under 20 %. I was too optimistic on C1 by the width of the baseline, so
+this is held loosely.
+
+### Contamination, stated
+
+C1's numbers on the twelve are known (recent-year median +1.0 %). The thresholds above were set
+knowing those and no number of any other symbol.
+
+### Code, planned (none written)
+
+`carry.py`: the archive listing, `wide-fetch`, `wide-read`; tests beside C1's.
+
+```sh
+./scripts/m3.sh tests/test_carry.py
+./scripts/m3.sh -m m3 carry wide-fetch | tee logs/c2_fetch_20261128.log
+./scripts/m3.sh -m m3 carry wide-read  | tee logs/c2_wide_20261128.log
+```
