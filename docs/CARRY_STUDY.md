@@ -247,8 +247,14 @@ almost nothing in funding, so funding is not a hidden drag on the paper ledger's
 
 ## C2 — the funding of every Binance perpetual: is carry dead everywhere, or only on the twelve?
 
-**Status: 🔵 REGISTERED 2026-11-28 on Vadim's "yes go", after C1's read and before any code or any
-number outside the twelve.** A look, not a strategy test: no rule is traded, no fee is charged.
+**Status: 🟢 READ 2026-11-28 — CARRY ON BINANCE CLOSED** (result block at the end of this section;
+`logs/c2_wide_20261128.log`): the median perpetual paid a short −1.75 % a year over the recent
+year, one steady payer sits in the top 150 by size, and last month's best payers among the top
+150 averaged −14.7 % the next month. Beside the verdict: 51 steady payers exist among the
+smallest perpetuals, and 51 of those 52 symbols have **no Binance spot market** — nothing to buy
+against the short. Registered the same day on Vadim's "yes go", after C1's read and before any
+code or any number outside the twelve (`c9138fe`; code `75ab009`). A look, not a strategy test:
+no rule is traded, no fee is charged.
 
 ### In plain terms
 
@@ -345,3 +351,56 @@ four planted tests beside C1's ten (14 green in `ml_analysis`; no wide file open
 ./scripts/m3.sh -m m3 carry wide-fetch | tee logs/c2_fetch_20261128.log
 ./scripts/m3.sh -m m3 carry wide-read  | tee logs/c2_wide_20261128.log
 ```
+
+### RESULT, read 2026-11-28 (`logs/c2_fetch_20261128.log`, `logs/c2_wide_20261128.log`): **CARRY ON BINANCE CLOSED**
+
+**Data.** 924 symbols listed, 24,462 files, every one sha256-verified; 912 symbols with
+settlements 2024-01-01 → 2026-10-31 (2.30 M settlements), 896 ranked by recent-year volume; 4
+settlements outside ±3 %. Self-check: the twelve's recent-year median reads +1.04 % here, C1's
+figure.
+
+**1. The spread** (gross funding to a short, a year; symbols with ≥ 180 days in the window):
+
+| window | n | p25 | median | p75 | p90 | ≥ 20 % | ≤ −10 % |
+|---|---|---|---|---|---|---|---|
+| 2024 | 293 | +10.8 % | +13.5 % | +16.0 % | +18.3 % | 5 % | 2 % |
+| 2025 | 450 | −13.0 % | +0.8 % | +5.8 % | +11.0 % | 5 % | 28 % |
+| **recent year** | 563 | −23.1 % | **−1.75 %** | +5.6 % | +20.3 % | 10 % | 37 % |
+| recent, size 1–50 | 37 | −0.9 % | +2.5 % | +4.6 % | +11.2 % | 0 % | 8 % |
+| recent, size 51–150 | 76 | −9.1 % | −0.9 % | +4.7 % | +9.7 % | 5 % | 25 % |
+| recent, size 151+ | 447 | −27.1 % | −3.3 % | +6.2 % | +23.1 % | 12 % | 41 % |
+
+2024 paid nearly every coin 11–16 %. Since 2025 the typical coin pays nothing and more than a
+third of coins charge the short over 10 % a year: the market has turned from "longs pay" to
+"mostly shorts pay", most of all on small coins.
+
+**2. Steady payers, recent year: 52 — none in the top 50, one in 51–150, 51 beyond rank 150**
+(+24 % … +81 % a year; median daily perp volume $0.6–7.8 M). They are steady by more than the
+rule asked: most are positive in 12 of 12 months.
+
+**3. Does it last?** The rank correlation between one month's funding and the next is 0.59 (top
+150) and 0.65 (all) — funding is persistent. But in the top 150 the tenth that paid most
+(+31.7 %) paid **−14.7 % the next month on average** (median of the eleven months +10.2 %, eight
+positive; three months of −59 … −155 % carry the mean). Across all symbols the same tenth paid
++21.7 % the next month (median +19.5 %, ten of eleven positive) — the micro-caps again.
+
+**Verdict by the registered rule:** median −1.75 % (< 5 %), one steady payer in the top 150
+(< 10), the top tenth's next month −14.7 % (< 20 %) → **CARRY ON BINANCE CLOSED.**
+
+**Checked after the read (not registered, names only):** of the 52 steady payers **one** has a
+spot directory in Binance's archive (币安人生USDT); 83 of the top 150 perpetuals do. The steady
+payers' funding over 2026-08 → 10 is still a median +29.8 %, 81 % of them at ≥ 20 %. Read
+together: the funding stays high on exactly the coins where the trade cannot be closed on
+Binance — there is no spot coin to buy against the short, so nobody competes the rate away. The
+pay is the price of that obstacle, not free income.
+
+**Against the expectation:** CLOSED was expected and the median near zero was right; wrong on the
+count — "a handful" of steady payers was 52 — and on their shape (steadier than expected, and
+the all-symbols persistence figure cleared 20 %).
+
+**What this closes and what it leaves.** Carry as a Binance-only trade is closed on every size
+tier that has a spot market. What it leaves is a different object, not licensed by this read
+and not a re-cut of it: shorting a micro-cap perpetual on Binance against the same token bought
+*somewhere else* (another exchange or on-chain). That is a study of where those tokens trade,
+their depth there, moving collateral between venues, and the margin stop — on coins that can
+rise fivefold in a week. Vadim's decision whether to look.
