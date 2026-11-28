@@ -205,3 +205,10 @@ PLAN P8 decision DF1 (2026-11-28): no documented free source serves a coin's cir
 - **Stop:** `vm.sh serve-ssh 'sudo systemctl disable --now ft2-supply.timer'`.
 - Nothing reads these files for a decision: they are a fetch log until a registration names them (PLAN §8); joining them to a
   price of F6 before the 2027-03-18 reads is a look at F6 and is forbidden. The table: `python -m ft2 supply live`.
+- **A ONE-OFF beside it, not an install: the free year's fetch (`ft2 supply year`, DF1 ii)** ran on this host from 2026-11-28
+  15:58 UTC as the transient unit `ft2-supplyyear` (CoinPaprika's free plan allows 60 requests an HOUR, so 647 coins take
+  ≈ 10 hours — the always-on host, not the work VM; `MemoryMax=400M`, `Nice=19`). A transient unit is gone at its end and does
+  not survive a reboot; it is resumable (the answers are kept under `data/raw/external/coinpaprika_hist/`) by the same line, run
+  ON the host (`vm.sh serve-ssh`, then):
+  `sudo systemd-run --unit ft2-supplyyear --uid=$(id -u) --gid=$(id -g) -p MemoryMax=400M -p Nice=19 -p WorkingDirectory=$HOME/fluxtrader2 -p Environment="PYTHONPATH=$HOME/fluxtrader2 PYTHONUNBUFFERED=1" -p StandardOutput=append:$HOME/fluxtrader2/output/logs/supplyyear.log -p StandardError=append:$HOME/fluxtrader2/output/logs/supplyyear.log $HOME/ft2-venv/bin/python -m ft2 supply year`
+  Check: `systemctl is-active ft2-supplyyear; tail -3 ~/fluxtrader2/output/logs/supplyyear.log`. Its files come with `vm.sh serve-pull-supply`.

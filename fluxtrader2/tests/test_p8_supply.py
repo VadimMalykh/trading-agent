@@ -13,7 +13,7 @@ from ft2 import supply
 def _rec(tmp_path, monkeypatch):
     monkeypatch.setenv("FT2_ROOT", str(tmp_path))
     monkeypatch.setenv("FT2_SUPPLY_PAUSE", "0")
-    spec = importlib.util.spec_from_file_location("supply_live", Path("scripts/supply_live.py"))
+    spec = importlib.util.spec_from_file_location("supply_live", Path(__file__).resolve().parents[1] / "scripts" / "supply_live.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m

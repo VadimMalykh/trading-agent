@@ -1,7 +1,11 @@
 """Decision DE2's sector map (`ft2/sector.py`) on planted names: the rule's order, the resolver's rank, the universe — no price anywhere."""
+from pathlib import Path
+
 import pandas as pd
 
 from ft2 import sector as sc
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_the_first_sector_in_the_rules_order_wins_and_ecosystem_tags_match_nothing():
@@ -27,6 +31,7 @@ def test_a_shared_ticker_goes_to_the_best_ranked_coin_and_an_unknown_base_stays_
     assert T.loc["ZZZ", "sector"] == "other" and not T.loc["ZZZ", "resolved"] and not T.loc["NOPE", "resolved"]
 
 
-def test_the_universe_is_every_frozen_lists_symbol_by_base():
+def test_the_universe_is_every_frozen_lists_symbol_by_base(monkeypatch):
+    monkeypatch.chdir(ROOT)                      # the lists are read relative to the project folder; an earlier test may have left another
     U = sc.universe()
     assert U["base"].is_unique and len(U) > 300 and {"ARB", "BTC", "BONK"} <= set(U["base"]) and "1000BONKUSDT" in U.set_index("base").loc["BONK", "symbols"]
