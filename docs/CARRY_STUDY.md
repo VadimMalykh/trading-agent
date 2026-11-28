@@ -144,6 +144,31 @@ baseline, and that early and late 2024 were hot. The thresholds were not chosen 
 `ml/train/m3/carry.py` — `fetch` (archiveprem's shape: cached, sha256-verified, resumable) and
 `read`; the `m3 carry` command; `ml/train/tests/test_carry.py`.
 
+### BUILT 2026-11-28 (Claude) — mechanical choices fixed before the first real number
+
+`ml/train/m3/carry.py`, `m3 carry fetch|read`, `ml/train/tests/test_carry.py` (10 green in
+`ml_analysis`, on made-up series; no archive file opened). Choices the registration left open,
+each written here before the fetch:
+
+- **Arm A's basis:** the summed rate per dollar of *current* notional (a position re-sized to
+  one dollar at every settlement), annualised over the pair's hours in that year — price-free,
+  so it is the structure's pay and nothing else.
+- **The span's end:** every position still open at the last decision is closed there at that
+  hour's opens, fees paid (reason `end`). No entry is made at the last decision.
+- **The full span's years** = every day from the grid's first to its last decision, the seven
+  days before any `a7` exists included (capital idle at zero).
+- **`a7` is valid** only when the pair has all three series for the whole trailing 168 hours.
+- **A settlement in the same hour as a trade:** not received by a position entered in that
+  hour, received by one exited in it ("after entry, at or before exit"). Settlements land on
+  00 / 04 / 08 … UTC and decisions on 01:00, so this binds only on a margin-stop exit.
+- **A missing bar at a decision:** no entry; a rule exit waits for the next decision with both
+  bars; the day's mark is skipped (its change lands on the next marked day). A funding price
+  missing at a settlement hour takes the perp's last known open.
+- **The margin stop** reads every perp 1h high from the entry bar on; the close is at the
+  first later hour with both opens.
+- **The 60-bps variant** raises the per-leg slippage to 7.5 bps (fees unchanged).
+- **Ties in `a7`** are broken by symbol name.
+
 ### Commands
 
 ```sh
