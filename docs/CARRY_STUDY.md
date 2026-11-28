@@ -1,7 +1,11 @@
 # Funding carry on the twelve — a study of income that is not a forecast (fluxtrader1)
 
-**Status: C1 🔵 REGISTERED 2026-11-28 on Vadim's "Yes, go with funding carry" — written before any
-code and before any funding number of ours was read. Nothing served changes on this read.**
+**Status: C1 🟢 READ 2026-11-28 — NOT WORTH BUILDING; carry on the twelve is CLOSED** (result
+block at the end; `logs/c1_carry_20261128.log`). The rule earned **+2.13 % a year on capital over
+2023-01 → 2026-10 and −0.04 % on the recent year** against bars of 15 % and 8 %. Funding on these
+pairs fell from a median +13.6 % a year on notional in 2024 to +1.0 % on the recent year.
+Registered the same day on Vadim's "Yes, go with funding carry", before any code and before any
+funding number of ours was read (`082b894`; code `48e5693`). Nothing served changes.
 
 Why this document exists: the directional model's forward test cannot answer "does it earn" in
 useful time (BACKLOG "Right now", 2026-11-28 discussion). Vadim asked what else the rails could
@@ -176,3 +180,65 @@ each written here before the fetch:
 ./scripts/m3.sh -m m3 carry fetch                    # ≈ 1,600 small files
 ./scripts/m3.sh -m m3 carry read | tee logs/c1_carry_20261128.log
 ```
+
+### RESULT, read 2026-11-28 (`logs/c1_fetch_20261128.log`, `logs/c1_carry_20261128.log`; `output/archive/carry/c1_trades.parquet`): **NOT WORTH BUILDING**
+
+**Data.** 1,526 archive files, sha256-verified; grid 2023-01-01 → 2026-10-31 23:00 UTC (33,600
+hours). Every pair's settlements cover its hours on the grid exactly (8 h on eleven pairs, 4 h on
+HYPE); no perp gap, one missing spot hour on ten pairs; median |spot − perp| 4.5–9.8 bps, none
+flagged. HYPE's spot series starts 2026-09-24, so it is in the study for five weeks only.
+
+**Arm A — what the structure paid** (gross funding per dollar of notional, a year):
+
+| | 2023 | 2024 | 2025 | 2026 (to 10-31) | recent year |
+|---|---|---|---|---|---|
+| median pair | +8.2 % | +13.6 % | +3.8 % | +1.5 % | **+1.0 %** |
+| BTC | +7.9 % | +11.9 % | +5.1 % | +3.1 % | |
+| best / worst pair, recent year | | | | | +5.1 % (HYPE, 5 weeks) / −7.3 % |
+
+The share of negative settlements rose from 4–23 % in 2024 to 20–46 % in 2026. The 0.01 %-per-8 h
+baseline (10.95 % a year) that the expectation leaned on was not paid in 2025 or 2026 on any
+pair held through.
+
+**Arm B — the rule** (base cost, two dollars of capital per dollar of spot, idle at zero):
+
+| | S, a year on capital |
+|---|---|
+| full span | **+2.13 %** |
+| recent year (2025-11-01 → 2026-10-31) | **−0.04 %** |
+| 2023 / 2024 / 2025 / 2026 | +2.72 / +5.38 / +0.10 / −0.05 % |
+
+33 round trips, mean hold 45 days; a position on 37 % of days, 1.06 of 4 slots in use on
+average; **+8.0 % per dollar-year deployed**; worst peak-to-trough 0.16 % of capital. Sums on
+capital over the span: funding +9.55 %, gap +0.25 %, fees −1.63 %. **Verdict by the registered
+rule: the recent year is under 8 % → NOT WORTH BUILDING.**
+
+**Why, in two facts.** (1) The entry level was met on 25 % of pair-days in 2024, on **none in
+2025** and on 0.2 % in 2026 (the recent year's highest `a7` anywhere: 18.2 %) — the rule's two
+trades of the recent year, both PEPE, lost their fees. (2) Even in 2024, the best year, the rule
+paid 5.4 % on capital: the hot spells are short, capital sits idle between them, and half of every
+deployed dollar is margin.
+
+**The margin stop is not a detail: 14 of the 33 positions were closed by it** (the perp rose 50 %
+above entry; largest rise inside a hold 62.9 %). High funding and a rallying coin are the same
+event, so the short's margin is under the most stress exactly when the trade pays. No stop cost
+a gap (spot and perp moved together), but each cost a round trip of fees and a day out.
+
+**Beside the gate (not gated):** slots 2 / 6 / 12 → +2.30 / +1.95 / +1.65 % full, −0.08 … −0.01 %
+recent; enter 10 % → +2.65 % / −0.11 %; enter 25 % → +1.50 % / 0.00 %; cost 60 bps → +1.88 % /
+−0.09 %; capital 1.5 → +2.84 % / −0.05 %. No cell of the table reaches a bank's rate on either
+window.
+
+**Checked after the read:** one rule-exit trade (AVAX, 2023-01-19 → 03-10) recomputed by hand
+from the three raw files — funding 0.017913, gap 0.001268, fees 0.003623 per dollar of spot, the
+engine's figures to the sixth decimal.
+
+**Against the expectation:** NOT WORTH was expected, on a recent year of 2–8 %; it came in at
+zero. What I had wrong: I assumed the baseline rate was still being paid.
+
+**What this closes and what it does not.** Carry on the twelve served pairs is closed — on the
+letter and with no variant near the bar. Not tested here and not licensed by this read: a wider
+universe of smaller coins (richer and more negative funding, thinner books, wider gaps — a
+separate registration with its own costs), and other venues. The read also says something about
+the directional model's own costs: a short held through 2026 on these pairs paid or received
+almost nothing in funding, so funding is not a hidden drag on the paper ledger's shorts.
