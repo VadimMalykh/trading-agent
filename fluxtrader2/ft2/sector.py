@@ -28,17 +28,30 @@ PAUSE = 13.0                 # keyless: throttled above about five requests a mi
 UNRANKED = 10**6
 # The rule, in order (PLAN P8 decision DE, "DE2's RULE", written before the fetch). Patterns are matched case-insensitively against
 # each category NAME. Ecosystem / portfolio / index tags ("Solana Ecosystem", "Binance Launchpool", …) match nothing.
+# AMENDED ONCE, 2026-11-29, on the category NAMES alone (the two tables of `sector_map.md` after the fetch: the names no pattern matched and the
+# resolved coins left in "other" — no price, no return): the patterns after each "# +" were added; none was moved or removed. Ecosystem, portfolio,
+# index, launchpad and tokenized-asset tags still match nothing. Nothing after this (PLAN P8, "DE2's RULE").
 RULE: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("meme", (r"\bmeme",)),
-    ("ai", (r"artificial intelligence", r"\bai\b")),
-    ("gaming", (r"\bgam(e|ing)", r"gamefi", r"metaverse", r"play to earn", r"\bnft")),
+    ("meme", (r"\bmeme",
+              r"themed\b", r"musk-inspired", r"brc-20", r"inscriptions", r"the boy.s club")),                                              # +
+    ("ai", (r"artificial intelligence", r"\bai\b",
+            r"\bdefai\b", r"robotics")),                                                                                                 # +
+    ("gaming", (r"\bgam(e|ing)", r"gamefi", r"metaverse", r"play to earn", r"\bnft",
+                r"\brpg\b", r"\bmmo\b", r"fan token", r"\bsports\b", r"entertainment", r"gambl", r"collectibles", r"move to earn", r"quest-to-earn", r"guild",
+                r"breeding", r"\bmusic\b")),                                                                                             # +
     ("exchange", (r"(?<!de)centralized exchange", r"exchange-based", r"\bcex\b")),
-    ("l2", (r"layer 2", r"\bl2\b", r"rollup", r"sidechain")),
+    ("l2", (r"layer 2", r"\bl2\b", r"rollup", r"sidechain",
+            r"layer 3", r"\bl3\b")),                                                                                                     # +
     ("defi", (r"decentralized finance", r"\bdefi\b", r"decentralized exchange", r"\bdex\b", r"lending", r"derivatives", r"perpetuals", r"yield", r"liquid staking", r"restaking",
-              r"real world assets", r"\brwa\b", r"automated market maker", r"\bamm\b", r"stablecoin protocol", r"synthetic")),
-    ("infra", (r"oracle", r"infrastructure", r"storage", r"depin", r"interoperability", r"data availability", r"cross-chain", r"bridge", r"wallet", r"identity", r"\bzero knowledge", r"analytics")),
-    ("l1", (r"layer 1", r"\bl1\b", r"smart contract platform", r"layer 0")),
-    ("payment", (r"payment", r"privacy", r"store of value", r"proof of work", r"\bpow\b", r"bitcoin fork", r"remittance")),
+              r"real world assets", r"\brwa\b", r"automated market maker", r"\bamm\b", r"stablecoin protocol", r"synthetic",
+              r"btcfi", r"lsdfi", r"lrtfi", r"prediction market", r"stablecoin", r"fixed interest", r"insurance", r"seigniorage", r"trading bots")),   # +
+    ("infra", (r"oracle", r"infrastructure", r"storage", r"depin", r"interoperability", r"data availability", r"cross-chain", r"bridge", r"wallet", r"identity", r"\bzero knowledge", r"analytics",
+               r"identifier", r"cybersecurity", r"internet of things", r"big data", r"abstraction", r"\bintent", r"modular blockchain", r"\bmev\b", r"name service",
+               r"software as a service", r"appchain")),                                                                                  # +
+    ("l1", (r"layer 1", r"\bl1\b", r"smart contract platform", r"layer 0",
+            r"proof of stake", r"\bpos\b", r"directed acyclic graph", r"parallelized evm")),                                             # +
+    ("payment", (r"payment", r"privacy", r"store of value", r"proof of work", r"\bpow\b", r"bitcoin fork", r"remittance",
+                 r"neobank", r"masternodes")),                                                                                           # +
 )
 SECTORS = (*[k for k, _ in RULE], "other")
 
