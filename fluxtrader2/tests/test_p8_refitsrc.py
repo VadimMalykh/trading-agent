@@ -99,6 +99,18 @@ def test_need_asks_for_the_year_before_a_names_first_block_and_no_month_after_20
     assert n[0] == "2022-05" and "2023-07" in n and "2023-08" not in n and "2025-08" in n and n[-1] == "2026-08"
 
 
+def test_load_gives_the_two_tables_in_utc_as_the_builders_take_them(tmp_path, monkeypatch):
+    monkeypatch.setattr(refitdata, "TABLE", tmp_path / "t.parquet")
+    monkeypatch.setattr(refitdata, "FIRST", tmp_path / "f.csv")
+    pd.DataFrame({"symbol": ["AUSDT", "AUSDT", "BUSDT"], "day": [U("2024-01-01"), U("2024-01-02"), U("2024-01-02")], "max_close": [1.0, 2.0, 3.0], "bars": [288, 288, 5]}).to_parquet(tmp_path / "t.parquet", index=False)
+    pd.DataFrame({"symbol": ["AUSDT", "BUSDT"], "first_bar": ["2023-06-01 00:00:00", "2024-01-02 00:00:00"]}).to_csv(tmp_path / "f.csv", index=False)
+    D, first = refitdata.load()
+    assert str(D.index.tz) == "UTC" and D.loc[U("2024-01-02"), "BUSDT"] == 3.0 and np.isnan(D.loc[U("2024-01-01"), "BUSDT"])
+    assert first["BUSDT"] == U("2024-01-02") and str(first.dt.tz) == "UTC"
+    grid = pd.DatetimeIndex([U("2024-01-03 12:00")])
+    assert refit.age(grid, ["AUSDT", "BUSDT", "CUSDT"], first).iloc[0].tolist()[:2] == [216.5, 1.5]
+
+
 # ---- the sources on a planted market -----------------------------------------------------------------------------------------------------
 NAMES = ["AAAUSDT", "BBBUSDT", "CCCUSDT", "DDDUSDT", "EEEUSDT", "FFFUSDT"]
 

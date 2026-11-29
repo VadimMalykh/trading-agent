@@ -194,12 +194,12 @@ def table() -> dict:
 
 
 def load() -> tuple[pd.DataFrame, pd.Series]:
-    """(day × symbol: the day's highest 5m close; symbol → first bar) — the two tables as the builders take them."""
+    """(UTC day × symbol: the day's highest 5m close; symbol → first bar, UTC) — the two tables as the builders take them."""
     T = pd.read_parquet(TABLE)
     D = T.pivot(index="day", columns="symbol", values="max_close")
-    D.index = pd.DatetimeIndex(D.index).tz_convert("UTC") if pd.DatetimeIndex(D.index).tz is not None else pd.DatetimeIndex(D.index).tz_localize("UTC")
+    D.index = pd.DatetimeIndex(pd.to_datetime(D.index, utc=True))
     F = pd.read_csv(FIRST)
-    return D, pd.Series(pd.to_datetime(F["first_bar"], utc=True).to_numpy(), index=F["symbol"].astype(str)).dt.tz_localize("UTC")
+    return D, pd.Series(pd.DatetimeIndex(pd.to_datetime(F["first_bar"], utc=True)), index=F["symbol"].astype(str).to_numpy())
 
 
 def main(action: str) -> None:
