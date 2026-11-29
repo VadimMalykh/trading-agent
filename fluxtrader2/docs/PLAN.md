@@ -17638,6 +17638,13 @@ Cost:          ≈ 23 fits + the last one, 6–8 hours of the work VM; two sessi
 When:          after the registration: the builders and their tests, then the harness, then ONE run; frozen before 2027-03-18.
 Code:          written after this block's registration: the ten inputs' builders (`ft2/refit.py`), the harness (`ft2 refit dev`), the
                guard, planted tests.
+               **Written 2026-11-29, after the registration's commit 8779778 — the ten inputs as PURE builders (`ft2/refit.py`: frames in,
+               frames out; no market file read, no label, no fit) and six planted tests (`tests/test_p8_refit.py`: each definition by
+               hand; every bar after a cut altered → every input at or before it unchanged).** Two places where the code is narrower
+               than the sentence above, said before any fit: `dist_high`'s "trailing 364 days" is the 364 WHOLE UTC days before t's
+               day plus t's day so far (so the year before a market's start needs daily maxima only); `range_1d`'s median needs ≥ 14
+               of its 28 days, else absent. NOT yet written: the loaders (the year of daily maxima before each market's start; the
+               perpetual's first bar; the caps joined by coin id; the open interest's notional), the harness, the guard.
 Result:        —
 
 ### R106 — DRAFT (NOT registered; Vadim's word "R106" registers it, with the AMENDMENT named below): R105's file on F6 as DESCRIBED rows, no gate — read in R91's session after R91, R93, R98, R99 and R104 (drafted 2026-11-28 on Vadim's "DG1+DG2", P8 decision DG2; before any F6 bar is read by anything of this line)
