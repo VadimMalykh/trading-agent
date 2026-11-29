@@ -17645,6 +17645,35 @@ Code:          written after this block's registration: the ten inputs' builders
                day plus t's day so far (so the year before a market's start needs daily maxima only); `range_1d`'s median needs ≥ 14
                of its 28 days, else absent. NOT yet written: the loaders (the year of daily maxima before each market's start; the
                perpetual's first bar; the caps joined by coin id; the open interest's notional), the harness, the guard.
+               **Written 2026-11-29 / 30, BEFORE any fit — the Data line, the loaders, the harness (commits c347967 and the next):**
+               (1) THE DATA LINE (`ft2 refitdata`, label-free; counted first): the earlier lines fetched 91 days before a block, so
+               the year `dist_high` needs was not on disk — 11,687 5m months needed for the 549 names of the eight lists, 10,588 held,
+               1,087 fetched (0 bad, 0 errors; 12 not in the archive) into their OWN root `data/raw/external/binance_refit/`,
+               never ingested: `candles_5m_archive` and every other table are byte-identical (a name's new bars inside an old
+               market window would move the peers' basket of builds already read). Two small tables: `data/refit_daily_max.parquet`
+               (348,122 name-days, md5 40690f97…; the year before a name's first block held ≈ 100 % — 5 of 1,563 list rows under
+               95 %) and `data/refit_first_bar.csv` (md5 5c5ef71f…: the first 1d kline, a UTC midnight; BCH alone is older than
+               the screens' first month). No zip of a month after 2026-08 is opened.
+               (2) THE LOADERS (`ft2/refitsrc.py`), three places narrower than the sentence above: the cap's free year begins
+               2025-11-29, so 2025-11-28 has no cap; a base the free year resolved to an UNRANKED coin of a SHARED ticker is absent
+               (the sector map's clause), and so is a base whose free-year cap is more than 2× from its valid TradingView series
+               (the median over their common days before 2026-09-15; label-free — another coin's cap is worse than none; DOT and
+               BEAT have no cap in the file and are absent, NOT re-fetched by coin id); `oi_cap` is the archive's open interest in
+               contracts by `audit.features`' known-at rule × the market's close at t. The cost file holds rows to 2026-09-30 and
+               the cap files to 2026-11: every loader filters the day < 2026-09-15 when the file is read and asserts it.
+               (3) THE HARNESS (`ft2 refit build`, then `ft2 refit dev`; `ft2/refitdev.py`), what the sentences above leave open,
+               decided here: statistic (I) is each day's share of the FOLD's pooled uncentred correlation (`ceiling._ic_pooled`,
+               R53's (A)) with the fold's own normaliser — a fold's mean difference is exactly the difference of the two files' IC
+               on it — the folds' days then pooled in time order; statistic (T) reads the grid's 00:00 bar, the simple return
+               between the label's two closes, "the other members" = every other member cell with that move, n = the member cells
+               with a forecast, the move and the funding; S4 (b)'s tenth is the ⌊n / 10⌋ lowest of R87's re-centred label among the
+               bar's usable cells; IF S1 IS KEPT the pre-history is out of every later fit, W1 has nothing to fit on, and the
+               later steps are scored on W2 and W3 and must be positive on BOTH (the next sixty's pre-history cells stay out
+               too); "reproduces R89's IC" is to the printed four decimals (|Δ| < 5e-5), the exact difference and the model's md5
+               reported beside it; the builds are cached and a killed ladder RESUMES from its saved forecasts (deterministic — no
+               refit, no second look); the ledger rows are written when the file exists and refuse a second run. Planted tests:
+               `tests/test_p8_refitsrc.py` (7), `tests/test_p8_refitdev.py` (7) — both statistics by hand, the labels, the
+               embargo, the ladder end to end on a planted input, the causal check catching a planted peek.
 Result:        —
 
 ### R106 — R105's file on F6 as DESCRIBED rows, no gate — read in R91's session after R91, R93, R98, R99 and R104 (REGISTERED 2026-11-29 19:55 UTC on Vadim's "go with R106" — the text as drafted 2026-11-28 on his "DG1+DG2", P8 decision DG2, the AMENDMENT below included; before any F6 bar is read by anything of this line, before R105's harness or any fit exists)

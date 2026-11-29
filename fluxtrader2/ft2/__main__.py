@@ -121,6 +121,11 @@ def cmd_refitdata(args):
     refitdata.main(args.action)
 
 
+def cmd_refit(args):
+    from . import refitdev
+    refitdev.main(args.action, args.only)
+
+
 def cmd_sector(args):
     from . import sector
     sector.main(args.action)
@@ -707,6 +712,10 @@ def main(argv=None):
     sup = sub.add_parser("supply", help="P8 (decision DF1): size and float, label-free — year: CoinPaprika's free 365 days of market cap for every frozen list's coins, fetched once (resumable) → output/supply/year.parquet; "
                                         "live: the serve host's daily recorded files → output/supply/live.parquet (see ft2/supply.py, scripts/supply_live.py)")
     sup.add_argument("action", choices=["year", "live"])
+    rfx = sub.add_parser("refit", help="R105 (PLAN §8): the refit's recipe by the declared development ladder on the spent cells — build: the eight builds with the ten new inputs, cached, a LABEL-FREE report "
+                                       "(output/refit/r105/build.md); dev: validity, B0 and the six steps, the keep rule, the recipe and the ONE final fit, the ledger rows — once (see ft2/refitdev.py)")
+    rfx.add_argument("action", choices=["build", "dev"])
+    rfx.add_argument("--only", default=None, help="build: one tag (pre, f12, f34, f5, n_pre, n_f12, n_f34, n_f5)")
     rfd = sub.add_parser("refitdata", help="R105's Data line, label-free — plan: the 5m months of the year before each list name's first block against the disk (no network); fetch: the missing months into their OWN root "
                                            "(data/raw/external/binance_refit/ — the slice is not touched); table: data/refit_daily_max.parquet + data/refit_first_bar.csv (see ft2/refitdata.py)")
     rfd.add_argument("action", choices=["plan", "fetch", "table"])
@@ -881,7 +890,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "supply": cmd_supply, "refitdata": cmd_refitdata, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":
