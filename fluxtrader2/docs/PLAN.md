@@ -17647,16 +17647,19 @@ Code:          written after this block's registration: the ten inputs' builders
                perpetual's first bar; the caps joined by coin id; the open interest's notional), the harness, the guard.
 Result:        —
 
-### R106 — DRAFT (NOT registered; Vadim's word "R106" registers it, with the AMENDMENT named below): R105's file on F6 as DESCRIBED rows, no gate — read in R91's session after R91, R93, R98, R99 and R104 (drafted 2026-11-28 on Vadim's "DG1+DG2", P8 decision DG2; before any F6 bar is read by anything of this line)
+### R106 — R105's file on F6 as DESCRIBED rows, no gate — read in R91's session after R91, R93, R98, R99 and R104 (REGISTERED 2026-11-29 19:55 UTC on Vadim's "go with R106" — the text as drafted 2026-11-28 on his "DG1+DG2", P8 decision DG2, the AMENDMENT below included; before any F6 bar is read by anything of this line, before R105's harness or any fit exists)
 
 Question:      in plain words: on the six months nobody has seen, does the file R105's ladder produced rank the coins better than the
                two files already registered there — and what would R99's unchanged one-day rule have earned on ITS lowest tenth?
 Hindsight:     the recipe was chosen on spent cells (R105); the file is frozen by md5 before 2027-03-18 and sees no bar from
                2026-09-15. Nothing of F6 has been read by this line.
-AMENDMENT:     R99's block ends "No further rule … on F6's cells after this block". These rows put a second model's forecast
-               through R99's rule on F6's cells — as DESCRIBED rows with no gate, registered before any F6 bar is read (R104's
-               form). His "DG1+DG2" answered a recommendation that named this amendment; the word "R106" on this text is the
-               explicit yes. Without it: row (a) alone (an IC, no rule).
+AMENDMENT:     GIVEN 2026-11-29 (Vadim's "go with R106" — the question put to him was "R106" or "not R106", the word named as
+               the explicit yes to this amendment). As drafted, for the record: R99's block ends "No further rule … on F6's
+               cells after this block". These rows put a second model's forecast through R99's rule on F6's cells — as
+               DESCRIBED rows with no gate, registered before any F6 bar is read (R104's form). His "DG1+DG2" answered a
+               recommendation that named this amendment; the word "R106" on this text is the explicit yes. Without it: row (a)
+               alone (an IC, no rule). After R104 and this block: NO further amendment of R99's sentence — nothing else is
+               registered on F6's cells.
 Model:         `ft2/r105_model.txt` by the md5 of R105's Fitted line; its inputs built on F6's coin cells as R105 defines them
                (the cap from `supply_year` to 2026-11-27 and the recorder's files after, seven days lagged).
 Fold / Cells:  R91's: F6 = 2026-09-17 → 2027-03-16, `ft2/screen_members_f6_coins.csv` as R91's session freezes it.
