@@ -1557,7 +1557,7 @@ Options:
 
 **DB1 step (iii) DONE — R102 READ 2026-11-27 19:44 UTC (§8 R102's Result): (A) NOT CONFIRMED (pooled IC +0.0071, t 1.14); (B) FAILS (−74.1 bps a position, se 31.4, t −2.36). The third tier is closed for the rule; the three universes together +2.2 (t 0.22). Decision DB is finished.**
 
-**Decisions DI and DJ (2026-11-30) — after the F6 session's code was written and rehearsed (Vadim's "A + B", option A): two lines of R91's block cannot be met as they are written, and both are cheaper to settle now than on the day. No F6 bar read, nothing fetched of F6, nothing registered. — WRITTEN 2026-11-30 — OPEN.**
+**Decisions DI and DJ (2026-11-30) — after the F6 session's code was written and rehearsed (Vadim's "A + B", option A): two lines of R91's block cannot be met as they are written, and both are cheaper to settle now than on the day. No F6 bar read, nothing fetched of F6, nothing registered. — WRITTEN 2026-11-30 — DECIDED 2026-11-30, Vadim's "DI1 + DJ1": the session runs on or after 2027-04-01 10:00 UTC; R91's Validity (2) is amended (the dated lines under R91's heading, §8; `f6.SESSION`, `f6.WHOLE_RULE = "aged"`). The amended line checked label-free on F5's and F3+F4's builds: PASS (`ft2 f6 wholecheck`).**
 
 The question in plain words: on the day of the read six registered reads run once, in order, on one build. **What in the registrations' own text would stop that chain or misprice it — found while there are four months to fix it?** Two things were found; everything else ran.
 
@@ -1577,7 +1577,7 @@ The question in plain words: on the day of the read six registered reads run onc
 
 **Recommendation: DI1 + DJ1.** Needed from Vadim (fluxtrader2): "DI1 + DJ1", or his pick of each. On "DI1": every "2027-03-18" of the calendar (README, memory) becomes "2027-04-01, after 10:00 UTC", and R91's When line gains a dated line saying why. On "DJ1": the dated amendment under R91's heading, `WHOLE_RULE` switched with it, one commit.
 
-**Decision DH (2026-11-30) — the brainstorm after R105 (no step kept), Vadim's "A + B": what raises the MONEY A POSITION or cuts the STANDARD ERROR of the one-day short book — execution, breadth, the hedge, the statistic — not what raises the IC. The record first (decisions CU … DG whole, §7's rows, §9's 18 sources, the Licenses lines of R90 … R106, DATA.md's recorder sections, `ft2/allbook.py`, `backtest.basket`), every candidate grepped — the hit counts in the text; no bar joined to a label, nothing priced, nothing fetched, no VM, nothing registered. — WRITTEN 2026-11-30 — OPEN.**
+**Decision DH (2026-11-30) — the brainstorm after R105 (no step kept), Vadim's "A + B": what raises the MONEY A POSITION or cuts the STANDARD ERROR of the one-day short book — execution, breadth, the hedge, the statistic — not what raises the IC. The record first (decisions CU … DG whole, §7's rows, §9's 18 sources, the Licenses lines of R90 … R106, DATA.md's recorder sections, `ft2/allbook.py`, `backtest.basket`), every candidate grepped — the hit counts in the text; no bar joined to a label, nothing priced, nothing fetched, no VM, nothing registered. — WRITTEN 2026-11-30 — DECIDED 2026-11-30, Vadim's "DH1 + DH2": the two registrations are DRAFTED in §8 (R107 — the maker's paired read on R101's saved positions; R108 — the pooled F6 + F7 sentences and the next sixty) and await his word on their texts; nothing is fetched or registered before it. DH3 only on R107's middle outcome; DH4 open, optional.**
 
 The question in plain words: the model ranks tomorrow's losers (IC +0.02 … +0.04 on the top sixty, five samples), six changes to the model were tried by a rule and none kept (R105), and the one money lean — sell the worst-ranked tenth at midnight, hold a day: +27 a position after a taker's costs, t 2.05, tainted — is three to four times under what one forward fold can see (DE3 (clvii)). **So the next half-point of t will not come from the forecast. Where can it come from, and what of it must be done before 2027-03-18 to count?** The facts (clxi)–(clxiv):
 
@@ -16159,7 +16159,9 @@ Result:        **READ 2026-11-11 (the work VM, `r90_chain.sh`, 17:54 → 17:56 V
 **Capacity column (decision DA2, 2026-11-26 — declared before any F6 bar is read; described, deciding nothing):** the same positions are also priced at 2,500 USDT a side (the rebuilt rows' `imp_2500`; CX1's capacity row measured the leg at 4.2 / 2.5 / 1.7 bps there against 9.7 / 5.2 / 3.6 at 10,000); the gate, its 10,000 and every other number unchanged.
 **Checked at the entry minute (decision DA2, READ 2026-11-26 — before any F6 bar is read):** the rebuilt rows price the day's median book; measured on CX1's sample, the leg in the 00:00–00:10 UTC window is that median × 1.00 … 1.03 by tier and the mean over the 24 hours × 1.00 … 1.01 (21–22 UTC × 1.05 … 1.10) — inside the rule's 1 / 1.25 … 1.25: the pricing stands, no multiplier (`output/dacost/da2.md`).
 **R101's row (READ 2026-11-27 — before any F6 bar is read; a margin line, changing no gate, no bar and no rule here):** R99's frozen one-day short book priced once on the members' HISTORY (PRE, F3+F4, F5's coins; taker, the rebuilt rows) read SUGGESTIVE — pooled +27.3 bps a position (se 13.3, t 2.05; the bar 2.39), each sample positive (+34.4 / +22.3 / +20.6); hindsight-generated. A mean of that size is under what F6's ≈ 180 days can detect (R99's Power line), so a NOT DETECTABLE on F6 is the expected reading of the one-day book whether or not the lean is real (§8 R101).
-**Session code (2026-11-30 — written before any F6 bar is read; no rule, gate, bar or number of this block changes):** what the Code line names as "written at the read" exists now — `ft2/f6.py` (`ft2 f6 lists | klines | funding | metrics | mix | costmerge | cover | build | r91 | r98 | r99 | order | selfcheck`) and `scripts/r91_chain.sh` (three chains: lists, data, read), rehearsed on a planted market over F6's dates (tests/test_p8_f6.py). Still to write: the hourly sources' extension in time and the described rows. **Two lines of this block cannot be met as written and are OPEN, Vadim's (P8, decisions DI and DJ): the archive has no funding for a month before the next month's first day (the When line's 2027-03-18), and the 99 % "whole" line against the 12-week momentum's cover (0.95 on F5, 0.90 on F3+F4).**
+**Session code (2026-11-30 — written before any F6 bar is read; no rule, gate, bar or number of this block changes):** what the Code line names as "written at the read" exists now — `ft2/f6.py` (`ft2 f6 lists | klines | funding | metrics | mix | costmerge | cover | build | r91 | r98 | r99 | order | selfcheck`) and `scripts/r91_chain.sh` (three chains: lists, data, read), rehearsed on a planted market over F6's dates (tests/test_p8_f6.py). Still to write: the hourly sources' extension in time and the described rows. Two lines of this block could not be met as written (P8, decisions DI and DJ) — DECIDED the same day, the two lines below.
+**The session's day (decision DI1, Vadim's word 2026-11-30 — before any F6 bar is read; no registered line changes, every block says "on or after 2027-03-18"):** R91's ONE session — R91, R93, R98, R99 with R104's rows, R106 — runs on or after **2027-04-01 10:00 UTC**. Why: the exchange's archive publishes funding only as a monthly file on the next month's first day (≈ 08:30 UTC; no daily kind exists), so before 04-01 the funding floors and the funding charge of 2027-03-01 … 03-15 would be read from rows that are not there. `ft2 f6` refuses before that hour and its funding step fails without a funding row in F6's last day. F7 (2027-03-18 → 2027-09-14) is read from the archive; its first fourteen days are in the archive by then and are read by nothing of this line.
+**Validity (2) AMENDED (decision DJ1, Vadim's word 2026-11-30 — before any F6 bar is read; no rule, gate, bar or number of the money changes):** "candle and positioning cover ≥ 99 %" — the Forecast line's "whole" — is taken on the scorable cells of coins whose first bar in the session's market (it starts 2026-03-17) is at least 85 days before the cell: the cells where a 12-week momentum can exist. Each input's cover on ALL scorable cells is printed beside and decides nothing. The same line holds for every read of this build (R93, R98, R99, R104's rows, R106 — R106's Validity line "whole (≥ 99 %)" is this one). Why: `mom_12w` needs 84 days of bars and a coin is a member after 30 — its cover was 0.9501 on F5's coin cells and 0.9013 on F3+F4's (the label-free cover files of 2026-11-11), every other candle and positioning input ≥ 0.998; read as first written the build would be void for a reason no fetch can mend. **Checked label-free the same day (`ft2 f6 wholecheck`, the work VM, candles and positioning only, no forecast, no label statistic): on the two spent builds the amended line PASSES — F3+F4's members: `mom_12w` 0.9021 on all cells → 0.9999 on the aged cells, the lowest of the other candle and positioning inputs 0.9980 (`oi_chg_1w`); F5's coins: no input under the floor either (`output/f6/wholecheck.json` on the work VM holds both tables).**
 
 Question:      R89 confirmed the forecast; R90 showed where its money is and what eats it: the short side grossed +82 bps a trade,
                and the daily re-entry's costs and the funding a short pays on squeezed coins took it. In plain words: if we only
@@ -17802,6 +17804,184 @@ Code:          written after registration: `ft2 refit forward` — R98's session
                the mean; here it is not a gate and is not carried into the rows — the share of its position-days R99's book also
                holds, the two books paired by entry day; row (c) by `squeeze.stop_rows` at +20 % (a failure voids that row only).
                The ledger row is written when (b)'s numbers exist.
+Result:        —
+
+### R107 — DRAFT 2026-11-30 (nothing fetched, no code written; nothing runs before Vadim's word on this text) — the MAKER execution of R99's frozen ONE-DAY short book on its saved HISTORICAL positions, read ONCE as a PAIRED difference: the same 3,400 positions resting instead of crossing — does the execution add money a position, and under which fill rule? (P8 decision DH1, Vadim's "DH1" of 2026-11-30)
+
+Question:      The one money lean of the project is R101's: +27.3 bps a position (t 2.05) for a book that CROSSES the spread
+               twice, paying 15.9 / 16.6 / 24.7 bps a position in fee, spread and impact on its three samples. A resting order
+               that fills pays 2 bps a leg and nothing else — but it fills when the price is moving through it. In plain words: on
+               the very same 3,400 positions, entered and exited at the same decisions, is the book better off resting its orders
+               for fifteen minutes than crossing — by how much, and does the answer survive the strictest way of counting a fill?
+Amendment:     GIVEN 2026-11-30 (Vadim's "DH1"; decision DH's text named it as the yes). R101's Licenses line ends "no second
+               form on these cells — no other hold, tail, hour, side, floor, cap, size or statistic", and R102's Result repeats it
+               for the members' history. A paired difference IS another statistic on those cells; it is set aside for this ONE
+               read on DA1's own principle — the execution read here was frozen by registration before it ran on any bar (R99's
+               (E), 2026-11-16: R93's Method (a)–(f), the fill rule VOLUME-BEYOND) and R101 left it out for a practical reason
+               ("these name-days' trade files are not in hand and are not fetched for this read"), not by a clause. It changes
+               no position, no rule, no gate and no block: R101's verdict stands as printed, R91 … R106 and F6 are untouched,
+               and choosing an execution on these cells stays forbidden.
+Hindsight:     stated. The taker's level on these positions is known (+27.3; each sample positive). Two maker reads of OTHER
+               rules are known: R97 (C) on 2022 under R91's hourly rule (VOLUME-BEYOND −11.4 against the taker's −9.0; AT-TOUCH
+               +0.3) and R92 on F5 under R90's book (THROUGH +10.6 against −15.3 on the old cost rows). The thresholds of the
+               Sentence line (+5, 0) are a judgment written with those in view. What is NOT hindsight: no maker row of THIS
+               book exists on any cell; the method and the fill rules are R93's of 2026-11-13, unchanged.
+Positions:     R101's accepted positions as its read saved them, nothing re-selected — `output/allbook/r101_pre/fills.parquet`
+               (md5 be9a0d51298696ff8bb4d8f0528d4a0b; 1,486 rows), `r101_f34/` (3b7ce7449bdf61ba325199105adca4dc; 1,410),
+               `r101_f5/` (790ec0a935c021c9e8a4a51bb091d4e5; 510) — 3,400 priced. Every leg is at 00:05 UTC (counted from the
+               files 2026-11-30: no other minute). R100 (B)'s base on the next sixty (`output/next60/r100/fills_h1_d10_raw.parquet`,
+               5,060 rows, 10,057 leg name-days) is NOT read here — the sixty are the cells every gate of F6 and F7 reads, and
+               the next sixty would more than double the fetch; it stays unread unless his word adds it BEFORE this read.
+Data:          the archive's daily aggregate-trade files (checksum verified) for every name-day holding a leg: 2,950 + 2,801 +
+               1,014 = 6,765 name-days (counted from the saved fills; R97 (C) fetched 7,120 such files, 92 MB kept). Each file
+               read once, the legs' fates written to `data/r107_tape/<sample>/`, the zip deleted (its sha256 in the leg rows).
+Method:        R99's (E) whole, which is R93's Method (a)–(f) whole, per leg at s = 00:05, the window s ≤ t < s + 15 min: (a) the
+               tick, (b) the resting price P (`allbook.tape_touch`), (c) the four fill rules (`tape_day`: VOLUME-BEYOND, VOLUME-AT,
+               THROUGH, AT-TOUCH), (d) filled → P and 2 bps; not filled → the last print before s + 15 min, 5 bps and the coin's
+               own taker leg of that day (the rebuilt cost rows, as R101 loaded them), (e) a leg that cannot be simulated (no
+               print that day before 00:05, no file) is R101's own taker leg, counted by reason, (f) `allbook.reprice` — R101's
+               funding and basket move unchanged.
+Statistic:     per position and fill rule r: **d_r = the maker's hedged net under r − R101's taker hedged net** (bps of the
+               position). The funding and the hedge are the same number on both sides and cancel: d_r is the execution alone —
+               fee, spread and impact saved on the filled legs, the price difference, the drift and the taker's cost on the
+               unfilled ones. Per sample: the mean of d_r, day-clustered HAC with the 7-day cap's lags (`backtest.trade_stats`,
+               as `hedged_stats` calls it). POOLED: the mean over the three samples' positions; se by R101's formula
+               (√Σ(n_s · se_s)² / Σ n_s). D_VB = the pooled mean under VOLUME-BEYOND (the strictest: a lower bound on fills);
+               D_AT = under AT-TOUCH (the rule that fills most).
+Sentence:      validity PASS, then ONE of three, written now:
+               **RESTING PAYS** if D_VB ≥ +5 bps a position AND D_VB − 1.96 se > 0 AND each sample's mean d_VB > 0;
+               **RESTING DOES NOT PAY** if D_AT ≤ 0 AND D_VB < +5;
+               **THE BRACKET DECIDES NOTHING** otherwise (the two rules disagree, or the strict rule is positive and under 5).
+               Why +5: by decision DH's (clxi) ten more a position halves the days a pooled gate needs; five is a fifth of the
+               lean and the least that pays for a second execution path — a judgment, written before any leg is simulated.
+               **The maker book's LEVEL on these cells (its mean hedged net − 4 a position, se, t) is a described row and carries
+               no word:** the taker's level is known, and a second gate on seen cells would be a second try at 2.39.
+Licenses:      RESTING PAYS → F7's registration (written in the F6 session) states its gate sentences on the VOLUME-BEYOND maker
+               with the taker beside, and the March blocks carry one dated margin line with this read's row. RESTING DOES NOT
+               PAY → F7 is registered taker-first as F6 is; decision DH3 (the fill recorder) is not built. THE BRACKET DECIDES
+               NOTHING → DH3 is put before Vadim as its own decision (his key; nothing built without his word). In every case:
+               R93, R98 (C′) and R99 (E) are read on F6 exactly as registered; nothing is traded or built on this read; no second
+               execution, wait, price rule or fill rule on these positions, ever; and no number of this read is quoted as
+               evidence that the book makes money.
+Described:     deciding nothing: (a) d_r per sample and pooled for the four rules (mean, se, t), by half (FP / F0, F3 / F4, F5's
+               halves) and by calendar year; (b) the fill share per rule and leg kind (the entry's sell, the exit's buy); (c) the
+               filled legs' price against the 00:05 close and against the price fifteen minutes on; the unfilled legs' drift and
+               cost; (d) d's parts — fee saved, spread and impact saved, price; (e) by the entry day's turnover tier (R101 (e)'s);
+               (f) the maker's level per rule beside the taker's; (g) the taker legs' cost rows × 1.5; (h) the legs executed as
+               taker by (e), by reason and sample.
+Validity:      read first, or the sentence is void (exit 2 before any d is summarised): (0) the guard — this block exists
+               without the word DRAFT in its heading, no (R107, ·) row in `confirmation_reads.csv`; (1) the three fills files by
+               the md5 above; (2) per sample a checksum-verified file for ≥ 99 % of the legs' name-days; (3) the clock: for
+               ≥ 99 % of the legs with a file the last print before 00:05 is the 5-minute close R101 priced, to 1e-9; (4) the
+               arithmetic: the re-pricer given every leg "taker at s" returns R101's net per position to 1e-6 (so the cost rows
+               loaded are R101's); (5) both legs simulated on ≥ 95 % of each sample's priced positions (the rest by (e), their
+               d kept). ALL THREE samples pass or the sentence is void — the passing samples are then described and say
+               nothing. Logged under (R107, PRE), (R107, F3+F4), (R107, F5) once D_VB exists.
+Power:         paired, so the book's own noise (se 13.3) is not in it. The record holds NO paired se — the estimate, mine: the
+               spread of d a position 40 … 70 bps (set by the fifth to a third of positions with an unfilled leg and fifteen
+               minutes of an unhedged coin), day-clustered → se of D_r 1.5 … 3 bps on 3,400 positions. The limit is not the
+               sample: it is the distance between the fill rules (11.7 bps on 2022 under R91's rule).
+Expectation:   written before the code. Validity PASS; a void one time in six (2022's files, the clock on thin coins at 00:05).
+               Fill shares: VOLUME-BEYOND 55 … 75 % of legs, AT-TOUCH 85 … 95 %. D_VB −10 … +12; D_AT −2 … +15. RESTING PAYS one
+               in three; RESTING DOES NOT PAY one in ten; THE BRACKET DECIDES NOTHING over half.
+When:          ONE read, in the session of Vadim's word on this text, on the work VM: the fetch 2 … 3 hours (an estimate from
+               R97 (C)'s file count, not a measured time), the read minutes.
+Code:          written after the registration commit, tested on planted prints only: `ft2/histmaker.py` (the guard; per sample
+               `allbook.tapefetch(fills=…, fills_md5=…, tape=data/r107_tape/<sample>, strict=False)`; the four rules' fates
+               through `allbook.reprice`; d_r, the pooled row, the sentence's words, the rows), `ft2 histmaker fetch | read`,
+               `scripts/r107.sh` (step names differing from the bgsh job's).
+Result:        —
+
+### R108 — DRAFT 2026-11-30 (nothing fetched, no code written; nothing is registered before Vadim's word on this text) — written BEFORE F6 is looked at: (I) the POOLED sentence of R99's unchanged one-day short book over F6 + F7 on the sixty; (II) the same rule on F6's and F7's NEXT SIXTY (the screener's ranks 61–120) as described rows per fold, and the 120 names' pooled sentence (P8 decision DH2, Vadim's "DH2" of 2026-11-30)
+
+Question:      One fold of 180 days sees the one-day book to ≈ 35 bps a position; its history's mean is +27. The plan already
+               says the incumbent rule will be read over F6 + F7 together (P8, DE3 (clvii): "the wording is March's") — but in
+               March F6 is known, and a pooled sentence worded after a good half is not the sentence one would have worded
+               after a bad one. And F6's next sixty are in no registration at all: unregistered before the look they can only
+               ever be hindsight. In plain words: with two folds and two tiers the same rule is seen to ≈ 17 bps instead of 35 —
+               what exactly is read, on which coins, against which bar? Written now, while nothing of either fold has been seen.
+AMENDMENT:     GIVEN 2026-11-30 by Vadim's "DH2" (decision DH's text named it: "DH2's word carries the yes to ONE more
+               registration touching F6 … against R106's last line"); his word on THIS text is the explicit yes to its wording.
+               What it sets aside: R106's "NO further amendment of R99's sentence — nothing else is registered on F6's cells",
+               and R99's "No further rule, hold, hour, tenth or execution on F6's cells after this block". What it adds: (I) no
+               rule and no new number on F6's cells — a second, later reading of R99 (D)'s own F6 positions together with
+               F7's; (II) R99's unchanged rule on OTHER coins of F6's days (ranks 61–120), described, with no gate on F6. What
+               it does not touch: F6's six sentences, their bars, R104's and R106's rows. After this block: NOTHING further on
+               F6's cells or days, by anyone's word, before F6 is read. F7's own block (the refit's file, the fold's own gates)
+               is the F6 session's, as DE3 (clviii) says — these pooled sentences stand in it unchanged.
+Hindsight:     no bar, forecast or file of F6 or F7 has been read by this line. The rule is R99's of 2026-11-16. Known and said:
+               the rule's history on the sixty (+27.3, t 2.05, R101) and on the next sixty (+20.2, t 1.5, R100 (B)'s base
+               re-priced); the third sixty lost (R102: −74.1) — which is why the breadth here stops at rank 120.
+Folds:         F6 = 2026-09-17 00:00 → 2027-03-16 00:00 UTC (R91's). F7 = 2027-03-18 00:00 → 2027-09-14 00:00 UTC (DE3 (clviii):
+               F6's end + the 2-day embargo, 180 days), six 30-day blocks each.
+Cells:         THE SIXTY: F6's `ft2/screen_members_f6_coins.csv` as R91's session freezes it; F7's by the same code on F7's block
+               starts (`ft2 f6`'s selection, the coin rows of R91's Cells line), frozen and committed in F7's session before
+               any F7 file is fetched. THE NEXT SIXTY: the screener's unchanged rule to rank 120 on the same block starts, ranks
+               61–120 (as CW1's lists were made; validity: its ranks 1–60 are the frozen member list row for row), the coin rows
+               by the same line — F6's frozen in the F6 session AFTER the member lists are committed and BEFORE any of their F6
+               files is fetched, F7's the same in F7's session.
+Forecast:      the FROZEN `ft2/r89_model.txt` (md5 816b994c136fda82eb36ceca88580d36) on both folds and both tiers, nothing
+               refitted: on the sixty the session's one build (F6: R91's; F7: its session's, R91's Forecast line and validity
+               (0)–(2) as amended by DJ1); on the next sixty a build of its own cells in R100's form (`next60.build_seg`'s),
+               the same validity. Only the 00:00 UTC bars are used.
+Rule:          R99's Rule line WHOLE and UNCHANGED (`allbook.positions99`): the lowest tenth of each tier's own forecasts at
+               00:00, k = ⌊n / 10⌋, n ≥ 10, the −10 / −30 bps funding floors, the 7-day cap, 10,000 USDT, entry and exit at
+               00:05, a position open at a fold's last 00:00 bar closed there. Each tier is its own book (its own tenth, its
+               own basket). No stop, no guard, no maker in the gate's rows — whatever R104, R107 or F7's own block say.
+Pricing:       R99's (D), the taker: 5 bps a side + the coin's own half-spread and impact (the rebuilt wide rows by `ft2
+               costwide`, merged "overlapping rows identical"), funding over the hold; the hedge the equal-weight basket of the
+               tier's other coins, 4 bps a position.
+Statistic:     per fold and tier R91's (`allbook.hedged_stats`: the mean of hedged net − 4 a position, day-clustered HAC, the
+               7-day cap's lags). **P60** = the mean over the sixty's positions of F6 and F7 together; se = √Σ(n_s · se_s)² / Σ n_s
+               over the two folds (R101's formula — the folds are two days apart and every position is closed at its fold's
+               end). **P120** = the mean over both tiers' and both folds' positions; inside a fold the two tiers' positions go
+               into ONE day-clustered HAC (they share their days), then the two folds by the same formula. t = mean / se.
+Gate:          validity PASS, then two sentences, one-sided, neither conditional on the other — **P60 and P120 each: CLEARS if
+               the pooled mean > 0 AND t ≥ 2.05 AND each fold's own mean (of that sentence's positions) > 0; FAILS if the mean
+               + 1.96 se < 0; NOT DETECTABLE otherwise.** Why 2.05: 5 % one-sided over the two pooled sentences (2.5 % each),
+               with P60's first look counted — R99 (D) on F6 alone can put the book before Vadim at t ≥ 2.39, and F6's statistic
+               and the pooled one correlate √½ (two equal halves): P(Z₁ ≥ 2.39 or Z₂ ≥ c) = 2.5 % at c = 2.048 (bivariate normal,
+               computed 2026-11-30). P120 has no gated first look (F6's next sixty carry no gate), so 1.96 would do; one bar for
+               both, the stricter. The second look is FIXED — F7 is read whatever F6 says — so no stopping rule is needed.
+               Said: with F6's six sentences (5 % at 2.39) the chance that SOME sentence puts this book before Vadim on noise
+               is at most 10 %. [His to change on this text: 2.39 for both — the project's own strict bar; P120 then needs a
+               mean of ≈ +42 instead of ≈ +36.]
+Licenses:      a CLEARS of either sentence puts the one-day book before Vadim as the rule a book would carry (his decision — the
+               same licence as R99's t ≥ 2.39, on the tier or tiers the sentence names; a P120 CLEARS with P60's mean ≤ 0 is said
+               in the Result's first line). FAILS on both → the one-day book on the incumbent file is PARKED. NOT DETECTABLE →
+               nothing; a third look (F8) exists only if it is registered before F8's first bar is read. No second pooling,
+               tier, bar or statistic on these cells.
+In F6's session: the next sixty's F6 rows are DESCRIBED there — the mean, se, t and halves of the tier's book, and the 120 names'
+               row for F6 alone — with NO gate and no word; they are computed after R106's rows (R106 stays the last read of
+               R91's own registrations) and change nothing of F6's six sentences or of F7's block.
+Described:     deciding nothing: per fold and tier the positions, the hold, the exits by clause, gross / fee / other cost /
+               funding / net unhedged; the pooled rows at 2,500 a side and at costs × 1.5; R99 (E)'s maker rows pooled the same
+               way; the same rule with R104's +20 % stop; the share of positions on coins of the twelve.
+Validity:      read first, or that sentence is void: (0) the guard — this block without DRAFT in its heading; (R99, F6) and
+               F7's own R99-form row in the ledger, (R108, F6+F7) not; F7's last bar passed AND its last month's funding file
+               published (decision DI's lesson); (1) each fold's lists by md5, the next sixty's ranks 1–60 equal to the frozen
+               member list; (2) each build's validity (R91's (0)–(2) with DJ1's "whole"); (3) per fold and tier R99's (1)–(2):
+               ≥ 170 of 180 days holding a 00:00 bar with n ≥ 10, ≥ 95 % of the positions priced, no coin in two positions,
+               every hold a whole number of days; (4) F6's positions on the sixty are R99 (D)'s own file by md5 — nothing
+               re-run. A void TIER voids P120 and leaves P60 standing; a void FOLD voids both.
+Power:         weak, and said so — from R101's printed standard errors (13.3 on 1,240 days of the sixty; 9.4 on the 120 names,
+               half of it R100's development sample): se of P60 ≈ 25, of P120 ≈ 17. P60 clears at a mean of ≈ +51, P120 at
+               ≈ +36; the history's means are +27.3 and +23.7. If the history's means are the truth, P60 clears about one time
+               in six and P120 one time in four. What the block buys is not a likely CLEARS: it is that the September look is
+               a sentence with a bar instead of a hindsight row, and that it sees to 17 instead of 25 (120 names, F7 alone) or
+               35 (the sixty, F7 alone).
+Expectation:   written before any code. P60: NOT DETECTABLE seven in ten, CLEARS one in eight, FAILS one in six. P120: NOT
+               DETECTABLE six in ten, CLEARS one in six, FAILS one in five. The next sixty's own mean below the sixty's two
+               times in three; a tier void (a Data line or a cover) one time in eight.
+Costs:         the next sixty's Data line on F6 in the F6 session (CW1's took ≈ 6 VM hours) and on F7 in F7's; one more build a
+               fold; no fetch before either fold has ended.
+When:          (II)'s F6 rows: in the F6 session (decision DI1: on or after 2027-04-01 10:00 UTC), after R106's rows. The two
+               pooled sentences: ONE read each, in F7's session, on or after 2027-10-01 10:00 UTC (F7's last bar 2027-09-14;
+               September's funding file is published on 10-01), after F7's own reads. No look before; a look is the read.
+Code:          written after the registration commit, tested on planted frames only: the rank-61–120 selection on explicit
+               block starts and its Data line in `ft2/f6.py` / `scripts/r91_chain.sh` (a fourth chain, after `read`), the tier's
+               build and book (R100's functions with the fold as a parameter), the pooled statistic and its guard
+               (`ft2 pooled`), a rehearsal on a planted two-fold market.
 Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")

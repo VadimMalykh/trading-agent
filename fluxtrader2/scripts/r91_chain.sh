@@ -5,8 +5,8 @@
 #   ./fluxtrader2/scripts/vm.sh bgsh f6b 'bash scripts/r91_chain.sh data'     # the Data line, the cost rows, the features-only cover — no label
 #   ./fluxtrader2/scripts/vm.sh bgsh f6c 'bash scripts/r91_chain.sh read'     # the build, then the reads in their registered order — ONCE
 # Logs: output/logs/f6a.log / f6b.log / f6c.log (the job's name differs from the steps'). A step that is done is skipped on a relaunch.
-# `ft2 f6 …` refuses before F6's last bar (2027-03-16); the funding step fails until the archive has published the last month's funding
-# file (the 1st of the next month, ≈ 08:30 UTC). The chain's exit (done or failed) arms a poweroff 30 minutes later; kill the
+# `ft2 f6 …` refuses before 2027-04-01 10:00 UTC (decision DI1: the archive publishes March's funding file on 04-01, ≈ 08:30 UTC); the
+# funding step fails without a funding row in F6's last day. The chain's exit (done or failed) arms a poweroff 30 minutes later; kill the
 # `sudo poweroff` wrapper first if another chain follows.
 set -euo pipefail
 mkdir -p output/logs

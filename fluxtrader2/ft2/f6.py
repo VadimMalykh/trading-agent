@@ -1,8 +1,8 @@
 """R91's session on F6 (docs/PLAN.md §8: R91, R93, R98, R99, R104, R106) — `ft2 f6 <action>`.
 
 What the six registrations left "named, written at the read", written on 2026-11-30 and tested on planted frames only
-(tests/test_p8_f6.py). NO F6 bar is read before the session: every action except `selfcheck` and `order` refuses until F6's last bar
-has passed (`allbook.F6_END`), and nothing here changes a rule, a gate or a number of any registration.
+(tests/test_p8_f6.py). NO F6 bar is read before the session: every action except `selfcheck`, `wholecheck` and `order` refuses until F6's last bar
+has passed (`allbook.F6_END`) and the session's hour has come (`SESSION`, decision DI1), and nothing here changes a rule, a gate or a number of any registration.
 
 The order (scripts/r91_chain.sh runs it; R91's When line):
   lists      the screener's unchanged rule on F6's six 30-day blocks (`universe.characteristics`, explicit starts), the exchange's contract
@@ -20,6 +20,7 @@ The order (scripts/r91_chain.sh runs it; R91's When line):
                                                                                                    ft2 squeeze forward, ft2 refit forward
   order      what the ledger holds of F6 and which read is next (any day; reads no bar).
   selfcheck  label-free, any day: the selection code on F5's nine blocks must give the frozen ft2/screen_members_f5.csv byte for byte.
+  wholecheck label-free, any day: the amended "whole" line (decision DJ1) on F5's and F3+F4's spent builds, candles and positioning only.
 
 Not written yet (the next session's): the hourly sources' extension in time (spot, Coinbase, Korea, Hyperliquid, Wikipedia — until then
 `build` leaves a source that cannot be built ABSENT and names it, as R91's Forecast line allows) and the described rows of each block.
@@ -56,9 +57,12 @@ FC = {"R89": Path("output/allgbm/r91/forecast.parquet"), "R98": Path("output/all
 MODELS = {"R89": (ag.MODEL_FILE, ag.MODEL_MD5), "R98": (HERE / "r98_model.txt", "266bc0df94232460da19b775a4dc77e2")}      # R105's file is checked by `refitfwd.forecast_file`
 WHOLE = 0.99                                                 # R91's Forecast line: the candle and positioning inputs' cover, or the read is void
 AGED = pd.Timedelta(days=85)                                 # a coin with this many days of bars can have a 12-week momentum (printed beside; see WHOLE_RULE)
-WHOLE_RULE = "as registered"                                 # "as registered": every candle and positioning input ≥ WHOLE on all scorable cells.
-#                                                              "aged": the same on the cells of coins with ≥ AGED of bars — ONLY after a dated amendment of R91's
-#                                                              Validity line (F5's cover check read mom_12w at 95 %: young coins; found 2026-11-30, Vadim's word).
+WHOLE_RULE = "aged"                                          # R91's Validity (2) as AMENDED 2026-11-30 (decision DJ1, Vadim's word, before any F6 bar is read): every
+#                                                              candle and positioning input ≥ WHOLE on the scorable cells of coins with ≥ AGED of bars in the session's
+#                                                              market; the cover on all cells is printed beside. "as registered" = on all scorable cells (the line
+#                                                              before the amendment: F5's cover check read mom_12w at 95 %, F3+F4's at 90 % — young coins).
+SESSION = pd.Timestamp("2027-04-01 10:00", tz="UTC")         # decision DI1 (2026-11-30): the archive publishes a month's funding file on the next month's 1st, ≈ 08:30 UTC —
+#                                                              the session runs on or after this hour (the registrations say "on or after 2027-03-18": unchanged)
 SRC_FEATURES = {"book": ("depth_imb_1", "depth_imb_1_dm"), "coinbase": ("cbprem_dev", "cbprem_chg_1d"), "korea": ("krprem_dev",), "spot": ("spot_tb24_dev", "spot_sr24_dev"),
                 "mix": ("mix_cnt24_dev", "mix_size24_dev"), "hyperliquid": ("hl_gap24_dev",), "wikipedia": ("wiki_dev",)}       # an absent hourly source keeps its columns, all NaN
 ORDER = (("R91", "ft2 f6 r91"), ("R93", "ft2 allbook tapefetch --name r93 && ft2 allbook tape --name r93"), ("R98", "ft2 f6 r98, then ft2 allbook tapefetch|tape --name r98"),
@@ -76,8 +80,9 @@ def _write(name: str, rep: dict) -> dict:
 
 
 def _after(what: str) -> None:
-    if pd.Timestamp.now("UTC") < ab.F6_END:
-        raise SystemExit(f"f6 {what}: F6's last bar is {ab.F6_END:%Y-%m-%d} — nothing of F6 is fetched, built or read before it (a look is the read)")
+    if pd.Timestamp.now("UTC") < max(ab.F6_END, SESSION):
+        raise SystemExit(f"f6 {what}: F6's last bar is {ab.F6_END:%Y-%m-%d} and the session runs on or after {SESSION:%Y-%m-%d %H:%M} UTC (decision DI1: March's funding file) — nothing of F6 "
+                         "is fetched, built or read before it (a look is the read)")
 
 
 # ---- the lists ---------------------------------------------------------------------------------------------------------------------------
@@ -350,6 +355,22 @@ def whole(B: dict, features: list[str]) -> dict:
             "under_the_floor_as_registered": sorted(k for k, r in rows.items() if r["all"] < WHOLE)}
 
 
+def wholecheck() -> dict:
+    """Label-free, any day (decision DJ1's check, 2026-11-30): the amended "whole" line on the two SPENT builds whose cover files showed the
+    12-week momentum under 99 % — F5's coin cells and F3+F4's members, candles and positioning only; no forecast, no label statistic."""
+    S = {k: ag.SOURCES[k] for k in ("candles", "positioning")}
+    builds = {"F5 coins": (universe.F5_COINS_CSV, ("F5",), folds.bounds("F5")[1], ag.F5_START, ag.F5_GRIDS),
+              "F3+F4": (universe.F34_MEMBERS_CSV, ("F3", "F4"), folds.bounds("F4")[1], pd.Timestamp("2024-03-01", tz="UTC"), pd.Timestamp("2024-06-01", tz="UTC"))}
+    rep = {}
+    for k, (lst, fn, end, start, grids) in builds.items():
+        B = ag.build(lst, fn, S, end, start, grids)
+        rep[k] = {"scorable_cells": int(B["scorable"].sum()), **whole(B, [f for _, f in B["src_of"] if f not in ag.DROP88])}
+    rep["pass"] = all(not r["under_the_floor"] for r in rep.values())
+    _write("wholecheck", rep)
+    print(json.dumps(rep, indent=1), flush=True)
+    return rep
+
+
 def _ends(B: dict, features: list[str]) -> dict:
     """Each input's cover on the first and the last 30 scored days (a source not extended in time goes absent at its table's end)."""
     X, sc, names_, g = B["X"], B["scorable"], [k for _, k in B["src_of"]], B["grid"]
@@ -453,7 +474,7 @@ def cover() -> None:
 
 def main(action: str, args: list[str] | None = None) -> None:
     acts = {"lists": lists, "selfcheck": selfcheck, "klines": klines, "funding": funding, "metrics": metrics, "mix": mix, "cover": cover, "build": build, "r91": r91, "r98": r98,
-            "r99": r99, "order": order}
+            "r99": r99, "order": order, "wholecheck": wholecheck}
     if action == "costmerge":
         if len(args or []) != 3:
             raise SystemExit("f6 costmerge OLD NEW OUT")

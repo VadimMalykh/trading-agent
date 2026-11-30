@@ -36,7 +36,7 @@ def test_the_span_is_six_blocks_and_the_last_month_is_fetched_by_the_day():
     order = [*ag.CANDLE, *audit.FEATURES, *(k for s in ag.SOURCES if s in f6.SRC_FEATURES for k in f6.SRC_FEATURES[s])]
     assert set(f6.SRC_FEATURES) == set(ag.SOURCES) - {"candles", "positioning"} and [k for k in order if k not in ag.DROP88] == ag.R89_FEATURES
     assert f6.MODELS["R89"][1] == ab.MODEL_MD5 and f6.FC["R89"] == Path("output/allgbm/r91/forecast.parquet") and f6.COINS_CSV.name == sq.F6_LIST.name
-    assert f6.WHOLE_RULE == "as registered"                                         # the aged rule needs a dated amendment of R91's Validity line first
+    assert f6.WHOLE_RULE == "aged" and f6.SESSION == pd.Timestamp("2027-04-01 10:00", tz=UTC) > f6.END       # decisions DJ1 and DI1 (2026-11-30), under R91's heading
 
 
 def _daily(n=70, first="2026-01-01", last="2027-02-20", seed=1):
@@ -104,7 +104,7 @@ def test_an_hourly_source_that_cannot_be_built_is_absent_in_its_place_and_the_ca
             S[k](None, grid, ["A"])
 
 
-def test_whole_is_read_as_registered_and_the_aged_cells_are_printed_beside(monkeypatch):
+def test_whole_is_read_on_the_aged_cells_as_amended_and_all_cells_are_printed_beside(monkeypatch):
     grid = pd.date_range(f6.START, periods=24 * 100, freq="h")
     idx = pd.date_range(f6.START - pd.Timedelta(days=100), grid[-1], freq="D")
     close = pd.DataFrame({"OLD": 1.0, "NEW": 1.0}, index=idx)
@@ -112,12 +112,15 @@ def test_whole_is_read_as_registered_and_the_aged_cells_are_printed_beside(monke
     X = np.ones((len(grid), 2, 2))
     X[np.asarray(grid < f6.START + pd.Timedelta(days=54)), 1, 1] = np.nan           # its 12-week momentum is absent for 54 days (84 − 30)
     B = {"X": X, "scorable": np.ones((len(grid), 2), dtype=bool), "src_of": [("candles", "ret_1h"), ("candles", "mom_12w")], "M": bt.Market(close, close, close, close), "names": ["OLD", "NEW"], "grid": grid}
+    monkeypatch.setattr(f6, "WHOLE_RULE", "as registered")                           # the line before decision DJ1's amendment
     w = f6.whole(B, ["ret_1h", "mom_12w"])
     assert w["rule"] == "as registered" and w["cover"]["ret_1h"] == {"all": 1.0, "aged": 1.0} and w["cover"]["mom_12w"]["all"] == pytest.approx(1 - 54 / 200) and w["cover"]["mom_12w"]["aged"] == 1.0
     assert w["under_the_floor"] == ["mom_12w"] == w["under_the_floor_as_registered"] and w["aged_cells_share"] == pytest.approx(1 - 55 / 200)
     monkeypatch.setattr(f6, "WHOLE_RULE", "aged")
     w = f6.whole(B, ["ret_1h", "mom_12w"])
-    assert w["under_the_floor"] == [] and w["under_the_floor_as_registered"] == ["mom_12w"]
+    assert w["rule"] == "aged" and w["under_the_floor"] == [] and w["under_the_floor_as_registered"] == ["mom_12w"]
+    X[np.asarray(grid >= f6.START + pd.Timedelta(days=97)), 0, 0] = np.nan           # an old coin's input absent for 3 of 100 days: under the floor by either reading
+    assert f6.whole(B, ["ret_1h", "mom_12w"])["under_the_floor"] == ["ret_1h"]
     e = f6._ends(B, ["mom_12w"])["mom_12w"]
     assert e["first_30d"] == pytest.approx(0.5) and e["last_30d"] == 1.0
 
