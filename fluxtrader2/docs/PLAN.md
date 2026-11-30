@@ -17748,6 +17748,15 @@ Validity:      `allbook`'s guard: the `### R106 ` block, F6's last bar passed, (
                inputs whole (≥ 99 %); a new input that cannot be built on F6 is left absent and named.
 When:          ONCE, on or after 2027-03-18, the last read of R91's session.
 Code:          written after registration: `ft2 refit forward` — R98's session code with the file and the input list as parameters.
+               **Written 2026-11-29, after R105's file was frozen (`ft2/refitfwd.py`, 4 planted tests; no F6 bar read):**
+               `forecast_file(B)` scores the frozen file, by input NAME, on the session's ONE F6 build (the file takes R89's 33) →
+               `output/refit/r106/forecast.parquet`; `forward` = the guard ((R91 / R93 / R98 / R99, F6) in the ledger, (R106, F6)
+               not, F6 ended, the file's md5), row (a) by R105's statistic (I) (`allgbm.ic_row`'s IC; the paired daily difference
+               against each other file, Newey–West 2 lags, the same cells or said), row (b) by `allbook.forward` with R99's own
+               parameters (`positions99`, `check99`) into `output/allbook/r106/` — the shared function prints R91's verdict WORD for
+               the mean; here it is not a gate and is not carried into the rows — the share of its position-days R99's book also
+               holds, the two books paired by entry day; row (c) by `squeeze.stop_rows` at +20 % (a failure voids that row only).
+               The ledger row is written when (b)'s numbers exist.
 Result:        —
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")

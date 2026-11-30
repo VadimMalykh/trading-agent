@@ -122,6 +122,10 @@ def cmd_refitdata(args):
 
 
 def cmd_refit(args):
+    if args.action == "forward":
+        from . import refitfwd
+        refitfwd.forward(args.fc105, args.fc89, args.fc98)
+        return
     from . import refitdev
     refitdev.main(args.action, args.only)
 
@@ -714,7 +718,9 @@ def main(argv=None):
     sup.add_argument("action", choices=["year", "live"])
     rfx = sub.add_parser("refit", help="R105 (PLAN §8): the refit's recipe by the declared development ladder on the spent cells — build: the eight builds with the ten new inputs, cached, a LABEL-FREE report "
                                        "(output/refit/r105/build.md); dev: validity, B0 and the six steps, the keep rule, the recipe and the ONE final fit, the ledger rows — once (see ft2/refitdev.py)")
-    rfx.add_argument("action", choices=["build", "dev"])
+    rfx.add_argument("action", choices=["build", "dev", "forward"], help="forward = R106: R105's frozen file on F6 as described rows, no gate — the LAST read of R91's session (ft2/refitfwd.py)")
+    for k, h in (("fc105", "R105's file's forecast on F6 (default output/refit/r106/forecast.parquet, written by refitfwd.forecast_file)"), ("fc89", "R89's file's (R91's read)"), ("fc98", "R98's file's")):
+        rfx.add_argument(f"--{k}", default=None, help="forward: " + h)
     rfx.add_argument("--only", default=None, help="build: one tag (pre, f12, f34, f5, n_pre, n_f12, n_f34, n_f5)")
     rfd = sub.add_parser("refitdata", help="R105's Data line, label-free — plan: the 5m months of the year before each list name's first block against the disk (no network); fetch: the missing months into their OWN root "
                                            "(data/raw/external/binance_refit/ — the slice is not touched); table: data/refit_daily_max.parquet + data/refit_first_bar.csv (see ft2/refitdata.py)")
