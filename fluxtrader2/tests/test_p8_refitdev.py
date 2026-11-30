@@ -144,3 +144,14 @@ def test_the_guard_refuses_a_draft_a_missing_block_and_a_second_run(tmp_path, mo
     pd.DataFrame({"read_at": ["x"], "registration": ["R105"], "fold": ["PRE"], "strategy": ["s"], "params": ["{}"]}).to_csv(reads, index=False)
     with pytest.raises(SystemExit, match="run once"):
         rd._guard()
+
+
+def test_the_frozen_file_and_recipe_are_the_run_of_2026_11_29():
+    import hashlib
+    assert hashlib.md5(rd.MODEL_FILE.read_bytes()).hexdigest() == rd.MODEL_MD5 == "656ad82839a772ee60a5ace7c3ac05af"
+    assert hashlib.md5(rd.RECIPE_FILE.read_bytes()).hexdigest() == rd.RECIPE_MD5
+    r = json.loads(rd.RECIPE_FILE.read_text())
+    assert r["kept_steps"] == [] and r["inputs"] == ag.R89_FEATURES and r["model_md5"] == rd.MODEL_MD5 and r["train_cells"] == 2_396_570
+    assert rd.Recipe(**r["recipe"]) == rd.Recipe() and r["training_lists"] == ["pre", "f12", "f34", "f5"]
+    import lightgbm as lgb
+    assert lgb.Booster(model_file=str(rd.MODEL_FILE)).num_feature() == 33

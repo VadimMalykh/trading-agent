@@ -17674,7 +17674,48 @@ Code:          written after this block's registration: the ten inputs' builders
                refit, no second look); the ledger rows are written when the file exists and refuse a second run. Planted tests:
                `tests/test_p8_refitsrc.py` (7), `tests/test_p8_refitdev.py` (7) — both statistics by hand, the labels, the
                embargo, the ladder end to end on a planted input, the causal check catching a planted peek.
-Result:        —
+Fitted:        2026-11-29 22:03 UTC, the work VM — `ft2/r105_model.txt`, md5 656ad82839a772ee60a5ace7c3ac05af (33 inputs, 300 trees);
+               `ft2/de3_recipe.json`, md5 0b9b0195736d88ad6cd0acd229cdd7e3. Fitted ONCE on 2,396,570 cells whose label ends before
+               2026-09-15 (PRE 712,644 + F1+F2 695,140 + F3+F4 691,191 + F5's coins 297,595); no statistic of this fit was computed.
+               A test pins both md5. Ledger: (R105, PRE), (R105, F1+F2), (R105, F3+F4), (R105, F5) — "development, not a read".
+Result:        **DEVELOPMENT — not evidence. NO STEP KEPT: the file is B0's recipe — the 33 inputs, R87's label, `allgbm.PARAMS`,
+               the pre-history IN — fitted to 2026-09-15 (R98's fit with the pre-history added).** ONE run, 2026-11-29: the eight
+               builds 20:32 → 21:55 UTC (`ft2 refit build`), validity + the ladder + the fit 21:56 → 22:03 UTC (`ft2 refit dev`);
+               `output/refit/r105/read.md`, `ladder.csv`, `validity.json`, `build.md` (laptop + work VM, not in git).
+               VALIDITY — PASS: the eight lists' md5 as registered; the 33 in order and the ten in order in every build; every
+               build's scorable cells as its own read counted them (PRE 714,084, F1+F2 696,580, F3+F4 692,711, F5 298,291; the next
+               sixty 656,386 / 696,005 / 693,589 / 327,533); the candles' causal check 0.0 and the ten new inputs' 0.0 on all eight
+               (the market AND every input file cut at the midpoint); the fit on F1+F2 alone scored on F5's coins gives R89's IC
+               0.04110748 — difference 0.0, and the model file's md5 IS R89's (816b994c…); the cells of F1 … F5 count 1,683,926;
+               the last grid bar 2026-09-14 23:00; the cap's lag 7 days.
+               THE LADDER (candidate minus the recipe as it stood — B0 throughout, since nothing was kept; paired by UTC day,
+               Newey–West 2 lags, one-sided; (I) in IC, (T) in bps a position before costs):
+
+               | step | candidate | statistic | mean | se | t | bar | days | folds W1 / W2 / W3 | verdict |
+               |---|---|---|---|---|---|---|---|---|---|
+               | S1 | the pre-history OUT | (I) | −0.0016 | 0.0047 | −0.34 | 2.00 | 736 | · / − / + | NOT KEPT (PRE stays in) |
+               | S2 | + six candle-built | (I) | +0.0031 | 0.0021 | +1.48 | 2.00 | 1,220 | + / + / + | NOT KEPT |
+               | S3 | + four size / cost | (I) | +0.0024 | 0.0026 | +0.94 | 2.00 | 1,220 | − / + / + | NOT KEPT |
+               | S4 (a) | the label net of funding | (T) | −1.9 | 9.0 | −0.21 | 2.24 | 1,220 | − / + / − | NOT KEPT |
+               | S4 (b) | the lowest-tenth classifier | (T) | −23.5 | 13.3 | −1.77 | 2.24 | 1,220 | − / − / − | NOT KEPT |
+               | S5 | 600 trees, 31 leaves | (I) | −0.0033 | 0.0022 | −1.53 | 2.00 | 1,220 | − / − / − | NOT KEPT |
+               | S6 | + the next sixty in the fit | (I) | +0.0014 | 0.0035 | +0.41 | 2.00 | 1,220 | − / − / + | NOT KEPT |
+
+               23 ladder fits (+ the validity's one and the final one). Against the Expectation line: "all six not kept: one in
+               five — then the file is B0's recipe" is what came. Said plainly, in R100 (B)'s sense: these are choices on spent
+               cells, never evidence — S2's +0.003 on three folds of three is NOT a finding and S5's −0.003 is not a closing; a
+               step not kept is left out of THIS file, not parked and not closed (the registration's Power line: a real gain of
+               +0.002 IC is under this rule's reach, and that was accepted). No second pass, no reordering, no step added.
+               COVER of the ten on the scorable cells (label-free, `build.md`): the six candle-built 79 … 100 % on every build
+               (sector-relative 86 / 86 / 93 / 88 % on PRE / F1+F2 / F3+F4 / F5, `dist_high` 88 … 97 %, `range_1d` and `age`
+               ≈ 100 %); `cost_leg` 99.9 %; the three cap inputs 20 / 77 / 88 / 94 % (the cap begins 2022-12-05) and 14 / 57 /
+               66 / 91 % on the next sixty. Label cells with no funding payment in their own day: 1.7 % on PRE, ≤ 0.2 % elsewhere
+               (holes in the 2021–22 funding archive; such a cell's net label is R87's — S4 (a) only).
+               WHAT FOLLOWS, nothing new licensed: (1) R106 reads THIS file on F6 as described rows — it differs from R98's file
+               by the pre-history in the fit and nothing else, so R106's row (a) is in effect "R98's fit with 712,644 older cells";
+               (2) March's registration for F7 names its file by this recipe (DE3 (clviii)) — the 33, refitted to the day; (3) the
+               ten inputs' builders, the Data line and the cached harness stay for the refit after this one, where the ladder may
+               be registered again on cells that include F6.
 
 ### R106 — R105's file on F6 as DESCRIBED rows, no gate — read in R91's session after R91, R93, R98, R99 and R104 (REGISTERED 2026-11-29 19:55 UTC on Vadim's "go with R106" — the text as drafted 2026-11-28 on his "DG1+DG2", P8 decision DG2, the AMENDMENT below included; before any F6 bar is read by anything of this line, before R105's harness or any fit exists)
 
@@ -17691,6 +17732,8 @@ AMENDMENT:     GIVEN 2026-11-29 (Vadim's "go with R106" — the question put to 
                registered on F6's cells.
 Model:         `ft2/r105_model.txt` by the md5 of R105's Fitted line; its inputs built on F6's coin cells as R105 defines them
                (the cap from `supply_year` to 2026-11-27 and the recorder's files after, seven days lagged).
+               [2026-11-29, after R105's run: the file is md5 656ad82839a772ee60a5ace7c3ac05af and its inputs are R89's 33 —
+               none of the ten new inputs is in it, so no cap, cost row or sector is built on F6 for this read.]
 Fold / Cells:  R91's: F6 = 2026-09-17 → 2027-03-16, `ft2/screen_members_f6_coins.csv` as R91's session freezes it.
 Rows:          DESCRIBED, deciding nothing: (a) R89's statistic for this file on F6's coin cells, and the paired daily IC
                difference against R89's file and against R98's (mean, HAC se); (b) R99's rule unchanged on this file's forecast, as

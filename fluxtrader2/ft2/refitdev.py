@@ -52,6 +52,10 @@ SCORABLE = {"pre": ag.R97_SCORABLE, "f12": 696_580, "f34": 692_711, "f5": ag.R89
 WALK = {"W1": (("pre",), "f12"), "W2": (("pre", "f12"), "f34"), "W3": (("pre", "f12", "f34"), "f5")}
 NEW = (*refit.CANDLE_BUILT, *refit.SIZE_COST)
 LEDGER_FOLDS = ("PRE", "F1+F2", "F3+F4", "F5")
+MODEL_FILE = Path(__file__).with_name("r105_model.txt")         # FROZEN 2026-11-29 22:03 UTC: the run's one file (no step kept — B0's recipe fitted to 2026-09-15 on 2,396,570 cells)
+MODEL_MD5 = "656ad82839a772ee60a5ace7c3ac05af"
+RECIPE_FILE = Path(__file__).with_name("de3_recipe.json")
+RECIPE_MD5 = "0b9b0195736d88ad6cd0acd229cdd7e3"
 
 
 def _md5(p: Path | str) -> str:
