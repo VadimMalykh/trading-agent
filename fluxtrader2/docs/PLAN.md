@@ -1557,6 +1557,20 @@ Options:
 
 **DB1 step (iii) DONE — R102 READ 2026-11-27 19:44 UTC (§8 R102's Result): (A) NOT CONFIRMED (pooled IC +0.0071, t 1.14); (B) FAILS (−74.1 bps a position, se 31.4, t −2.36). The third tier is closed for the rule; the three universes together +2.2 (t 0.22). Decision DB is finished.**
 
+**Decision DH3 (2026-12-01) — put before Vadim by R107's Licenses line: R107 read THE BRACKET DECIDES NOTHING. — WRITTEN 2026-12-01 — OPEN, his alone (a trade-enabled key).**
+
+The question in plain words: **on the book's own 3,400 historical positions, resting the two orders for fifteen minutes instead of crossing is worth between −8.1 and +6.9 bps a position, and the whole distance is the rule that says when a resting order counts as filled. Is it worth placing real minimum-size orders every night until March to learn which rule is true?**
+
+- **Known (R107's Result, §8).** Pooled, resting minus crossing: VOLUME-BEYOND −8.1 (se 1.1), VOLUME-AT −4.2, THROUGH +6.2, AT-TOUCH +6.9 (se 0.8); every sample negative under the first, positive under the last. Resting saves ≈ 11 … 13 bps a position in fee, spread and impact and gives back 6 … 19 in price: a filled leg sees the price move against it, a leg not filled crosses 37 … 109 bps worse. The bracket is the 7 … 18 % of legs the price touched without 10,000 USDT trading beyond it. The upper end (+6.9) is just over the +5 the registration called the least that pays for a second execution path; the taker's lean itself is +27.3.
+- **Unknown.** Where the touch really stood at 00:05 (R93's method infers it from the last prints — no quote file exists for these days) and how much rested ahead of the order. Nothing in the archive holds either for 2021 … 2026-09.
+- **Found in the record today (DATA.md, `binance_quotes_live`, decision CW2):** the quote recorder on the serve host has stored every contract's best bid and ask WITH THEIR SIZES every 30 seconds since 2026-11-17. That is the touch and the queue ahead — the two unknowns — for every day from then on, with no order placed. All of its days so far are F6's, and R108's amendment line forbids anything on F6's days before F6 is read; from the April session on it is free. Not rehearsed: whether a 30-second poll places the touch at 00:05 finely enough (`ft2/makercost.py` holds a queue-aware fill simulation for the twelve from the ladder exports — the pattern).
+
+Options:
+- **DH3-no — no live orders (recommended).** The execution stays the taker's. In the April session, after F6's reads, a queue-aware fill rule is written from the quote recorder's files and registered in F7's block (F7's maker row on a measured touch), and the four print rules are compared with it on the recorder's days. No key, no order module, no new class of step. What it cannot give: a real fill. If the 30-second poll proves too coarse in April, the bracket stays open until a live recorder has run some months — that time is lost.
+- **DH3 — the fill recorder as drafted in decision DH.** A post-only minimum-size order at the touch at 00:05 UTC in a rotation of top-120 names chosen without any forecast, cancelled at 00:20, a filled one closed at once; ≈ 100 nights by the April session. Needs his trade-enabled key on a sub-account, an order module in `ft2`, SERVE.md's runbook and a kill switch — two sessions; the project's first step that places an order. It measures real fills at the minimum size — the back of the queue, not what 10,000 USDT does to it (DH's own limit).
+
+**Recommendation: DH3-no.** The judgment, mine: the best the bracket allows (+6.9, an order at the front of the queue) is a quarter of a lean that no forward fold has confirmed, and the two things a live order would measure are already being recorded for every name, at no risk, by a recorder that runs today. A live-order module is worth its key and its two sessions once a gate has cleared — a book that trades would measure its own fills from its first orders anyway. Needed from Vadim (fluxtrader2): "DH3-no" or "DH3".
+
 **Decisions DI and DJ (2026-11-30) — after the F6 session's code was written and rehearsed (Vadim's "A + B", option A): two lines of R91's block cannot be met as they are written, and both are cheaper to settle now than on the day. No F6 bar read, nothing fetched of F6, nothing registered. — WRITTEN 2026-11-30 — DECIDED 2026-11-30, Vadim's "DI1 + DJ1": the session runs on or after 2027-04-01 10:00 UTC; R91's Validity (2) is amended (the dated lines under R91's heading, §8; `f6.SESSION`, `f6.WHOLE_RULE = "aged"`). The amended line checked label-free on F5's and F3+F4's builds: PASS (`ft2 f6 wholecheck`).**
 
 The question in plain words: on the day of the read six registered reads run once, in order, on one build. **What in the registrations' own text would stop that chain or misprice it — found while there are four months to fix it?** Two things were found; everything else ran.
@@ -1577,7 +1591,7 @@ The question in plain words: on the day of the read six registered reads run onc
 
 **Recommendation: DI1 + DJ1.** Needed from Vadim (fluxtrader2): "DI1 + DJ1", or his pick of each. On "DI1": every "2027-03-18" of the calendar (README, memory) becomes "2027-04-01, after 10:00 UTC", and R91's When line gains a dated line saying why. On "DJ1": the dated amendment under R91's heading, `WHOLE_RULE` switched with it, one commit.
 
-**Decision DH (2026-11-30) — the brainstorm after R105 (no step kept), Vadim's "A + B": what raises the MONEY A POSITION or cuts the STANDARD ERROR of the one-day short book — execution, breadth, the hedge, the statistic — not what raises the IC. The record first (decisions CU … DG whole, §7's rows, §9's 18 sources, the Licenses lines of R90 … R106, DATA.md's recorder sections, `ft2/allbook.py`, `backtest.basket`), every candidate grepped — the hit counts in the text; no bar joined to a label, nothing priced, nothing fetched, no VM, nothing registered. — WRITTEN 2026-11-30 — DECIDED 2026-11-30, Vadim's "DH1 + DH2"; BOTH REGISTERED 2026-12-01 08:54 UTC on his "R107 + R108" (the texts as drafted). As decided on 11-30: the two registrations are DRAFTED in §8 (R107 — the maker's paired read on R101's saved positions; R108 — the pooled F6 + F7 sentences and the next sixty) and await his word on their texts; nothing is fetched or registered before it. DH3 only on R107's middle outcome; DH4 open, optional.**
+**Decision DH (2026-11-30) — the brainstorm after R105 (no step kept), Vadim's "A + B": what raises the MONEY A POSITION or cuts the STANDARD ERROR of the one-day short book — execution, breadth, the hedge, the statistic — not what raises the IC. The record first (decisions CU … DG whole, §7's rows, §9's 18 sources, the Licenses lines of R90 … R106, DATA.md's recorder sections, `ft2/allbook.py`, `backtest.basket`), every candidate grepped — the hit counts in the text; no bar joined to a label, nothing priced, nothing fetched, no VM, nothing registered. — WRITTEN 2026-11-30 — DECIDED 2026-11-30, Vadim's "DH1 + DH2"; BOTH REGISTERED 2026-12-01 08:54 UTC on his "R107 + R108" (the texts as drafted). As decided on 11-30: the two registrations are DRAFTED in §8 (R107 — the maker's paired read on R101's saved positions; R108 — the pooled F6 + F7 sentences and the next sixty) and await his word on their texts; nothing is fetched or registered before it. DH3 only on R107's middle outcome; DH4 open, optional. R107 READ 2026-12-01 09:44 UTC: THE BRACKET DECIDES NOTHING (−8.1 … +6.9 by fill rule) — DH3 is the block above, OPEN.**
 
 The question in plain words: the model ranks tomorrow's losers (IC +0.02 … +0.04 on the top sixty, five samples), six changes to the model were tried by a rule and none kept (R105), and the one money lean — sell the worst-ranked tenth at midnight, hold a day: +27 a position after a taker's costs, t 2.05, tainted — is three to four times under what one forward fold can see (DE3 (clvii)). **So the next half-point of t will not come from the forecast. Where can it come from, and what of it must be done before 2027-03-18 to count?** The facts (clxi)–(clxiv):
 
@@ -17890,7 +17904,45 @@ Code:          written after the registration commit, tested on planted prints o
                `allbook.tapefetch(fills=…, fills_md5=…, tape=data/r107_tape/<sample>, strict=False)`; the four rules' fates
                through `allbook.reprice`; d_r, the pooled row, the sentence's words, the rows), `ft2 histmaker fetch | read`,
                `scripts/r107.sh` (step names differing from the bgsh job's).
-Result:        —
+Result:        READ 2026-12-01 09:44 UTC, ONCE (`ft2 histmaker read`, the work VM; `output/histmaker/r107/read.md`, `gate.json` md5
+               293f9366…; ledger rows (R107, PRE), (R107, F3+F4), (R107, F5) — 92 lines). **THE BRACKET DECIDES NOTHING.** Resting
+               minus crossing on the same 3,400 positions, pooled: **D_VB (VOLUME-BEYOND) = −8.1 bps a position (se 1.1; PRE −11.7,
+               F3+F4 −3.6, F5 −10.4 — each negative); D_AT (AT-TOUCH) = +6.9 (se 0.8; PRE +2.6, F3+F4 +9.4, F5 +12.6 — each
+               positive).** Between them: VOLUME-AT −4.2 (se 1.1), THROUGH +6.2 (se 0.8). The two volume rules say resting LOSES
+               against crossing, the two price rules say it GAINS; neither end is noise (|t| 7 and 8.5) — the answer is the fill
+               rule, and no file holds which is true.
+               Validity PASS on all three samples, read first: (0) the guard; (1) the three fills files by the registered md5
+               (1,483 + 1,408 + 509 = 3,400 priced positions, every leg at 00:05); (2) a checksum-verified file for 2,944 + 2,797 +
+               1,012 = 6,753 of 6,753 name-days (the registration's 6,765 counted the six unpriced rows' legs too); (3) the clock:
+               the last print before 00:05 is R101's close on 100 % of the legs; (4) the arithmetic: R101's net returned exactly
+               (max |diff| 0.0) — on the cost file af948d10… (R101's 6e32193b… plus R102's Data-line rows; these names' rows
+               unchanged, as the 0.0 says); (5) both legs simulated on 100 % of the positions, no leg executed as R101's own taker
+               leg. The precheck (md5, the arithmetic; no trade file) ran before the fetch; the fetch took 40 minutes (the
+               registration's estimate: 2–3 hours), 81 MB of fates kept in `data/r107_tape/`.
+               Described, deciding nothing: (b) fill shares a leg — VOLUME-BEYOND 0.87 / 0.84 (PRE: the entry's sell / the exit's
+               buy), 0.85 / 0.86 (F3+F4), 0.79 / 0.72 (F5); AT-TOUCH 0.93 … 0.95 everywhere but F5's exits (0.90); both legs filled
+               on 73 / 75 / 58 % of the positions under the strict rule, 88 / 90 / 85 % under the kindest. (d) d's parts, pooled:
+               the fee saved +5.0 … +5.6, the spread and impact saved +5.7 … +7.0, the PRICE −18.8 (VOLUME-BEYOND) … −5.7
+               (AT-TOUCH) — what resting saves in costs (≈ 11 … 13 a position) it pays back in price, more or less than all of it
+               by the rule. (c) why: a filled leg gains ≈ 2 bps against the 00:05 close and the price fifteen minutes on stands 7 …
+               21 bps against it under the strict rule (0 … 11 under the kindest); a leg NOT filled crosses 37 … 109 bps worse than
+               the close (the price ran from the order) and pays the taker's 8 … 15 on top. The whole bracket is the 7 … 18 % of
+               legs the price touched without the opposite side trading 10,000 USDT beyond it. (a) by year the strict rule is
+               negative in every year (−35 on 2021's 59 positions … −2.5 in 2025), the kindest positive from 2022 on; the bracket
+               is widest on F5 (−10.4 … +12.6) and in the thin tiers ((e): under 15M a day −7 against +23 … +47; over 60M −8.3
+               against +3.8). (g) with the taker's spread and impact × 1.5: −5.3 (se 1.2) … +10.4 (se 0.9) — the same split. (h)
+               none. (f) the maker book's level, hedged net − 4, carrying NO word: 19.2 / 23.1 / 33.5 / 34.2 by rule beside the
+               taker's 27.3 (se 13.3 … 13.5 each).
+               Against the Expectation line: the outcome is the one it held most likely ("over half"); D_VB and D_AT are inside
+               their ranges (−10 … +12; −2 … +15); the strict rule filled MORE than expected (72 … 87 % of legs by sample and leg, against 55 … 75)
+               and still lost — the loss is in the unfilled legs' run, not in the fill share; the paired se came out at 0.8 … 1.1,
+               under the estimate (1.5 … 3); no void.
+               By the Licenses line: **decision DH3 (the fill recorder) is put before Vadim as its own decision — his key, nothing
+               built without his word** (P8, "Decision DH3", 2026-12-01). R93, R98 (C′) and R99 (E) are read on F6 exactly as
+               registered. Nothing is traded or built on this read; no second execution, wait, price rule or fill rule on these
+               positions, ever; no number of this read is evidence that the book makes money. The Licenses line names no
+               consequence for F7's wording on this outcome: F7's block is the F6 session's and is written taker-first as F6's is
+               unless a measured fill says otherwise (my reading, said as such).
 
 ### R108 — written BEFORE F6 is looked at: (I) the POOLED sentence of R99's unchanged one-day short book over F6 + F7 on the sixty; (II) the same rule on F6's and F7's NEXT SIXTY (the screener's ranks 61–120) as described rows per fold, and the 120 names' pooled sentence (REGISTERED 2026-12-01 08:54 UTC on Vadim's "R107 + R108" — the text as drafted 2026-11-30 on his "DH2" (P8 decision DH2, commit 9c6f425), unchanged, the AMENDMENT below confirmed by that word and the bar kept at 2.05 (the bracketed 2.39 not taken); no F6 or F7 bar read by anything of this line; no code of it exists)
 
