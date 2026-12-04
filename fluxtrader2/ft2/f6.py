@@ -22,8 +22,13 @@ The order (scripts/r91_chain.sh runs it; R91's When line):
   selfcheck  label-free, any day: the selection code on F5's nine blocks must give the frozen ft2/screen_members_f5.csv byte for byte.
   wholecheck label-free, any day: the amended "whole" line (decision DJ1) on F5's and F3+F4's spent builds, candles and positioning only.
 
-Not written yet (the next session's): the hourly sources' extension in time (spot, Coinbase, Korea, Hyperliquid, Wikipedia — until then
-`build` leaves a source that cannot be built ABSENT and names it, as R91's Forecast line allows) and the described rows of each block.
+  srcplan · spot · coinbase · korea · hl · wiki
+             the hourly sources extended in TIME for the names their frozen lists keep (ft2/f6src.py, written 2026-12-04; the chain's
+             `data` stage after `mix`, each step soft). A step that fails puts its table back and the source goes absent past its last
+             stamp — R91's Forecast line; `build` records each step's outcome and still leaves a source that cannot be BUILT absent
+             in its place, named. `srcplan`: any day, no value read.
+
+Not written yet (the next session's): the described rows of each block.
 """
 from __future__ import annotations
 
@@ -325,6 +330,16 @@ def data_line() -> dict:
     return out
 
 
+def src_line() -> dict:
+    """The hourly sources' extension (ft2/f6src.py), a record and NOT a validity condition: True = extended with every old row unchanged,
+    False = the step failed and the table was put back, None = the step did not run — the source is absent past its table's last stamp."""
+    out = {}
+    for k in ("spot", "coinbase", "korea", "hl", "wiki"):
+        p = OUT / f"src_{k}.json"
+        out[k] = bool(json.loads(p.read_text()).get("pass")) if p.exists() else None
+    return out
+
+
 # ---- the build and the three forecasts ---------------------------------------------------------------------------------------------------
 def safe_sources(notes: dict) -> dict:
     """`allgbm.SOURCES` under R91's Forecast line: an HOURLY source that cannot be built is left absent — its features all NaN, in
@@ -405,7 +420,7 @@ def build(sources: dict | None = None, guard: bool = True) -> dict:
     used = [names_[i] for i in cols]
     cp = [k for (s, k) in B["src_of"] if s in ("candles", "positioning") and k not in ag.DROP88]
     grid = B["grid"]
-    v.update({"features": len(used), "same_names_as_r89": used == ag.R89_FEATURES, "sources_left_absent": notes, "whole": whole(B, cp) if cp else None, "max_abs_d_causal": ag._causal(B, S),
+    v.update({"features": len(used), "same_names_as_r89": used == ag.R89_FEATURES, "sources_left_absent": notes, "hourly_sources_extended": src_line(), "whole": whole(B, cp) if cp else None, "max_abs_d_causal": ag._causal(B, S),
               "names_scored": len(B["names"]), "blocks": int(len(np.unique(B["block"]))), "scorable_cells": int(B["scorable"].sum()), "rows": int(len(grid)), "first": str(grid[0]), "last": str(grid[-1]),
               "span_as_registered": bool(grid[0] == START and grid[-1] == END - pd.Timedelta(hours=1)), "market_last_bar": str(B["M"].index[-1]), "cover_at_the_ends": _ends(B, used)})
     B["cover"].to_csv(OUT / "cover.csv", index=False)
@@ -480,4 +495,7 @@ def main(action: str, args: list[str] | None = None) -> None:
             raise SystemExit("f6 costmerge OLD NEW OUT")
         costmerge(*args)
         return
+    if action not in acts:
+        from . import f6src
+        acts = f6src.ACTIONS
     acts[action]()

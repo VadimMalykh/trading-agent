@@ -109,9 +109,11 @@ def _fetch(key: str, dest: Path) -> str:
     return "ok"
 
 
-def fetch_daily(kind: str, symbol: str, start: date, end: date, sub: str = "") -> dict:
-    """Daily files of `kind` (bookDepth, metrics, aggTrades, klines/<interval>) for [start, end]."""
-    prefix = f"data/futures/um/daily/{kind}/{symbol}/{sub + '/' if sub else ''}"
+def fetch_daily(kind: str, symbol: str, start: date, end: date, sub: str = "", market: str = "futures/um", root: Path | None = None) -> dict:
+    """Daily files of `kind` (bookDepth, metrics, aggTrades, klines/<interval>) for [start, end]. `market` and `root` as in
+    `fetch_monthly` (the spot market's files go to their own root)."""
+    root = ROOT if root is None else root
+    prefix = f"data/{market}/daily/{kind}/{symbol}/{sub + '/' if sub else ''}"
     have = {k.rsplit("/", 1)[1]: k for k in list_keys(prefix) if k.endswith(".zip")}
     counts = {"ok": 0, "skip": 0, "bad": 0, "err": 0, "missing": 0}
     jobs = []
@@ -122,7 +124,7 @@ def fetch_daily(kind: str, symbol: str, start: date, end: date, sub: str = "") -
         if key is None:
             counts["missing"] += 1
         else:
-            jobs.append((key, ROOT / kind / symbol / name))
+            jobs.append((key, root / kind / symbol / name))
         d += timedelta(days=1)
     # The archive serves small files with high latency (~1.7 s per file round trip from Doha, measured
     # 2026-09-15); parallel fetches keep the link busy. Each fetch is independent and idempotent

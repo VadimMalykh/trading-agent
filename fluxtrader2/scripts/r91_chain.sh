@@ -30,6 +30,7 @@ soft() {   # a registration's SECOND sentence (the maker on its own taker book):
 ledger() { echo "$(date -u +%H:%M:%S) ledger: $(wc -l < output/backtest/confirmation_reads.csv) lines; F6 rows: $(grep -c ',F6,' output/backtest/confirmation_reads.csv || true)"; }
 LISTS="ft2/screen_members_f6.csv ft2/screen_members_f6_coins.csv ft2/f6_contract_types.csv"
 FILES="data/candles_5m_archive.parquet data/funding_archive.parquet data/metrics.parquet data/perp_mix_1h.parquet data/cost_daily_wide.parquet"
+SRC="data/spot_1h.parquet data/coinbase_1h_members.parquet data/krw_1h_bithumb.parquet data/hl_funding_1h.parquet data/premium_1h.parquet data/wiki_views.parquet"
 MODELS="ft2/r89_model.txt ft2/r98_model.txt ft2/r105_model.txt ft2/de3_recipe.json ft2/r103_guard.json ft2/cy1_coef.json"
 
 case "${1:-}" in
@@ -61,6 +62,12 @@ case "${1:-}" in
     step f6_costwide costwide_aside
     step f6_costmerge python -u -m ft2 f6 costmerge data/cost_daily_wide_before_f6.parquet data/cost_daily_wide_f6_new.parquet data/cost_daily_wide.parquet
     echo "$(date -u +%H:%M:%S) cost file after: $(md5sum data/cost_daily_wide.parquet | cut -c1-32)"
+    # the hourly sources, extended in time for the names their frozen lists keep (ft2/f6src.py) — SOFT: a step that fails puts its table
+    # back and the source goes absent past its last stamp (R91's Forecast line); the build records each outcome
+    echo "$(date -u +%H:%M:%S) md5 before: $(md5sum $SRC | cut -c1-32 | tr '\n' ' ')"
+    for s in spot coinbase korea hl wiki; do soft "f6_src_$s" python -u -m ft2 f6 "$s"; done
+    echo "$(date -u +%H:%M:%S) md5 after:  $(md5sum $SRC | cut -c1-32 | tr '\n' ' ')"
+    python -c 'from ft2 import f6; print("hourly sources extended:", f6.src_line())'
     step f6_cover python -u -m ft2 f6 cover
     tail -40 output/logs/f6_cover.log
     echo "$(date -u +%H:%M:%S) F6_DATA_DONE" ;;
