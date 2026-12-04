@@ -483,6 +483,7 @@ def _load_perp(symbols: list[str]) -> pd.DataFrame:
     f = (ds.field("symbol").isin(symbols)) & (ds.field("open_time") < END.to_pydatetime())
     p = ds.dataset(CANDLES).to_table(columns=["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"], filter=f).to_pandas()
     p["symbol"] = p.symbol.astype(str)
+    p = p.drop_duplicates(["symbol", "open_time"], keep="last").sort_values(["symbol", "open_time"]).reset_index(drop=True)
     assert p.open_time.max() < END                                   # validity (2)
     return p
 
