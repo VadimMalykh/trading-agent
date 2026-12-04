@@ -30,6 +30,13 @@ def main() -> None:
     serve._state["meta"] = {}                 # pre-C12 checkpoint: no ceiling known
     assert serve._untrained_refusal("XRPUSDT") is None
 
+    # X27 (NEXT_TRAINING_PLAN §2): a checkpoint trained with Bybit's open interest summed in
+    # is refused at load — the collector has no Bybit poll; every other checkpoint is not.
+    assert serve.unservable_reason({}) is None
+    assert serve.unservable_reason({"archive_oi": "83c85bd7", "bybit_oi": None}) is None
+    reason = serve.unservable_reason({"archive_oi": "83c85bd7", "bybit_oi": "bbbbbbbb"})
+    assert reason and "not servable" in reason and "bbbbbbbb" in reason
+
     print("PASS test_serve_universe")
 
 

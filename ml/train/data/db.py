@@ -239,6 +239,96 @@ def _archive_oi() -> pd.DataFrame:
     return _archive_oi_cache
 
 
+# X27 (NEXT_TRAINING_PLAN §2): Bybit's 5-minute open-interest history, SUMMED into the same
+# series — the legacy `oi` / `oi_chg` columns then measure both venues; the column count is
+# unchanged. BYBIT_OI names a parquet (symbol, ts, open_interest; built by `m3 bybitoi
+# build` from scripts/bybit_oi_fetch.py's CSVs). A Bybit row stamped T is used from
+# T + BYBIT_OI_SHIFT_MIN (5, the registration's; never earlier than the value existed
+# whichever way Bybit stamps its rows). A pair is included all or nothing (`bybit_inclusion`)
+# so no pair's level steps mid-history. Unset (the default, and always in serving — the
+# collector has no Bybit poll and serve.py refuses a checkpoint trained with it) the loader
+# is exactly what it was. The file's sha8 is the run's `meta["bybit_oi"]`.
+BYBIT_OI = os.environ.get("BYBIT_OI", "").strip()
+BYBIT_OI_SHIFT_MIN = float(os.environ.get("BYBIT_OI_SHIFT_MIN", "5") or 5)
+BYBIT_MAX_MISSING = 0.01      # share of the window's 5-minute stamps Bybit may lack
+BYBIT_MAX_GAP_H = 24.0        # longest hole in Bybit's series inside the window
+_bybit_oi_cache: Optional[pd.DataFrame] = None
+
+
+def bybit_oi_sha() -> Optional[str]:
+    """The sha8 embedded in the BYBIT_OI file name (bybit_oi_5m_<sha8>.parquet), or None."""
+    if not BYBIT_OI:
+        return None
+    stem = os.path.splitext(os.path.basename(BYBIT_OI))[0]
+    return stem.rsplit("_", 1)[-1]
+
+
+def _ns(ts) -> np.ndarray:
+    """Timestamps as int64 nanoseconds since the epoch, whatever unit pandas stored them in."""
+    return pd.DatetimeIndex(pd.to_datetime(ts, utc=True)).as_unit("ns").asi8
+
+
+def _bybit_oi() -> pd.DataFrame:
+    """The Bybit file with `ts` already moved to the moment each row is KNOWN (stamp + shift)."""
+    global _bybit_oi_cache
+    if _bybit_oi_cache is None:
+        if not os.path.exists(BYBIT_OI):
+            raise FileNotFoundError(f"BYBIT_OI={BYBIT_OI!r} does not exist in the container")
+        df = pd.read_parquet(BYBIT_OI, columns=["symbol", "ts", "open_interest"])
+        df["ts"] = pd.to_datetime(df["ts"], utc=True) + pd.Timedelta(minutes=BYBIT_OI_SHIFT_MIN)
+        _bybit_oi_cache = df.sort_values(["symbol", "ts"]).reset_index(drop=True)
+    return _bybit_oi_cache
+
+
+def bybit_inclusion(known_ns: np.ndarray, first_ns: int, last_ns: int) -> tuple[bool, str, dict]:
+    """X27's all-or-nothing rule for one pair, on the times Bybit's rows are KNOWN (sorted ns)
+    and the first / last time of the Binance series the loader returns for it.
+
+    Included iff (i) Bybit's first known row is at or before Binance's first row and
+    (ii) inside [first, last] Bybit lacks at most BYBIT_MAX_MISSING of the 5-minute stamps
+    and has no hole longer than BYBIT_MAX_GAP_H. Returns (included, reason, stats)."""
+    step = 300 * 1_000_000_000
+    st = {"rows": int(len(known_ns)), "missing": float("nan"), "longest_gap_h": float("nan")}
+    if len(known_ns) == 0:
+        return False, "no Bybit rows", st
+    if known_ns[0] > first_ns:
+        return False, (f"Bybit's first known row {pd.Timestamp(int(known_ns[0]), tz='UTC'):%Y-%m-%d %H:%M} "
+                       f"is after Binance's first {pd.Timestamp(int(first_ns), tz='UTC'):%Y-%m-%d %H:%M}"), st
+    inside = known_ns[(known_ns >= first_ns) & (known_ns <= last_ns)]
+    expected = (last_ns - first_ns) // step + 1
+    st["missing"] = max(0.0, 1.0 - len(np.unique(inside)) / expected)
+    anchor = known_ns[np.searchsorted(known_ns, first_ns, side="right") - 1]
+    edges = np.concatenate([[anchor], inside, [last_ns]])
+    st["longest_gap_h"] = float(np.diff(edges).max() / 3.6e12)
+    if st["missing"] > BYBIT_MAX_MISSING:
+        return False, f"Bybit lacks {st['missing']:.2%} of the 5-minute stamps (> {BYBIT_MAX_MISSING:.1%})", st
+    if st["longest_gap_h"] > BYBIT_MAX_GAP_H:
+        return False, f"a {st['longest_gap_h']:.1f}-hour hole in Bybit's series (> {BYBIT_MAX_GAP_H:g} h)", st
+    return True, "included", st
+
+
+def _sum_bybit(symbol: str, out: pd.DataFrame) -> pd.DataFrame:
+    """Binance's series with Bybit's latest known value added to every row (as-of, carried
+    forward), or Binance's series untouched when the pair is excluded."""
+    tag = f"sha8={bybit_oi_sha()}, shift_min={BYBIT_OI_SHIFT_MIN:g}"
+    if out.empty:
+        print(f"Bybit OI: {symbol} EXCLUDED — no Binance rows, {tag}")
+        return out
+    by = _bybit_oi()
+    b = by[by["symbol"] == symbol]
+    known, t = _ns(b["ts"]), _ns(out["ts"])
+    ok, reason, st = bybit_inclusion(known, int(t[0]), int(t[-1]))
+    if not ok:
+        print(f"Bybit OI: {symbol} EXCLUDED — {reason}, {tag}")
+        return out
+    idx = np.searchsorted(known, t, side="right") - 1          # >= 0 by rule (i)
+    out = out.copy()
+    out["open_interest"] = out["open_interest"].to_numpy(np.float64) + b["open_interest"].to_numpy(np.float64)[idx]
+    print(f"Bybit OI: {symbol} summed {len(out)} rows (Bybit {st['rows']} rows, missing {st['missing']:.3%}, "
+          f"longest gap {st['longest_gap_h']:.1f} h), {tag}")
+    return out
+
+
 def load_open_interest(
     symbol: str,
     since: Optional[str] = None,
@@ -257,6 +347,10 @@ def load_open_interest(
     df = _read_sql(sql, params)
     if not df.empty:
         df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    if BYBIT_OI and not (ARCHIVE_OI and ARCHIVE_OI_SHIFT_MIN == 5.0 and BYBIT_OI_SHIFT_MIN == 5.0):
+        raise ValueError("BYBIT_OI needs ARCHIVE_OI with ARCHIVE_OI_SHIFT_MIN=5 and BYBIT_OI_SHIFT_MIN=5 "
+                         f"(got ARCHIVE_OI={ARCHIVE_OI!r}, shift {ARCHIVE_OI_SHIFT_MIN:g}, Bybit shift "
+                         f"{BYBIT_OI_SHIFT_MIN:g}) — NEXT_TRAINING_PLAN §2 X27")
     if not ARCHIVE_OI:
         return df
     arch = _archive_oi()
@@ -270,7 +364,8 @@ def load_open_interest(
           f"{'—' if a.empty else a['ts'].iloc[-1].strftime('%Y-%m-%d %H:%M')}, "
           f"collector from {'—' if df.empty else df['ts'].iloc[0].strftime('%Y-%m-%d %H:%M')} "
           f"({len(df)} rows), sha8={archive_oi_sha()}, shift_min={ARCHIVE_OI_SHIFT_MIN:g}")
-    return pd.concat([a, df], ignore_index=True).sort_values("ts").reset_index(drop=True)
+    out = pd.concat([a, df], ignore_index=True).sort_values("ts").reset_index(drop=True)
+    return _sum_bybit(symbol, out) if BYBIT_OI else out
 
 
 # X8b (NEXT_TRAINING_PLAN §2 X8b): the flow ratios — global long/short ACCOUNT ratio, the

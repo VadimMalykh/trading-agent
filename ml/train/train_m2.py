@@ -600,6 +600,11 @@ def main():
     meta["archive_oi"] = archive_oi_sha()
     meta["archive_oi_shift_min"] = float(ARCHIVE_OI_SHIFT_MIN)
     meta["archive_flow_account_shift_min"] = float(ARCHIVE_FLOW_ACCOUNT_SHIFT_MIN)
+    # X27: a checkpoint trained with Bybit's open interest summed in is NOT servable (the
+    # collector has no Bybit poll); serve.py refuses any checkpoint whose meta carries this.
+    from data.db import bybit_oi_sha, BYBIT_OI_SHIFT_MIN
+    meta["bybit_oi"] = bybit_oi_sha()
+    meta["bybit_oi_shift_min"] = float(BYBIT_OI_SHIFT_MIN) if bybit_oi_sha() else None
     from data.db import archive_depth_sha, archive_prem_sha
     meta["archive_depth"] = archive_depth_sha()
     meta["archive_prem"] = archive_prem_sha()

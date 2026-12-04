@@ -1861,6 +1861,8 @@ def main() -> int:
     _forward.add_parser(sub)
     from . import archiveoi as _archiveoi
     _archiveoi.add_parser(sub)
+    from . import bybitoi as _bybitoi
+    _bybitoi.add_parser(sub)
     from . import ladderspan as _ladderspan
     _ladderspan.add_parser(sub)
     from . import archivebook as _archivebook

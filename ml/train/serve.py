@@ -135,6 +135,16 @@ def _resolve_gate(meta: dict) -> None:
     _state["gate"] = GATE_THRESHOLD
 
 
+def unservable_reason(meta: dict) -> str | None:
+    """Why a checkpoint must not be served, or None. X27 (NEXT_TRAINING_PLAN §2): a model
+    trained with Bybit's open interest summed into `oi` / `oi_chg` would be fed Binance's
+    alone here — the collector has no Bybit poll — so it is refused, not degraded."""
+    if meta.get("bybit_oi"):
+        return (f"checkpoint not servable: trained with BYBIT_OI={meta['bybit_oi']} summed into oi / oi_chg, "
+                "and the collector has no Bybit poll (NEXT_TRAINING_PLAN §2 X27)")
+    return None
+
+
 def _sha256_of(path: Path) -> str:
     import hashlib
 
@@ -160,6 +170,11 @@ def load_model():
     _state["checkpoint_sha256"] = _sha256_of(path)
     ckpt = torch.load(path, map_location=device, weights_only=False)
     meta = ckpt.get("meta", {})
+    reason = unservable_reason(meta)
+    if reason:
+        _state["error"] = reason
+        print(_state["error"])
+        return False
     _state["checkpoint_run_id"] = meta.get("run_id")
     # The staleness-age arithmetic is part of the recipe (config.ALIGN_AGE_FIX): a checkpoint
     # trained with the legacy ns arithmetic (every one before 2026-09-24, and any run that

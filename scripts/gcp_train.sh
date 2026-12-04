@@ -194,6 +194,7 @@ DIR_MAG_WEIGHT DIR_MAG_WEIGHT_CLIP DIR_MAG_WEIGHT_POWER \
 LABEL_MODE TB_TP_MULT TB_SL_MULT TB_VOL_WINDOW TB_MIN_BARRIER \
 VN_VOL_WINDOW VN_MIN_SIGMA VN_CALIB_END \
 CANDLE_INTERVAL FEATURE_GROUPS ARCHIVE_OI ARCHIVE_OI_SHIFT_MIN OI_JOIN_AT_CLOSE ARCHIVE_DEPTH ARCHIVE_PREM \
+BYBIT_OI BYBIT_OI_SHIFT_MIN \
 NORM_DEGENERATE_STD NORM_CLIP NORM_LEGACY_BROKEN_STD \
 BOOK_MAX_AGE_MIN TRADES_MAX_AGE_MIN FUNDING_OI_MAX_AGE_MIN \
 GATE_THRESHOLD SERVE_TARGET_COVERAGE \
@@ -276,6 +277,19 @@ if [[ -z "$EVAL_ONLY_CKPT" ]]; then
   _recipe_cmp OI_JOIN_AT_CLOSE    "0"                                   "${OI_JOIN_AT_CLOSE:-0}"
   _recipe_cmp ARCHIVE_DEPTH       ""                                    "${ARCHIVE_DEPTH:-}"
   _recipe_cmp ARCHIVE_PREM        ""                                    "${ARCHIVE_PREM:-}"
+  _recipe_cmp BYBIT_OI            ""                                    "${BYBIT_OI:-}"
+
+  # X27: Bybit's open interest is summed into the archive-filled series at the bar's close,
+  # known 5 minutes after its stamp. Any other combination is refused before a VM exists.
+  if [[ -n "${BYBIT_OI:-}" ]]; then
+    if [[ -z "${ARCHIVE_OI:-}" || "${ARCHIVE_OI_SHIFT_MIN:-0}" != "5" || "${OI_JOIN_AT_CLOSE:-0}" != "1" \
+          || "${BYBIT_OI_SHIFT_MIN:-5}" != "5" ]]; then
+      echo ""
+      echo "ERROR: BYBIT_OI needs ARCHIVE_OI set, ARCHIVE_OI_SHIFT_MIN=5, OI_JOIN_AT_CLOSE=1 and"
+      echo "       BYBIT_OI_SHIFT_MIN unset or 5 (NEXT_TRAINING_PLAN.md §2 X27)."
+      exit 1
+    fi
+  fi
 
   # OI_JOIN_AT_CLOSE reads the archive one bucket past the close unless the archive rows
   # are re-labelled (config.py; features.build_feature_frame refuses it too, but only after
@@ -907,6 +921,15 @@ if [[ -n \"\${ARCHIVE_OI:-}\" ]]; then
     export ARCHIVE_OI=\"/workspace/train/output/archive/\$(basename \"\$ARCHIVE_OI\")\"
   fi
   echo \"=== ARCHIVE_OI (X8) -> \$ARCHIVE_OI ===\"
+fi
+# X27: BYBIT_OI names Bybit's open-interest parquet; same handling.
+if [[ -n \"\${BYBIT_OI:-}\" ]]; then
+  if [[ \"\$BYBIT_OI\" == gs://* ]]; then
+    mkdir -p \$HOME/\$REMOTE_REPO_NAME/ml/train/output/archive
+    gcloud storage cp \"\$BYBIT_OI\" \$HOME/\$REMOTE_REPO_NAME/ml/train/output/archive/
+    export BYBIT_OI=\"/workspace/train/output/archive/\$(basename \"\$BYBIT_OI\")\"
+  fi
+  echo \"=== BYBIT_OI (X27) -> \$BYBIT_OI ===\"
 fi
 # X8c: ARCHIVE_DEPTH names the reduced bookDepth parquet; same handling.
 if [[ -n \"\${ARCHIVE_DEPTH:-}\" ]]; then
