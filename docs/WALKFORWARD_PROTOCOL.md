@@ -1823,7 +1823,37 @@ M3_ERA=walkforward ./scripts/m3.sh -m m3 pathexits --stage confirm --exploration
 
 **Needed from Vadim: nothing** until the read.
 
-### 9.10 X25 — where the call is expressed and what keys its size, on the served recipe's folds: the registration — 🔵 REGISTERED 2026-12-04, before any code or number
+### 9.10 X25 — where the call is expressed and what keys its size, on the served recipe's folds: the registration — 🟢 READ 2026-12-04: A (without BTC and ETH) CONFIRMED on F2+F3, +5.47 [+2.33, +8.61]; B (confidence ladder) and C (implied-volatility ladder) CLOSED at the exploration gate
+
+**CONFIRMATION of A, read 2026-12-04 from `logs/x25_confirm_20261204.log` — once, after the
+exploration block below was committed (`17df900`); B and C were not computed on F2/F3.**
+Checks (1) and (2) PASS on both folds (F2 1,785 + 305 = 2,090; F3 1,788 + 276 = 2,064).
+Incumbent on F2+F3: 4,154 trades, 3,778 long / 376 short, E = +5.81 [+0.29, +11.34].
+
+| A − incumbent, per notional, net of per-pair cost | F2 (164 clusters) | F3 (140) | **F2+F3 pooled (304)** | s1 / s2 / s3 → median |
+|---|---:|---:|---:|---:|
+| without BTC and ETH | +5.29 [+1.06, +9.52] | +5.67 [+1.15, +10.19] | **+5.47, 95 % [+2.33, +8.61], z 2.394 [+1.63, +9.31]**, se 1.60 | +4.99 / +3.61 / +8.65 → **+4.99** |
+
+At a uniform cost +5.83 [+2.69, +8.98]. Net per notional at per-pair cost: incumbent +31.61,
+the kept ten +37.08 [+18.45, +55.71], **the dropped BTC + ETH trades (n 581, 14 % of the
+ledger) +0.07 [−24.52, +24.67]**.
+
+**Verdict: A CONFIRMED** (lower bound at z 2.394 = +1.63 > 0; every seed-number positive;
+both folds positive). **In plain terms:** on the two decision folds the BTC and ETH trades
+earned nothing after their own cost (+0.07 a unit of notional, against +37 on the other ten
+pairs), so leaving them out raises the average by 5.5 bps and costs no total P&L on these
+days; on F0+F1 they earned +6.65, also not distinguishable from zero. The mechanism §9.3
+named is what the number shows: the two pairs that *are* the market get the market's part of
+the call and no more. **What it licenses, and only this:** *writing* a served-change
+registration — the `policy`, `flat_size` and `live` arms take no entry on `BTCUSDT` or
+`ETHUSDT` (both stay served, scored and in the cut's population) — whose own gate is read on
+the sixth start's forward ledger; it must carry the two numbers above, because where the
+dropped trades are worth zero the change frees slots and fees rather than adding return.
+Nothing served changes on this read. Contamination as stated in the registration: these are
+days that have been read before, which is why the gate that decides is forward. Against the
+expectation ("small positive, not detectable at confirmation"): the size was right, the
+power was not — the contrast's SE is 1.60 on F2+F3 against the 4.99 forecast from F0+F1,
+where one fold (F1, a trending window) carried all of the difference and its noise.
 
 **EXPLORATION, read 2026-12-04 from `logs/x25_explore_20261204.log` (code `8c48d64`, written
 after the registration's commit `7702343`; DVOL `output/dvol/btc_dvol_1h.csv`, 17,856 hourly
