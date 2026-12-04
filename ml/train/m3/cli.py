@@ -1130,6 +1130,18 @@ def cmd_magsize(args) -> int:
                           exploration_recorded=args.exploration_recorded)
 
 
+def cmd_pairkey(args) -> int:
+    """WALKFORWARD_PROTOCOL §9.10 — X25: the traded set and the ladder key on the incumbent's trades."""
+    from . import pairkey
+    if args.fetch_dvol:
+        return pairkey.fetch_dvol()
+    if not args.stage:
+        raise SystemExit("pairkey needs --stage explore|confirm (or --fetch-dvol)")
+    return pairkey.report(WINNER_SPEC, stage=args.stage,
+                          exploration_recorded=args.exploration_recorded,
+                          questions=args.questions)
+
+
 def cmd_exits(args) -> int:
     """WALKFORWARD_PROTOCOL §9.7 — X4: signal-conditioned exits on the folds."""
     from . import exits
@@ -1746,6 +1758,19 @@ def main() -> int:
                     help="required by --stage confirm: the exploration table, MDE forecast and "
                          "gate verdict are written in §9.6")
     ms.set_defaults(fn=cmd_magsize)
+
+    pk = sub.add_parser("pairkey", help="WALKFORWARD_PROTOCOL §9.10 (X25): the incumbent's trades "
+                        "without BTC and ETH (A), with the ladder keyed on confidence (B) or on "
+                        "Deribit's BTC DVOL (C); explore on F0+F1, confirm once on F2+F3 per "
+                        "question (needs M3_ERA=walkforward_x8)")
+    pk.add_argument("--stage", choices=["explore", "confirm"])
+    pk.add_argument("--exploration-recorded", action="store_true",
+                    help="required by --stage confirm: the tables and gate verdicts are in §9.10")
+    pk.add_argument("--questions", default=None,
+                    help="--stage confirm only: the letters whose exploration gate passed, e.g. A,C")
+    pk.add_argument("--fetch-dvol", action="store_true",
+                    help="fetch Deribit's hourly BTC DVOL to output/dvol/btc_dvol_1h.csv and exit")
+    pk.set_defaults(fn=cmd_pairkey)
 
     ex = sub.add_parser("exits", help="WALKFORWARD_PROTOCOL §9.7 (X4): the incumbent's entries "
                         "with signal-conditioned exits — flip at hourly marks, or hold extension "
