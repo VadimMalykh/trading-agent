@@ -574,6 +574,37 @@ close the in-set share is 89 / 150 = 59.3 % — the clause fails at either count
 after it are three in-set and one excluded, all winners. The bootstrap's seed noise on R5 was
 not re-measured (at #2 it was ±1.5 bps on the lower edge, the size of this miss).
 
+**Run 2026-12-03 — reading #4 of the schedule, at 204 closed policy trades**
+(`./scripts/gcp_forward_ledger.sh` at ≈ 17:36 UTC, 1,244 rows / 207,671 bars;
+`logs/forward_ledger_20261203.log`; entries 10-07 → 12-03, 45 entry days; consistency ok; the
+200th closed 2026-12-03 09:32:44 UTC). Per unit of notional, day-clustered: **R0** policy −17.5
+[−93.2, +58.2] vs flat_size +40.1 [−29.6, +109.8], contrast **−57.6 [−112.0, −8.3]** — clear of
+zero for the first time, and not a reading of the ladder: 195 bars on both arms, 9 policy-only,
+59 flat-only, so the arms differ by the refused rows (§4.1's acknowledged divergence); with
+those restored at ladder size R4's counterfactual arm is +43.3 against the flat arm's +40.1.
+**R1** tight − marginal: cov 0.015 −2.3 [−73, +58] (n 58 / 146); 0.01288 +0.7 [−76, +63]
+(33 / 171); 0.01 +38.5 [−88, +134] (20 / 184). **R2** top quintile −30.9 (90, 22 days) vs below
+−0.4 (114), −30.5 [−150, +86] — the sign back to reading #2's. **R3** in-set +21.4
+[−67.3, +109.9] (119) vs excluded −67.5 [−175.3, +40.4] (85), **+88.8 [−57.1, +213.0]**, the
+interval including zero; the in-set share 119 / 204 = **58.3 %**. **R4** 59 suppressed trades on
+11 days at **+217.3 [+89.3, +345.4]** (win 0.75; 35 on 7 days at #3), counterfactual arm +43.3
+vs recorded −17.5. **R5** counterfactual +34.9 vs recorded −17.5, contrast +52.4 [+7.2, +113.1],
+Σ net +7,994 bps × size; ext1 43, ext2 19, 30 later trades swallowed, 174 counterfactual trades,
+mean hold 352 m — a description only, §4.4 closed at #3. Exit-bar parity 144 at the exit bar's
+close, 0 elsewhere. **The two gates, by their letters:** §4.6 (R3) the interval includes zero
+and the retention clause fails (58.3 % against ≥ 60 %) — the second miss, **CLOSED, NOT
+CONFIRMED FORWARD**; §4.7 (R4) the same sign and the interval clear of zero — **GATE PASSED:
+the change is LICENSED, NOT DEPLOYED; Vadim's word deploys it, alone, as the sixth start**
+(decision E11 in BACKLOG's handoff). Nothing served changed at the read. *Described, not the
+verdict:* on the ledger cut at the 200th close (`logs/forward_ledger_20261203_at200_diag.log`,
+rows with `exit_ts` ≤ 09:32:44) R4 is +182.3 [+40.4, +324.3] on 50 trades / 10 days and R3
++106.6 [−33.6, +224.7] at 115 / 200 = 57.5 % — each gate reads the same at either count. The
+day of the read is itself a limit day: BTC's 24 h move 10.4 %, six policy trades entered
+12-03 closed at −3,536 bps × size (paper −$294.69 against the −$50 clause), then nine refused
+entries that the flat arm closed at +3,601 (win 0.89). Of the suppressed rows' +12,121 flat
+bps, three days carry +11,015 (10-30 +4,517 on 13, 11-21 +2,897 on 9, 12-03 +3,601 on 9); the
+other eight limit days sum to +1,106 on 28.
+
 ---
 
 ### 4.4 Pre-registration of a served change: hold extension while the signal persists (`persist05`) — WRITTEN 2026-10-19 on Vadim's "E3 - ok", after reading #1 and before reading #2; NOT IN FORCE until its gate — **READING #2 2026-11-09: GATE NOT PASSED (the interval includes zero by 0.4 bps); one look left, reading #3 at 150** — **READING #3 2026-11-17: SECOND MISS (the interval includes zero by 0.9 bps) — CLOSED, NOT CONFIRMED FORWARD**
@@ -594,7 +625,7 @@ not re-measured (at #2 it was ±1.5 bps on the lower edge, the size of this miss
 
 **Reading #3 — READ 2026-11-17 at 154 closed policy trades (§4.3's run block): R5 +45.7 [−0.9, +127.5] per unit of notional, the same sign, the interval including zero by 0.9 bps. The second miss — CLOSED as NOT CONFIRMED FORWARD, as the gate paragraph says; nothing is served.** The code stays in the tree behind `POLICY_HOLD_EXTENSION` (default false, off on the VM) and is not deployed by any later reading under this registration; R5 keeps printing in the ledger's readings as a description. Three readings, three positive contrasts (+21.0, +68.1, +45.7), the lower edge within one bps of zero each time — unresolved at this count, which is the case the two-look limit was written for. A new registration (a different gate count, not a different rule) would be Vadim's decision and a fresh section, not a re-read of this one.
 
-### 4.6 Pre-registration of a served change: §9.2's hour set as an entry filter — WRITTEN 2026-11-09 on Vadim's "E9", after reading #2 and before reading #3; NOT IN FORCE until its gate — **READING #3 2026-11-17: GATE NOT PASSED (interval clear, in-set share 59.7 % < 60 %); one look left, reading #4 at 200**
+### 4.6 Pre-registration of a served change: §9.2's hour set as an entry filter — WRITTEN 2026-11-09 on Vadim's "E9", after reading #2 and before reading #3; NOT IN FORCE until its gate — **READING #3 2026-11-17: GATE NOT PASSED (interval clear, in-set share 59.7 % < 60 %); one look left, reading #4 at 200** — **READING #4 2026-12-03: SECOND MISS (the interval includes zero, in-set share 58.3 %) — CLOSED, NOT CONFIRMED FORWARD**
 
 **Why now, and what this is.** WALKFORWARD §9.2 chose a UTC entry-hour set by a mechanical rule on F0+F1 on 2026-09-10 — **{0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 18, 21, 22}**, 16 hours, excluded 6, 8, 15, 16, 17, 19, 20, 23 — and did NOT confirm it on F2+F3 (MDE 12.8 bps a trade there). §4.3's R3 has read the same set on the forward ledger as a sub-sample contrast at every reading: #1 +89.9 [−5.7, +324.8] (41 / 16 trades), **#2 +198.7 [+22.7, +406.1]** (in-set 71 trades +55.0 on 21 days; excluded 39 trades −143.7 on 11 days). The interval clear of zero at #2 licenses, as §4.3 registered, *writing* this section. It is written now so the rule and its gate are fixed before reading #3 can suggest them. **Nothing changes on the VM until the gate below passes and Vadim says so.**
 
@@ -610,9 +641,11 @@ not re-measured (at #2 it was ±1.5 bps on the lower edge, the size of this miss
 
 **Reading #3 — READ 2026-11-17 at 154 closed policy trades (§4.3's run block): R3 +183.2 [+60.8, +315.4], the same sign, the interval clear of zero (in-set +76.2 on 92, excluded −107.0 on 62) — and the in-set share 92 / 154 = 59.7 %, under the 60 % retention clause by 0.3 points (59.3 % at the 150th close). GATE NOT PASSED by the letter; the question moves to reading #4 at 200 closed policy trades, the last look.** Nothing served changes. Against the expectation ("clears zero by a small margin"): the interval clears by a wide one; the clause that failed is the one about how much of the sample the filter keeps (64.5 % at #2 → 59.7 %: of the 44 trades since, 21 in-set and 23 excluded).
 
+**Reading #4 — READ 2026-12-03 at 204 closed policy trades (§4.3's run block): R3 +88.8 [−57.1, +213.0], the same sign, the interval including zero (in-set +21.4 on 119, excluded −67.5 on 85), and the in-set share 119 / 204 = 58.3 % (57.5 % at the 200th close). Both clauses fail — the second miss: CLOSED as NOT CONFIRMED FORWARD, as the gate paragraph says; nothing is served.** The code stays in the tree behind `POLICY_HOUR_FILTER` (default false, off on the VM) and is not deployed by any later reading under this registration; R3 keeps printing as a description. What moved it: of the 50 trades since #3, 27 are in-set and 23 excluded, and the six losing entries of 2026-12-03 (six longs at the top rung, hours 5, 7 and 9, all in-set, −3,536 bps × size) took the in-set mean from +76.2 to +21.4. Four readings: +89.9, +198.7, +183.2, +88.8 — positive every time, clear of zero twice, never with the retention clause met at a gated look.
+
 ---
 
-### 4.7 Pre-registration of a served change: the paper policy arm no longer refused by RiskManager's daily-loss limit — WRITTEN 2026-11-09 on Vadim's "E10", after reading #2 and before reading #3; NOT IN FORCE until its gate — **READING #3 2026-11-17: GATE NOT PASSED (the interval includes zero); one look left, reading #4 at 200**
+### 4.7 Pre-registration of a served change: the paper policy arm no longer refused by RiskManager's daily-loss limit — WRITTEN 2026-11-09 on Vadim's "E10", after reading #2 and before reading #3; NOT IN FORCE until its gate — **READING #3 2026-11-17: GATE NOT PASSED (the interval includes zero); one look left, reading #4 at 200** — **READING #4 2026-12-03: GATE PASSED (+217.3 [+89.3, +345.4] on 59 trades / 11 days) — LICENSED, NOT DEPLOYED; Vadim's word deploys it as the sixth start**
 
 **Why now, and what this is.** `RiskManager` refuses a `policy` entry once the day's booked paper P&L is at or under −5 % of its paper capital (the "−50/day" of M3_FIDELITY §4.2, $50 of $1,000). §4.3's R4 reconstructs every refused trade from its `flat_size` twin; at reading #2 the **18 refused trades read +283.7 [+140.3, +427.0]** per unit of notional (win 0.89) on 4 entry days, and the recorded arm −26.4 against the counterfactual arm's +28.2 — the limit costs the recorded arm ≈ 55 bps per notional on this ledger. **13 of the 18 are one morning**, 2026-10-30 00:30 → 01:40 UTC: the 10-29 evening's eleven long entries into a market-wide drop closed at a loss after midnight, tripped the day's limit, and the bounce the model then called was refused. M3_FIDELITY §4.2 CLOSED the question on 2026-09-13 by making R4 the unbiased estimator and keeping the limit as "a real-money brake the paper test is meant to exercise" — and since 2026-09-21 the real money has brakes of its own (`LivePilot`: `daily_loss_usd` 20, `max_total_loss_usd` 200, the 10 % stop; REAL_MONEY_TRACK §7), so the paper limit now does two things only: truncates the paper arm's left tail, and — because the pilot mirrors *executions* — refuses the pilot the same entries. The interval clear of zero licenses *writing* this section; it is written now so the rule and gate are fixed before reading #3. **Nothing changes on the VM until the gate below passes and Vadim says so.**
 
@@ -627,6 +660,8 @@ not re-measured (at #2 it was ±1.5 bps on the lower edge, the size of this miss
 **BUILT 2026-11-09 on Vadim's "build E9 and E10" — NOT DEPLOYED, NOT IN FORCE.** `RiskManager` accepts `max_daily_loss_pct: nil`: the `daily_loss_limit` clause is skipped when the value is not a number, every other check stands, `record_close/1` still books the day's P&L, and `get_stats/0` reports `daily_loss_limit: nil` so `/api/health`'s `risk` block says the clause is off. `MAX_DAILY_LOSS_PCT=off` in `runtime.exs` is the switch (any number is the limit as before; the compose default `0.05` is the fifth start's). Test: `risk_manager_test.exs` — a −90 % day refuses nothing with the clause off while the slot cap still refuses — the full Elixir suite green in Docker. The pilot's `LivePilot` brakes are not touched by any of this. Deploy: `MAX_DAILY_LOSS_PCT=off` with the sixth start (§4.4's deploy paragraph).
 
 **Reading #3 — READ 2026-11-17 at 154 closed policy trades (§4.3's run block): the suppressed rows alone +167.3 [−23.1, +357.7] on 35 trades and 7 entry days (18 on 4 days at #2: +284 [+140, +427]), the same sign, the interval including zero. GATE NOT PASSED; the question moves to reading #4 at 200 closed policy trades, the last look.** Nothing served changes. The expectation ("clears zero") did not hold: the three new limit days brought 17 refused trades that were not the bounce the first four days were (win 0.89 → 0.71). The counterfactual arm (+32.8 against the recorded −4.9) remains the number to quote for the rule's unconditional edge.
+
+**Reading #4 — READ 2026-12-03 at 204 closed policy trades (§4.3's run block): the suppressed rows alone +217.3 [+89.3, +345.4] on 59 trades and 11 entry days (win 0.75), the same sign, the interval clear of zero. GATE PASSED — the change is LICENSED; NOT DEPLOYED, NOT IN FORCE until Vadim's word (decision E11, BACKLOG's handoff).** It passes at either count (+182.3 [+40.4, +324.3] on 50 / 10 days at the 200th close). §4.4 and §4.6 are closed, so it would deploy alone: `MAX_DAILY_LOSS_PCT=off`, the sixth start, by §4.4's deploy paragraph without the extension lines (the fifth start's ledger backed up and cleared with nothing open, the app recreated, `/api/health` `risk.daily_loss_limit: null`, the acceptance replay, the reading schedule restarting at 50). The counterfactual arm reads +43.3 against the recorded −17.5 — the clause costs the recorded arm ≈ 61 bps per notional on this ledger, and is what makes R0's contrast read −57.6 [−112.0, −8.3]. **The caveat the gate paragraph asked to be weighed, with today's numbers:** 11 limit days of 45; three of them (10-30, 11-21, 12-03) carry +11,015 of the suppressed rows' +12,121 flat bps, the other eight sum to +1,106 on 28 trades — a pass about the bounce after a market-wide drop, on three such days. And what the change does not do: the pilot mirrors the policy's executions, so with the clause off it is offered the entries the paper limit refuses today, and `LivePilot`'s own `daily_loss_usd` 20 then decides — on 12-03 the pilot stood at −$16.55 of that $20 after three trades.
 
 ---
 
