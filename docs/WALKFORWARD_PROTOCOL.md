@@ -1825,6 +1825,45 @@ M3_ERA=walkforward ./scripts/m3.sh -m m3 pathexits --stage confirm --exploration
 
 ### 9.10 X25 — where the call is expressed and what keys its size, on the served recipe's folds: the registration — 🔵 REGISTERED 2026-12-04, before any code or number
 
+**EXPLORATION, read 2026-12-04 from `logs/x25_explore_20261204.log` (code `8c48d64`, written
+after the registration's commit `7702343`; DVOL `output/dvol/btc_dvol_1h.csv`, 17,856 hourly
+candles 2024-09-01 → 2026-09-14, sha256 `a290e274…e62483`; `m3 validate` PASS; 8 harness tests
+green).** Checks on both folds: (1) PASS, Δsize and ΔΣ signed_ret exactly 0; (2) PASS (F0
+1,648 + 432 = 2,080, F1 968 + 473 = 1,441); (3) PASS, 100 % of hours, longest gap 1 h; C's
+fallback 0 of 3,521. Incumbent: 3,521 trades, 2,666 long / 855 short; E (incumbent − flat) =
+**+10.18 [+1.81, +18.55]** on 276 clusters.
+
+| arm − incumbent, per notional | F0 (168 clusters) | F1 (108) | F0+F1 pooled (276) | s1 / s2 / s3 → median | confirmation MDE (z 2.394) |
+|---|---:|---:|---:|---:|---:|
+| **A** without BTC and ETH, net of per-pair cost | −1.16 [−5.29, +2.96] | +25.61 [−0.29, +51.50] | **+8.19 [−2.07, +18.45]**, se 5.23 | +13.73 / +4.85 / +6.02 → **+6.02** | 11.94 |
+| **B** ladder on confidence | −4.57 [−12.40, +3.26] | −13.17 [−44.87, +18.53] | **−9.81 [−25.59, +5.97]**, se 8.05 | −17.75 / +0.55 / −12.64 → −12.64 | 18.36 |
+| **C** ladder on DVOL | −2.34 [−10.73, +6.05] | −16.49 [−34.58, +1.59] | **−10.20 [−21.05, +0.65]**, se 5.54 | −14.70 / −3.37 / −12.75 → −12.75 | 12.63 |
+
+A, for information: at a uniform cost +8.88 [−1.39, +19.15]; net per notional at per-pair
+cost — incumbent +28.83, the kept ten +37.02 [−3.25, +77.29], **the dropped BTC + ETH trades
+(n 905) +6.65 [−17.47, +30.78]**. B − flat +0.37 [−11.73, +12.47]; C − flat −0.02
+[−7.91, +7.87]; mean size B 0.634 (a trade is entered at the first gated bar of a run, so
+it sits in the low confidence rungs), C 1.176, incumbent 1.250.
+
+**Exploration gates.** **A: PASSED** (pooled > 0, every seed-number positive) — F2 + F3 are
+read for A, once. **B: NOT PASSED — closed; C: NOT PASSED — closed;** F2/F3 are not read for
+either. **Reading, in plain terms.** *B and C:* sizing by the model's own confidence, or by
+the options market's implied volatility, is the same as not sizing at all (arm − flat +0.4
+and −0.0), and both give up what the incumbent's key earns on these folds — the pooled upper
+bounds (+5.97, +0.65) exclude a ladder-sized gain (E = +10.18), a detected absence, not "not
+detectable". The trailing-24-hour BTC move stays the one key that has carried weight offline;
+the expectation (FLAT against the incumbent) was too kind — both are WORSE by the ladder's
+own worth. *A:* the average rises by 8 bps per notional without BTC and ETH, all of it on F1
+(+25.6) and none on F0 (−1.2); and the dropped trades are **not** losing money (+6.65 after
+their own cost) — so, as the licence paragraph says, a confirmation would argue the change
+only where slots or capital bind. The expectation (small positive, the dropped trades near
+zero) held. 🔴 Closed with B and C: no second confidence mapping (a rank among traded bars,
+a cut-relative scale) and no second volatility index, on any fold.
+
+---
+
+**The registration as written on 2026-12-04, before any code or number:**
+
 **Written 2026-12-04 ≈ 02:30 UTC on Vadim's "Yes, let's go in proposed order" (the brainstorm
 of 2026-12-03/04, BACKLOG row X25), before any line of the harness exists and before any
 number of this section was computed.** Harness `ml/train/m3/pairkey.py`, run as
