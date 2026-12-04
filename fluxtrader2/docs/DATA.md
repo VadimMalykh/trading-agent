@@ -996,6 +996,26 @@ minutes and answered 429 to the rest, from two addresses; with a plain one each 
 `ft2/etf.py` still sends the browser string — its "the archive throttles to a few an hour" (above) was this, so the ETF
 known-at could be re-measured on every snapshot if it is ever needed.
 
+### tradfi_index_5m (the exchange's INDEX for its stock / fund / commodity perpetuals, 5m; decision DK1, 2026-12-04; `ft2 tradfi cal|fetch|ingest|audit`) — `data/tradfi_index_5m.parquet`: `(symbol, open_time, open, high, low, close)`
+
+The 36 `TRADIFI_PERPETUAL` rows of `ft2/f5_contract_types.csv` (29 US-listed stocks and funds, 5 commodities, 2 Korean stocks), each
+from its first month: the archive's `indexPriceKlines/<symbol>/5m` — monthly files to 2026-08, daily files 2026-09-01 … 14, **nothing of
+F6's days** (676 files, 0 bad; raw under `data/raw/external/binance_tradfi/`, 37 MB); 1,539,898 rows, every one before 2026-09-15 00:00
+UTC (asserted at ingest); md5 f91cc952…. The archive also holds 1m bars and the mark and premium bars of these names (listed, not
+fetched). **What the index IS depends on the hour** (the exchange's FAQ, fetched 2026-12-04 from the work VM — binance.com does not
+answer from Vadim's network; raw and text under `data/raw/external/binance_tradfi_rules/`): in open hours a vendors' price (for US
+stocks 24/5: regular, pre-market, after-hours and overnight sessions); in closed hours — weekends, holidays, the daily maintenance —
+**FIXED at its last value until 2026-05-08 21:00 UTC (commodities) / 2026-05-16 00:00 UTC (equities), and since then the perpetual's
+own order book** (impact mid, EWMA-smoothed, its movement limited). The mark stays within ±3 % of the index on weekends and holidays
+(equities; ±5 % otherwise) and ±3 % always (commodities). **The closure calendar** is `tradfi.closures` (equities Friday 20:00 →
+Sunday 20:00 New York, a holiday Friday or Monday joined on; commodities Friday 17:00 → Sunday 18:00 New York; Korea Friday 15:20 →
+Monday 09:00 Seoul) and was checked on all 176 fixed-mode name-weekends: the index's last move is at the planned close and its first
+at the planned reopening, to the 5-minute bar. Counts: 768 name-weekends before 2026-09-15 — fixed mode 176, order-book mode 592
+(equities 467 on 18 weekends, commodities 95, Korea 30). The audit's features (`output/tradfi/audit_cells.parquet`, md5 8ef5fc84…:
+the perpetual's and the index's move from the close to two hours before the reopening, the distance between them, the dollars traded)
+read no bar after that hour. **These names have no row in `cost_daily_wide`.** The US and Korean holiday lists in `ft2/tradfi.py`
+cover the audit's span; Korea's is to be re-read against the exchange's holiday calendar before any later use.
+
 ### Archive tables as measured (`ft2 inventory`, 2026-09-15)
 
 | table | pairs | window (UTC) | rows | integrity (`output/inventory.md` has the per-pair tables) |

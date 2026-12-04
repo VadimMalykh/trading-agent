@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DK (2026-12-04) — the brainstorm after Vadim's "So are we waiting for 2027-03-16 now? This is what you call preparing?": the one-day short book is closed on every cell in hand, live orders are declined (DH3-no), and the queue left is plumbing. What does the research time go to until the April session? The record swept first (three read-only sweeps, 2026-12-04: sixteen candidate FRAMES — product, venue, bet type, event, factor — grepped through PLAN, DATA and `ft2/`; the folds' spent list; §9's 18 sources; every result the record counts as found). — WRITTEN 2026-12-04 — OPEN.**
+**Decision DK (2026-12-04) — the brainstorm after Vadim's "So are we waiting for 2027-03-16 now? This is what you call preparing?": the one-day short book is closed on every cell in hand, live orders are declined (DH3-no), and the queue left is plumbing. What does the research time go to until the April session? The record swept first (three read-only sweeps, 2026-12-04: sixteen candidate FRAMES — product, venue, bet type, event, factor — grepped through PLAN, DATA and `ft2/`; the folds' spent list; §9's 18 sources; every result the record counts as found). — WRITTEN 2026-12-04 — DECIDED 2026-12-04, Vadim's "DK1": the closed-market audit OPENED the same session, nothing priced (DK1w and DK2 not taken).**
 
 The question in plain words: April reads one money sentence that clears about one time in six if history's mean is true ((clxi)), and nothing on the model's book may be touched before it (R99 … R102: "no second form on these cells"). Is there a question that is NOT that book, askable on bars up to 2026-09-14, and — if its rule is written and committed BEFORE the session — able to take F6's days as its own confirmation, so that April reads two independent things instead of one? A rule written after April waits for F7 (October 2027); that is the only reason this is a December question.
 
@@ -1538,9 +1538,18 @@ The options:
 
 **Recommendation: DK1** — the only candidate of sixteen that is a different product with a mechanism the record names and has never read, on bars already on the VM, with cells no registration has spent and a confirmation fold that is free only if the rule is written before April. DK2 beside it if he wants a second line open; alone it is the cheaper session and the lower prior.
 
-**Needed from Vadim (fluxtrader2):** the word — "DK1" (the audit opens; nothing priced), "DK1 + DK1w", "DK1 + DK2", "DK2", or his own frame. Nothing is fetched, read or registered before it.
+**Needed from Vadim (fluxtrader2):** the word — "DK1" (the audit opens; nothing priced), "DK1 + DK1w", "DK1 + DK2", "DK2", or his own frame. Nothing is fetched, read or registered before it. — **His word, 2026-12-04: "DK1"** (the yes to both: the product is not coins; the 2027-02 trigger brought forward). DK1w not given: the recorder's widths stay unread.
 
 **Said about this block (2026-12-04): drafted from three read-only sweeps; nothing was run on any bar. Checked by hand against the text: CU (cxxv c) and CX (cxxxiv)'s wording, the "coins only" lines, R99's F6 clause as DH quotes it, DATA's event counts, CK's decision (CK1, not CK2), DE1's "unspent for a new per-name quantity"; the name-weekend count is today's, from the contract-type file's onboard dates (whole weeks from onboarding to 2026-09-15 — a name's first partial week not counted). Every other clause quoted in (clxx) is the sweeps' reading and is re-read in its block before a registration cites it. The exchange's handling of these contracts in closed hours is NOT known to this record — (clxxi)'s mechanism is a hypothesis until DK1 (i) quotes the rules.**
+
+**DK1 step (i) DONE 2026-12-04 (the work VM ≈ 15:02 → 15:17 UTC, stopped after; `ft2/tradfi.py`, `ft2 tradfi cal | fetch | ingest | audit`; DATA.md `tradfi_index_5m`; nothing priced, no bar after T1 = the reopening − 2 h in any number) — and it changes the line's shape before anything is registered:**
+- **(clxxiv) The exchange's own rules, read (its FAQ "Perpetual Futures on Traditional Assets", lastUpdateTime 2026-12-04, and its notice of 2026-05-05; raw under `data/raw/external/binance_tradfi_rules/` on the work VM, the FAQ's text md5 e32b08f2…).** (a) *What is "closed":* for US stocks the index runs 24/5 on vendors' prices — "pre-market, regular, after-hours, and overnight" — so the weeknights are NOT closed; only "daily maintenance, holidays and weekends" are. (clxxi)'s weeknight row is gone. (b) *The index in closed hours changed inside the sample:* "Fixed mode … the Price Index remains fixed at the last available value" until "2026-05-08 21:00 (UTC)" for the commodities and "2026-05-16 00:00 (UTC)" for the equities; since then "Orderbook EWMA mode": "index price uses Impact Mid Price derived from the orderbook … smoothed using an exponentially weighted moving average … the movement of index price is limited". (c) *The band:* the mark within "±3% during weekends and holidays" of the index for equities (±5 % otherwise), "±3% at all times" for commodities. (d) *The reopening:* "The transition will be completed within a minute". (e) Funding every 4 or 8 hours, capped; from 2026-12-03 the off-hours premium is halved before it is averaged (inside F6; funding only). (f) Korean stocks: closed 15:20 → 09:00 Seoul daily; the commodities Friday 17:00 → Sunday 18:00 New York.
+- **(clxxv) What is in hand (stamps and counts).** All 36 names: 5m bars from each one's first day, funding, `metrics`; **no row of `cost_daily_wide`** (the proxy was never built for them). The archive holds 1m and 5m index, mark and premium bars for them from the first month; the 5m INDEX bars were fetched to 2026-09-14 (monthly files to 2026-08, daily files for September — no F6 day): 676 files, 0 bad, `data/tradfi_index_5m.parquet` 1,539,898 rows (md5 f91cc952…). The underlyings' own prices are not needed: the index IS the vendors' price in open hours.
+- **(clxxvi) The calendar, checked to the bar.** `tradfi.closures`: equities Friday 20:00 → Sunday 20:00 New York, a holiday Friday or Monday joined on; commodities Friday 17:00 → Sunday 18:00; Korea Friday 15:20 → Monday 09:00 Seoul. On all 176 fixed-mode name-weekends the index's last move is at the planned close and its first move at the planned reopening, to the 5-minute bar — two holiday weekends (02-14, 04-04) included (stamps only; `output/logs/dk1_stamp.log`). The order-book mode's weekends cannot be checked this way (the index moves); four of its eighteen are holiday weekends (05-23, 06-20, 07-04, 09-05).
+- **(clxxvii) The count, redone by mode — the 747 of (clxxi) was two different markets.** 768 name-weekends (a name trading a day before the closure, the reopening 12 h before 2026-09-15): **fixed mode 176** (equities 123 on 15 weekends, commodities 53) and **order-book mode 592** (equities 467 — 29 names, 18 weekends; commodities 95; Korea 30). F6 is order-book mode throughout, so only the 592 are its kind.
+- **(clxxviii) The weekend move to T1, per mode (bps, log; `output/tradfi/audit.json` md5 337283d4…).** Equities, fixed mode: sd 78, the part against the other names' mean sd 47, p99 216 — a market held to its frozen index. **Equities, order-book mode: sd 245, the own part sd 205 (p90 275, p99 740), the group's mean sd 151 a weekend; the index follows the perpetual (correlation 0.987, the distance at T1 7 bps at the median)** — so the weekend has no anchor until the vendors' price returns, and "the premium to the index" carries nothing: (clxxi)'s second quantity is dead. Commodities, order-book mode: sd 182. Korea: sd 468 (its closure holds the whole US Friday session — news, not thinness). Median dollars traded a name-weekend: equities 21.7 million (the lowest tenth 4), commodities 158.
+- **(clxxix) What it does to the design.** (a) The exploration sample is the 467 equity cells of 18 weekends, not 747 on 39; the fixed-mode cells are a described row of a regime that no longer exists. (b) The own part cannot be "less the group's mean": the group holds leveraged and inverse funds (the per-name table: SOXLUSDT's own sd 340, SOXSUSDT's 620, KORUUSDT's 350) — a fund three times the sector is not "its own" by subtraction. The registration takes the own part against the name's BETA to the group, measured on the open hours before the closure. (c) The power, on the audit's spreads: about five names a side on eighteen weekends is ≈ 180 positions; if a position's hedged day is ≈ 200 bps wide the mean is seen to ≈ 15 … 20 bps and an effect under ≈ 50 is not detectable — a comeback of roughly a sixth of an extreme's move, or more. (d) The cost row does not exist and the weekend's real width is unread (DK1w not given): the read can say "clears the fee and the weekday proxy", not "clears the weekend's spread".
+- **DK1 step (ii): R109 is DRAFTED in §8 on these counts (the heading carries DRAFT; no code beyond the audit's, no bar after T1 read).** Needed from Vadim (fluxtrader2): "R109" (as drafted), or his changes to its Cells, Feature, Rule or Bar lines — before his word nothing of it is run.
 
 **Decision DB (2026-11-27) — after R101: the one-day short book made money on the members' history at two standard errors, and the March read cannot see a mean that size. What is tested next? — WRITTEN 2026-11-27 — DECIDED the same day on Vadim's "DB1" — the block's end.**
 
@@ -18061,6 +18070,64 @@ Code:          written after the registration commit, tested on planted frames o
                build and book (R100's functions with the fold as a parameter), the pooled statistic and its guard
                (`ft2 pooled`), a rehearsal on a planted two-fold market.
 Result:        —
+
+### R109 — DRAFT 2026-12-04 (decision DK1 step (ii); NOT registered — Vadim's word owed): a US stock's or fund's OWN weekend move on its perpetual comes back when the outside price returns — the exploration read on the 18 order-book-mode weekends before F6
+
+```
+ Question:      From Friday 20:00 to Sunday 20:00 New York a stock's perpetual is the only market for it, and since 2026-05-16 even
+                the exchange's index is that perpetual's own order book. On Sunday evening the vendors' price returns and, on
+                Monday morning, the whole market. In plain words: if a name ran up over the weekend by MORE than its group
+                explains, does that extra part come back by the reopening or by Monday's open — enough to pay a taker?
+ Hindsight:     seen before this text: the exchange's rules (P8 (clxxiv)); the audit's label-free tables — counts, the spread of
+                the move from the close to T1, of its part against the group's mean, of the index's move and distance, the
+                dollars traded (P8 (clxxviii), `output/tradfi/audit.json` md5 337283d4…); the times at which the FIXED-mode index
+                stopped and restarted (stamps, no price). NOT seen: any bar of any of these names after T1 of any weekend, in
+                any number; any relation of a move to a later move. The mechanism was written in DK (clxxi) before the audit.
+ Folds:         none of the project's (the names begin 2025-12). The sample is EXPLORATION: closures that begin on or after
+                2026-05-16 00:00 UTC (order-book mode) and reopen 12 h or more before 2026-09-15 00:00 UTC — 18 weekends
+                (`tradfi.cells_plan`). No ledger row. F6's days are not read, fetched or joined.
+ Cells:         the EQUITY rows of `ft2/f5_contract_types.csv` (29 names: US-listed stocks and funds; the two Korean stocks and
+                the five commodities are out of the gate) × those weekends, a name trading at least a day before the closure:
+                467 cells. A cell enters if the name has a beta (below) and 5m bars at the close, at T1, at the entry and at
+                both exits; the count that enters is printed before any statistic.
+ Feature:       T0 = the closure's start, T1 = the reopening − 2 h (`tradfi.LEAD`, fixed before any bar was read). m_i = the
+                perpetual's log move T0 → T1 (bars ending at or before each). g_i = the equal-weight mean of the OTHER cells'
+                moves that weekend. beta_i = the slope of the name's hourly log return on the others' mean hourly return over the
+                hours the index is on vendors' prices in the 20 New York weekdays before T0 (at least 10 weekdays, else no
+                cell), clipped to [−4, 4]. x_i = m_i − beta_i · g_i — the OWN weekend move, known at T1.
+ Rule:          each weekend with n ≥ 10 cells: k = ⌊n / 5⌋; SELL the k highest x, BUY the k lowest, equal size, 10,000 USDT a
+                position; entry at the close of the 5m bar that opens at T1. Two exits, each its own book: (A) the close of the
+                bar that opens at the reopening + 1 h; (B) the close of the bar that opens at 10:00 New York on the first day
+                the US market trades after the closure. A position's hedged return = its side × (the name's log move entry →
+                exit − beta_i × the others' mean move over the same bars).
+ Pricing:       a taker: 5 bps a side (the page says these contracts are discounted — an upper bound), the name's half-spread and
+                impact at 10,000 from `ft2 costwide` run for the 29 names (CY1's frozen coefficients; a WEEKDAY proxy fitted on
+                the twelve — CX1's caveat, and no weekend width is in hand), funding over the hold from `funding_archive`, the
+                hedge 4 bps a position. Rows printed: gross, net of fee only, net of all.
+ Statistic:     per book: M = the mean hedged net return a position; t_w = the mean of the 18 weekend means over their standard
+                error; u and p = M's place in 2,000 draws with x shuffled across the names WITHIN each weekend (one-sided, the
+                registered sign); the two halves (weekends 1–9, 10–18) apart; the MDE = 2.8 × the weekend standard error,
+                printed BEFORE M from the labels' spread alone.
+ Bar:           a book CLEARS if its net-of-all M > 0, p ≤ 0.025 (two books, 0.05 between them), t_w ≥ 2, and the gross mean is
+                positive in both halves. UNDER THE BAR: gross p ≤ 0.025 and net ≤ 0. Otherwise NOT DETECTABLE (the MDE said
+                beside it). One verdict a book; the line's verdict is the better of the two.
+ Described:     no gate — the 176 fixed-mode cells by the same rule (a regime that ended 2026-05-16); the commodities and the
+                Korean pair by their raw move; the plain group-mean own part (no beta); the holiday weekends apart; the rank
+                correlation of x with the hedged move; M by the name's weekend dollars traded (halves).
+ Validity:      (0) `git status` clean, the commit printed; (1) the feature file's `move` equals `output/tradfi/
+                audit_cells.parquet`'s (md5 8ef5fc84…) to 1e-9 on every cell; (2) no bar at or after 2026-09-15 read (asserted);
+                (3) the planted test of the rule, the beta and the shuffle green. A failure voids the run before M.
+ Expectation:   prior that either book CLEARS: one in five. The own move's spread is ≈ 200 bps and its extremes ≈ 300 … 400; a
+                fifth of that coming back is ≈ 60 … 80 a position before costs, a twentieth ≈ 15 — under the cost. The sample
+                sees ≈ 50: a small true comeback reads NOT DETECTABLE and is left there.
+ Licenses:      CLEARS → ONE confirmation sentence on F6's weekends (the same rule, exits, pricing and bar at one book — the one
+                that cleared — on the EQUITY rows of F6's own contract-type file), DRAFTED for Vadim's word and registered
+                before 2027-04-01, read in R91's session after its registered reads; the names' F6 bars fetched in that session
+                only. Anything else → the line PARKED in §7. In either case NO variant on these cells: no other lead, exit,
+                fifth, beta window, group, universe cut, size, side, or the fixed-mode cells as evidence.
+ Code:          to write after the word: `ft2 tradfi read` (the feature, the beta, the two books, the shuffle), its planted
+                test; `costwide` for the 29 names.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
