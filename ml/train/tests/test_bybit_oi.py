@@ -13,6 +13,8 @@ What it asserts:
   5. All or nothing: a pair whose Bybit history starts late, lacks > 1 % of its stamps or
      has a hole over 24 h is Binance's series exactly.
   6. BYBIT_OI without the archive at shift 5 is refused.
+  7. The parquet builder keeps a pair's leading zero rows (a contract at its listing) and
+     refuses a zero after the first positive row, a negative and a missing value.
 """
 import contextlib
 import io
@@ -182,6 +184,32 @@ def test_refused_without_the_archive_at_shift_5():
     print("PASS guard: BYBIT_OI is refused without the archive at shift 5")
 
 
+def test_build_zero_rows():
+    from m3 import bybitoi
+
+    def _csv(values):
+        d = tempfile.mkdtemp()
+        ts = (T0.value // 10**6) + np.arange(len(values)) * 300_000
+        pd.DataFrame({"ts_ms": ts, "open_interest": values}).to_csv(os.path.join(d, f"{SYM}.csv"), index=False)
+        open(os.path.join(d, f"{SYM}.done"), "w").write("x")
+        return d, os.path.join(d, "o", "bybit_oi_5m.parquet")
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        final = bybitoi.build(*_csv([0.0, 0.0, 7.0, 8.0]))
+    got = pd.read_parquet(final)
+    assert list(got["open_interest"]) == [0.0, 0.0, 7.0, 8.0], "leading zeros are kept as fetched"
+    assert "2 leading zero row(s)" in buf.getvalue()
+    for bad in ([5.0, 0.0, 6.0], [5.0, -1.0, 6.0], [5.0, np.nan, 6.0], [0.0, 5.0, 0.0]):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                bybitoi.build(*_csv(bad))
+            raise AssertionError(f"not refused: {bad}")
+        except SystemExit as e:
+            assert SYM in str(e), e
+    print("PASS build: leading zeros kept, an interior zero / negative / missing value refused")
+
+
 if __name__ == "__main__":
     test_unset_is_todays_series()
     test_asof_with_the_shift()
@@ -190,4 +218,5 @@ if __name__ == "__main__":
     test_all_or_nothing()
     test_inclusion_rule_by_hand()
     test_refused_without_the_archive_at_shift_5()
+    test_build_zero_rows()
     print("PASS test_bybit_oi")

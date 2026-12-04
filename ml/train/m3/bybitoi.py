@@ -50,8 +50,21 @@ def build(csv_dir: str, out: str) -> str:
     if not frames:
         raise SystemExit(f"no CSVs under {csv_dir}")
     df = pd.concat(frames, ignore_index=True).sort_values(["symbol", "ts"]).reset_index(drop=True)
-    if (df["open_interest"] <= 0).any() or df["open_interest"].isna().any():
-        raise SystemExit("non-positive or missing open interest in the fetch")
+    # A zero is a true value only while the contract has not traded yet (1000PEPE's listing
+    # row, 2023-05-03 11:25): such leading zeros are kept as fetched and printed. A zero or
+    # a negative after the pair's first positive row, or a missing value anywhere, is a
+    # broken fetch — refused, with the pair and the stamp.
+    oi = df["open_interest"]
+    if oi.isna().any() or (oi < 0).any():
+        bad = df[oi.isna() | (oi < 0)].iloc[0]
+        raise SystemExit(f"negative or missing open interest in the fetch: {bad['symbol']} at {bad['ts']}")
+    started = (oi > 0).groupby(df["symbol"]).cummax()
+    if ((oi == 0) & started).any():
+        bad = df[(oi == 0) & started].iloc[0]
+        raise SystemExit(f"zero open interest after the pair's first positive row: {bad['symbol']} at {bad['ts']}")
+    for sym, n in df[oi == 0].groupby("symbol").size().items():
+        first = df[(df["symbol"] == sym) & (oi > 0)]["ts"].iloc[0]
+        print(f"  {sym}: {n} leading zero row(s) kept as fetched (the contract's listing); first positive row {first:%Y-%m-%d %H:%M}")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     df.to_parquet(out, index=False)
     sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
