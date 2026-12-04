@@ -1553,7 +1553,7 @@ The options:
 
 - **DK1 step (iii) DONE — R109 READ 2026-12-04 15:41 UTC (§8 R109's Result): the line CLEARS.** Book (A) — sell the fifth that ran up most beyond its group over the weekend, buy the fifth that fell most, two hours before the reopening, out an hour after it: **+72.4 bps a position after a taker's costs on 156 positions of 18 weekends (gross +90.5; t_w 3.35; the within-weekend shuffle u 9.2, p < 0.0005; halves +51 / +119)**. Book (B), out on Monday 10:00 New York: +59.4, t_w 1.0 — NOT DETECTABLE. One deviation, before the read and in the code's commit: the cost rows are `cost.wide`'s own formulas on the bars before 2026-09-15, not `ft2 costwide` run (which reads every day of the candle table, F6's September among them). The Result's six caveats stand in front of the number — one sample, a weekday cost row of 1.3 bps a leg, a conventional hedge, the beta, a possibly mechanical reopening minute, no effect on the commodities.
 
-**Decision DL (2026-12-04) — after R109: where is its ONE confirmation read? — WRITTEN 2026-12-04 — OPEN.**
+**Decision DL (2026-12-04) — after R109: where is its ONE confirmation read? — WRITTEN 2026-12-04 — DECIDED 2026-12-04, Vadim's "DL1": the confirmation on F6's weekends; R110 DRAFTED in §8 the same hour — his word on its text is the amendment.**
 
 The question in plain words: R109's Licenses line gives the cleared book one confirmation "on F6's weekends … registered before 2027-04-01, read in R91's session". Writing it, an earlier sentence was not re-read: R108's AMENDMENT line ends "After this block: NOTHING further on F6's cells or days, by anyone's word, before F6 is read." DK (clxxi) checked R99's clause (the coins' cells) and missed this one — said plainly, the error is this session's. R108's sentence was written to stop a seventh and eighth sentence on the coins' F6 book; the stock perpetuals are in none of F6's cells, lists or forecasts. But its letter says "days", and it says "by anyone's word".
 - Known: the confirmation's rule is fixed (book (A), R109's lines unchanged); the names' F6 bars are unfetched and unread; F6's six gates and their 2.39 bar are untouched by a sentence on other names; in April the quote recorder's files (every symbol's bid and ask, from 2026-11-17) are copied to the work VM and may be joined to F6's prices after its reads — so April can price these positions at QUOTED weekend widths on 17 of F6's 26 weekends, which no read before April can.
@@ -1565,7 +1565,7 @@ The question in plain words: R109's Licenses line gives the cleared book one con
 
 **Recommendation: DL1.** It keeps the purpose of R108's sentence (no more forks of the coin book on F6) and breaks only its letter, in the open; it is the only option that tests the rule at real weekend spreads; and it is why DK1 was a December question at all. DL2 is the answer if "by anyone's word" is to mean exactly that.
 
-**Needed from Vadim (fluxtrader2):** "DL1" (the confirmation's text is then drafted for his word — the amendment is that second word), "DL2", or "DL3". No deadline before March; nothing of F6 is touched meanwhile.
+**Needed from Vadim (fluxtrader2):** "DL1" (the confirmation's text is then drafted for his word — the amendment is that second word), "DL2", or "DL3". No deadline before March; nothing of F6 is touched meanwhile. — **His word, 2026-12-04: "DL1".** Before the draft every registration's clause on F6 was grepped: three speak of it — R99's and R106's of F6's CELLS (the coins'), R108's of "cells or days"; R110's AMENDMENT line sets aside R108's only. **Needed now: "R110" (as drafted) or his changes to its Pricing, Bar or Described lines.**
 
 **Decision DB (2026-11-27) — after R101: the one-day short book made money on the members' history at two standard errors, and the March read cannot see a mean that size. What is tested next? — WRITTEN 2026-11-27 — DECIDED the same day on Vadim's "DB1" — the block's end.**
 
@@ -18157,6 +18157,65 @@ Validity (0) the tree clean at 33d3049; (1) PASS — the feature's move equals t
 Described, no gate: the rank correlation of x with the hedged move −0.56 (A), −0.21 (B) (by weekend −0.54, −0.18); plain weekends (14) +101.8 / +89.1 gross (A / B), holiday weekends (4) +46.8 / +27.8; the positions with more dollars traded +96.4 / +134.9, with fewer +84.6 / +18.1; the plain group-mean own part (no beta) +55.9 / +87.0; the fixed-mode cells (99 cells, 16 positions, 4 weekends) +37.1 / +136.9; the commodities' raw fade (95 cells) −8.7 / −23.8; the Korean pair's raw fade (30 cells) +115.7 (A).
 
 **What it says, and what it does not.** A US stock's or fund's weekend move on its perpetual, beyond what its group explains, came back by an hour after the outside price returned: about a quarter of an extreme's move, on every half of the sample, in the names that trade more as in those that trade less — and by Monday morning the same money is still there on average but is no longer distinguishable from the day's noise (book B). Said against it, before anyone leans on it: **(1) it is ONE sample of 18 weekends in one market regime that is seven months old; exploration, not a confirmation. (2) The cost is not the weekend's:** 1.3 bps a leg is a weekday candle proxy; the gross less fee and hedge is 76.5, so the book survives a real half-spread + impact of up to ≈ 38 bps a leg and no more — unread (DK1w). **(3) The hedge is a basket of the weekend's other 13 … 28 names priced at 4 bps a position** — a convention of the coin books, not a quote. **(4) "Own" is as good as the beta:** where a beta is off, a position carries some of the GROUP's move, and a group that itself comes back at the reopening would pay the same book — the registered money is the hedged book's either way, the reading "the name's own part" is not proven by it (the no-beta row pays less, +55.9, which leans toward the own part, no more). **(5) A rank correlation of −0.56 within three hours is large enough to ask whether something at the reopening minute is mechanical** (the index's one-minute switch, the band, a thin book) — the read cannot tell a comeback one can trade into from one that happens in a single print. (6) The commodities do not show it; four holiday weekends show half of it (their reopening hour is unverified in this mode). **By its Licenses line: ONE confirmation sentence on later weekends, book (A)'s rule unchanged; NO variant on these cells.**
+
+### R110 — DRAFT 2026-12-04 (decision DL1; NOT registered — Vadim's word on THIS text owed, and it is the amendment): the ONE confirmation of R109's book (A) on F6's 26 weekends, read in R91's session after its registered reads, priced at the quote recorder's widths
+
+```
+ Question:      R109 found, on 18 weekends before F6, that a US stock's or fund's own weekend move on its perpetual comes back
+                within an hour of the outside price's return: +72 bps a position after a weekday cost row. One sample, a proxy
+                cost. In plain words: on the 26 weekends nobody has looked at, at the spreads actually quoted on those Sunday
+                evenings, does the same book still pay?
+ AMENDMENT:     asked by decision DL1 (Vadim's "DL1", 2026-12-04); his word on THIS text is the explicit yes. What it sets
+                aside, for this one block: R108's "After this block: NOTHING further on F6's cells or days, by anyone's word,
+                before F6 is read." Why it can: these names are in none of F6's cells, lists, forecasts or books (R91's Cells
+                line takes the PERPETUAL rows only), and no number of this block enters any of F6's sentences. What it does not
+                touch: F6's six gates and their 2.39 bar, R104's, R106's and R108's rows, the session's order up to R106. The
+                other two clauses on F6 (R99's "No further rule … on F6's cells", R106's "nothing else is registered on F6's
+                cells") speak of the coins' cells and are not set aside. After this block R108's sentence stands again, whole.
+ Hindsight:     the rule is R109's book (A), read once on 2026-12-04 (§8) — its lines are copied, not chosen again. Nothing of
+                F6's days has been fetched or read for these names; the quote recorder's files have not been opened.
+ Fold:          F6 = 2026-09-17 00:00 → 2027-03-16 00:00 UTC. The weekends whose closure starts on or after F6's start and
+                whose exit bar closes before its end: 26 (Saturdays 2026-09-19 … 2027-03-13; four joined to a holiday:
+                12-26, 01-02, 01-16, 02-13), by `tradfi.closures` as committed at 33d3049.
+ Cells:         the rows of F6's own contract-type file (`ft2/f6_contract_types.csv`, written and committed by the session's
+                `lists` chain) with contract type TRADIFI_PERPETUAL and underlying type exactly EQUITY × those weekends, a name
+                trading at least a day before the closure; a cell enters as in R109 (a beta, 5m bars at the close, T1, the
+                entry and the exit). The names and the count are printed before any bar of theirs is fetched.
+ Feature:       R109's, unchanged (`tradfi.build_cells`): T1 = the reopening − 2 h; the move from the closure's start to T1
+                less beta × the other cells' mean move; beta from the hourly returns of the open hours of the 20 New York
+                weekdays before the closure (at least 10), clipped to [−4, 4]. Bars before F6's start enter the first betas only.
+ Rule:          R109's book (A), unchanged (`tradfi.sides`): n ≥ 10, k = ⌊n / 5⌋, SELL the k highest x, BUY the k lowest,
+                10,000 USDT a position, in at the close of the bar that opens at T1, out at the close of the bar that opens at
+                the reopening + 1 h; the hedged return = side × (the name's move − beta × the others' mean move).
+ Pricing:       a taker: 5 bps a side. A LEG's half-spread: on the weekends the recorder holds (from 2026-11-21; 17 of 26) the
+                median quoted half-spread of the name over the quotes stamped inside the entry (exit) bar; before, R109's proxy
+                row. Impact: R109's proxy row throughout (the recorder has the touch's size only). The hedge: on the recorder's
+                weekends 2 × |beta| × the others' mean quoted half-spread at the same bars, else 4 bps. Funding settled inside
+                the hold. Rows printed: gross, net of fee, net of all.
+ Statistic:     R109's (`tradfi.stats`): M = the mean net-of-all return a position; t_w over the weekend means; u and p from
+                2,000 within-weekend shuffles of x, one-sided; the MDE printed before M from the shuffles alone.
+ Bar:           CONFIRMED: M > 0, t_w ≥ 1.645, p ≤ 0.05. UNDER THE COST: the gross mean passes both and M ≤ 0. Otherwise NOT
+                CONFIRMED. One book, one verdict, its own bar — not one of F6's six.
+ Described:     no gate — the 17 recorder weekends alone and the 9 before; the same positions with R109's proxy cost
+                throughout; the book WITHOUT the hedge (k long, k short); the holiday weekends apart; the share of legs whose
+                touch held under 10,000 USDT; from the recorder's mid-quotes, where the gross is made — before the reopening
+                minute, within ± 1 minute of it, after; book (B)'s exit; R109's and this sample pooled.
+ Validity:      (0) the tree clean, the commit printed; (1) `tradfi.py`'s feature, beta, rule and statistic functions as at
+                33d3049 — the session code re-run on R109's 18 weekends returns its `read.json` gross mean (+90.506) to 1e-6
+                before any F6 bar is read; (2) the exchange's FAQ re-fetched: if it dates a change of the equities' closed-
+                hours index or band inside F6, the weekends from that date are described only, and with fewer than 13 left
+                the gate is NOT READ; (3) the names' 5m bars and funding fetched in the session only, after R106's read; (4)
+                the planted tests green. A failure before M voids this block alone — nothing of R91 … R108.
+ Ledger:        one row, (R110, F6 — the stock perpetuals' weekends).
+ Expectation:   prior that it is CONFIRMED: two in five. R109's +72 is a first sample's number and will shrink; the weekend's
+                quoted spread is unknown and is the likeliest way to fail (UNDER THE COST); the exchange changed these rules
+                twice in 2026. On 26 weekends a net mean under ≈ 30 bps a position will not pass.
+ Licenses:      CONFIRMED → a paper book on the serve host (no order — DH3-no stands) and a decision for Vadim on what, if
+                anything, follows. Anything else → PARKED in §7. Either way F6's weekends are SPENT for this rule: no other
+                lead, exit, fifth, beta, group, size or cost on them.
+ Code:          owed before 2027-04-01: `ft2 tradfi confirm` (the names from F6's file, the fetch, the recorder's widths,
+                validity (1)'s re-run), its planted test, a soft stage after `f6_r106` in `scripts/r91_chain.sh read`.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
