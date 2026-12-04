@@ -665,6 +665,20 @@ other eight limit days sum to +1,106 on 28.
 
 ---
 
+### 4.8 Re-registration of §4.4's served change (hold extension, `persist05`) on the sixth start's ledger — WRITTEN 2026-12-04 on Vadim's "Yes, let's go in proposed order", before the sixth start exists; NOT IN FORCE until its gate
+
+**Why now, and what this is.** §4.4 closed at reading #3 under its two-look rule with three positive contrasts whose lower edges sat within one bps of zero (+21.0 [+0.2, +40.7], +68.1 [−0.4, +168.9], +45.7 [−0.9, +127.5]); reading #4, a description by then, read **+52.4 [+7.2, +113.1]** at 204 trades. §4.4's own last line names the path: *a new registration — a different gate count, not a different rule — is Vadim's decision and a fresh section.* This is that section (BACKLOG row X26). 🔴 The fifth start's ledger suggested it and counts for nothing here: the gate below is read on the **sixth start's** ledger alone.
+
+**The served rule.** §4.4's, unchanged in every constant: at a trade's timer exit bar, the same side with confidence ≥ 0.5500438213348389 extends the hold by 240 minutes, at most twice; arms `policy`, `flat_size`, `live`; the code is the one built 2026-11-09 behind `POLICY_HOLD_EXTENSION` (default false). R5 in `forward.py` is the estimator, unchanged.
+
+**The gate, fixed now — one look.** The sixth start's reading **#4, at 200 closed policy trades**: R5 with **the same sign and the day-bootstrapped interval clear of zero**, on the ledger as it stands, nothing excluded. A miss closes the question as NOT CONFIRMED FORWARD; there is no second look. R5 keeps printing at 50, 100 and 150 as a description and decides nothing there. Why 200 and one look: on the fifth start the interval first cleared at 204, and three looks at 57 / 110 / 154 spent the registration on counts where the half-width was still ± 60–85.
+
+**What deploying it means.** As §4.4's deploy paragraph: a served exit-rule change is a new start (the seventh), the sixth start's ledger backed up and the paper arms cleared with nothing open, `POLICY_HOLD_EXTENSION=true`, Vadim's word.
+
+**Recorded expectation.** About even. The effect has been +21 … +68 at four counts and the folds were positive on every fold and seed (§9.7, NOT CONFIRMED at +25.7 [−23.2, +74.7]); but the lower edge at 204 was +7 on a ledger that had already been looked at three times, and the sixth start's policy arm differs from the fifth's (no daily-loss refusals, so more trades on the days after a loss).
+
+---
+
 ### 4.5 Served change: the row and the exit keyed on the served bar, and a 40 s settle — BUILT 2026-10-21 on Vadim's "Ok, go A plus B"; DEPLOYED 2026-10-21 15:02:33 UTC on his "push and deploy" (deploy record at the end of the section)
 
 **What was wrong.** `serve.py` scores the last *settled* closed bar and reports it (`last_closed_bar_open_time`); `predict.ex` discarded that and stamped the wall clock; the engine floored the wall clock to the grid and recorded each `(pair, bar_ts)` once. In the first two minutes of every bar the served bar was the one that closed five minutes earlier, so the row stamped B carried the B − 10 min bar's close (99.7 % of 57,515 rows) and the order went out at the recording tick — **≈ 7 minutes after the price it was booked at**; the backtest trades at that close (BOOK_WAVE2_PLAN §M1 Result, "The 7-minute clock"). The paper arms were nevertheless bar-exact at both ends — entry at the scored close, exit at the mark, which the signal broadcast kept equal to the latest scored close — so arm-vs-arm readings (R0–R5) were never touched; paper-vs-backtest and paper-vs-pilot comparability were, and the real pilot paid the delay.

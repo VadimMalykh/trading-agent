@@ -1823,6 +1823,131 @@ M3_ERA=walkforward ./scripts/m3.sh -m m3 pathexits --stage confirm --exploration
 
 **Needed from Vadim: nothing** until the read.
 
+### 9.10 X25 — where the call is expressed and what keys its size, on the served recipe's folds: the registration — 🔵 REGISTERED 2026-12-04, before any code or number
+
+**Written 2026-12-04 ≈ 02:30 UTC on Vadim's "Yes, let's go in proposed order" (the brainstorm
+of 2026-12-03/04, BACKLOG row X25), before any line of the harness exists and before any
+number of this section was computed.** Harness `ml/train/m3/pairkey.py`, run as
+`M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 pairkey --stage explore` and then, only for the
+questions whose exploration gate passed and whose table is recorded here, `--stage confirm
+--exploration-recorded --questions <letters>`. **CPU only, inside the analysis container.**
+
+**What had been seen when this was written (stated, because it is what suggested A and B).**
+The fifth start's forward ledger, exported 2026-12-03 (`paper_trades_20261203.csv`), broken
+down by pair, side, confidence quartile and entries-per-hour on the `flat_size` and
+`explore_cov05` arms — TEXTURE, never a registered reading: BTC −21 / −22 net bps a trade at
+the two cuts and ETH +3 / −15 against +16 … +131 on the ten others; the policy cut's top
+confidence quartile +128 against ≤ +23 below it; 241 longs to 13 shorts. Therefore **the
+forward ledger of the fifth start cannot confirm A or B**; the folds below can, and the sixth
+start's ledger after them. Nothing of the fold dumps was opened for this section: no per-pair,
+per-confidence or implied-volatility number on any fold has been computed.
+
+**The three questions.** All three keep the incumbent's entries (`cli.WINNER_SPEC`: coverage
+0.02 on the 240m head, hold 240, side from the model, no cap, the ⅓..5⁄3 ladder keyed on
+`btc_absret_1d`) on era `walkforward_x8` — the twelve fold runs of the recipe that is served
+(§10). Each is one change against that incumbent, each has its own gate, and a question whose
+exploration gate fails closes there without F2/F3 being read for it.
+
+* **A — the traded set: the call without BTC and ETH.** WALKFORWARD §9.3 measured that about
+  40 % of an alt trade's gross is the BTC component and that the alts' beta to BTC is
+  1.18–2.25, so a BTC or ETH trade earns roughly the market part alone against a cost that is
+  not much lower (10.0 bps round trip against 11.1–16.1 on the others, at the verified fee).
+  Arm A = the incumbent's trades whose pair is not `BTCUSDT` or `ETHUSDT`. Both pairs stay in
+  the model's inputs, in the coverage cut's population and in the regime key; under
+  serial-per-pair with no cap the other ten pairs' trades are untouched, so the arm is an
+  exact subset, not a re-simulation (checked: A's trades + the dropped trades = the
+  incumbent's, count and Σ to 1e-9). 🔴 The set {BTC, ETH} is fixed here by the §9.3 argument
+  (the two lowest-beta, market-defining pairs); no other pair may be dropped or added on any
+  outcome, and the per-pair table the harness prints is information only — per-pair results
+  are not seed-stable (NEXT_TRAINING_PLAN §1.3: "there is no per-pair story in this data").
+* **B — the ladder keyed on the trade's own confidence.** Same entries; size
+  `(q + 1) / 3`, q = the quintile of the bar's 240m confidence **among the fold-seed's gated
+  bars** (confidence ≥ the fold-seed's own 0.02 cut, regime value present — the incumbent's
+  selected population, bars not trades), edges at [0.2, 0.4, 0.6, 0.8]. Why not a re-proposal:
+  M3-3's S2 sized by a *fitted* score inside a learned policy that also changed the entries
+  (closed three times); X3 sized by a fitted magnitude and excluded confidence on purpose; R1
+  reads the cut level as a subset. A hand-written ladder on the model's own rank, on the
+  incumbent's entries, has not been run.
+* **C — the ladder keyed on implied volatility.** Same entries; the incumbent's mapping
+  exactly (quintile edges over the fold-seed's whole **bar** population, size `(q + 1) / 3`,
+  the high quintile large) with the key = **Deribit's BTC volatility index (DVOL), the close
+  of the last hourly candle that ended at or before the bar's `ts`** (candle start + 1 h ≤
+  `ts`, so nothing after the bar is used whichever edge `ts` marks). Source:
+  `public/get_volatility_index_data`, `currency=BTC`, `resolution=3600` — probed 2026-12-04
+  from `fluxtrader-1`: rows at 2021-06-01, 2023-01-01 and 2026-11-01; 0 hits for "DVOL",
+  "implied vol" or "Deribit" in `docs/` before today. The incumbent's key is the last 24
+  hours' realised move; this is the options market's forecast of the next 30 days'. A bar
+  with no key keeps the incumbent's size (counted; over 10 % of either fold's trades stops
+  the run, as §9.6 Amendment 1).
+
+**The statistic, fixed now.** For each question, **arm − incumbent, net bps per unit of
+notional**, day-clustered on exit days, by `walkforward.paired_notional_diff_bps` — §9.6's
+statistic. For B and C the fee cancels exactly (same trades, same cost per unit of notional).
+For A it does not, because the dropped pairs are the cheapest: A is read **net of the
+per-pair measured round-trip cost the live rule charges** (`ExecCost`: M3_4's `C_taker` + 2.0
+bps of fee correction — BTC 10.017, ETH 10.057, HYPE 11.125, SOL 11.242, ZEC 11.448, DOGE
+11.538, XRP 11.075, LINK 12.754, 1000PEPE 13.263, AVAX 13.401, ADA 15.733, WLD 16.060),
+transcribed into the harness as a constant and checked against `exec_cost.ex` by a test;
+the same contrast at a uniform 14 is printed for information. **Reported, not deciding:** each
+arm's net per notional at 14 / 11.84 / 5, mean size, max drawdown per fold, the flat arm on
+the same entries and E (incumbent − flat), B − flat and C − flat, the per-trade diffs; for A
+the dropped trades' own net per notional with its interval, the long / short counts and the
+per-pair table.
+
+**Harness checks, before any contrast is read.** (1) `btc_absret_1d` through the overlay path
+reproduces the incumbent SIZED arm exactly on every fold-seed (§9.6's check, 1e-9). (2) A's
+partition, as above. (3) DVOL: hours present ≥ 99 % of the hours of each loaded fold window,
+the longest gap printed. Any failure is fixed first; the registration does not move.
+
+**Exploration gate, per question (F0 + F1).** Passes iff the pooled contrast is **> 0** and
+positive on the **median seed-number**. The stage prints the forecast MDE for the
+confirmation shape (SE × √(D_F0+F1 / 304) × z, 304 = §10.8's recorded F2+F3 day-clusters).
+
+**Confirmation criterion, per question (F2 + F3, once).** **CONFIRMED iff** the pooled
+day-clustered lower bound of the contrast is **> 0 at z = 2.394** — three questions are
+registered together, so each is held to 98.33 % two-sided whether or not the others reach
+this stage — **and** the contrast is positive on the median seed-number. NOT CONFIRMED is
+"not detectable at this power" unless the interval excludes a named effect (E for B and C).
+
+**What each outcome licenses — and nothing more.** CONFIRMED licenses *writing* a
+served-change registration under M3_PROTOCOL §8.3 whose own gate is read on the forward
+ledger (the sixth start's), as §4.4 / §4.6 / §4.7 of M3_5 were. For **A** that registration
+must carry the dropped trades' own net: if it is above zero, dropping them raises the average
+and lowers the total, and the change is argued only where slots or capital bind (the pilot),
+not for the paper arm. For **B** and **C** the ladder edges would be re-derived on the served
+checkpoint's own split (C4), and C needs a DVOL poll in the collector — engineering this
+section does not build. Gate not passed or NOT CONFIRMED closes that question on the folds:
+🔴 no second pair set, confidence mapping, volatility index (ETH's, a term-structure slope, a
+premium over realised) or resolution on F2/F3. Nothing served changes on any outcome.
+
+**Contamination, stated.** These calendar days have been read before: F0+F1 by §9.1–§9.9's
+explorations on the banked era and by §10's W-criteria on this one; F2+F3 by §3/§7, §9.2,
+§9.7 and §10. A confirmation here is one more look at days that have been looked at; that is
+why CONFIRMED licenses a forward gate and not a deploy.
+
+**Expectation, recorded before any number.** **A: small positive on the contrast, not
+detectable at confirmation** — the dropped trades are about a quarter of the ledger and the
+SE of a difference of sub-samples is wide; the dropped trades' own net near zero rather than
+clearly negative. **B: FLAT** — within the traded top 2 % the val family is not monotone
+(the banked 5m family's pooled gross +19.4 at coverage 0.01 against +22.0 at 0.02, M3_PLAN §1.3) and the forward R1 has
+spanned zero at every reading; the forward quartile that suggested it is 64 trades. **C: FLAT
+more likely than not** — the regime observable has changed sign across eras (BOOK_ERA_PLAN
+§R.1; R2 at readings #2–#4), and an index that moves over weeks has few independent values
+inside a five-month fold. A ladder-sized gain (E) on B or C would be a surprise.
+
+**Commands.**
+
+```sh
+./scripts/m3.sh -m m3 validate                                   # C3: must pass first
+./scripts/m3.sh tests/test_pairkey.py                            # the harness on planted dumps
+./scripts/m3.sh -m m3 pairkey --fetch-dvol                       # Deribit -> output/dvol/btc_dvol_1h.csv (sha256 printed)
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 pairkey --stage explore 2>&1 | tee logs/x25_explore_$(date -u +%Y%m%d).log
+# record the checks, the three tables, the MDE forecasts and each gate verdict in this section
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 pairkey --stage confirm --exploration-recorded --questions <passed> 2>&1 | tee logs/x25_confirm_$(date -u +%Y%m%d).log
+```
+
+**Needed from Vadim: nothing** until the read. Claude builds, runs and reads it.
+
 ## §10 — REGISTRATION: the X8 recipe on the folds (era `walkforward_x8`) — WRITTEN 2026-09-24, BEFORE ANY RUN
 
 **Funded by Vadim 2026-09-24** ("1. Yes") after X8's one-split read came back MOVED
