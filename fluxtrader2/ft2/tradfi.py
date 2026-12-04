@@ -253,3 +253,321 @@ ACTIONS = {"cal": cal, "fetch": fetch, "ingest": ingest, "audit": audit}
 
 def main(action: str) -> None:
     ACTIONS[action]()
+
+
+# ================================================================================================ R109 — the read (PLAN §8, registered 2026-12-04)
+REG = "R109"
+R109 = OUT / "r109"
+FIFTH, MIN_N = 5, 10                     # k = n // FIFTH a side, a weekend needs n >= MIN_N cells
+BETA_DAYS, BETA_MIN_DAYS, BETA_CLIP = 20, 10, 4.0
+DRAWS, SEED = 2000, 109
+FEE_BPS, HEDGE_BPS, NOTIONAL = 5.0, 4.0, 10_000
+EXIT_A = pd.Timedelta(hours=1)           # (A): the bar that opens at the reopening + 1 h
+P_BAR, T_BAR = 0.025, 2.0
+FUNDING = Path("data/funding_archive.parquet")
+AUDIT_CELLS_MD5 = "8ef5fc842d147d9684fadc5efc017336"
+
+
+def exit_b(reopen: pd.Timestamp) -> pd.Timestamp:
+    """10:00 New York on the first day the US market trades after the closure (the reopening is 20:00 New York of the day before)."""
+    d = reopen.tz_convert(NY).date() + timedelta(days=1)
+    while d.weekday() >= 5 or d in US_HOLIDAYS:
+        d += timedelta(days=1)
+    return _utc(d, time(10), NY)
+
+
+def _bar_close(s: pd.Series, t: pd.Timestamp) -> float:
+    """The close of the 5m bar that OPENS at t (NaN if there is none)."""
+    try:
+        return float(s.loc[t])
+    except KeyError:
+        return np.nan
+
+
+def hourly(perp: pd.DataFrame) -> pd.DataFrame:
+    """Hourly log returns per name on the UTC hour grid: the close of the bar that opens at hh:55 against the one an hour before; an
+    hour that is not whole, or follows a missing hour, has none. Index = the hour's END, columns = names."""
+    c = perp[perp.open_time.dt.minute == 55]
+    w = c.pivot(index="open_time", columns="symbol", values="close").sort_index()
+    w.index = w.index + pd.Timedelta(minutes=5)
+    r = np.log(w).diff()
+    r[(w.index.to_series().diff() != pd.Timedelta(hours=1)).to_numpy()] = np.nan
+    return r
+
+
+def open_hours(idx: pd.DatetimeIndex, cal: pd.DataFrame) -> np.ndarray:
+    """True for an hour (given by its END) that lies wholly outside every closure [close, reopen)."""
+    ok = np.ones(len(idx), dtype=bool)
+    start = idx - pd.Timedelta(hours=1)
+    for c in cal.itertuples():
+        ok &= ~((idx > c.close) & (start < c.reopen))
+    return ok
+
+
+def beta_window(hr: pd.DataFrame, cal: pd.DataFrame, t0: pd.Timestamp) -> pd.DataFrame:
+    """The hourly returns of the open hours of the BETA_DAYS New York weekdays (Monday–Friday, not a holiday) that end with t0's own."""
+    h = hr[hr.index <= t0]
+    h = h[open_hours(h.index, cal)]
+    day = pd.Series((h.index - pd.Timedelta(hours=1)).tz_convert(NY).date, index=h.index)
+    good = day.map(lambda d: d.weekday() < 5 and d not in US_HOLIDAYS)
+    h, day = h[good.to_numpy()], day[good.to_numpy()]
+    keep = sorted(set(day))[-BETA_DAYS:]
+    m = day.isin(keep).to_numpy()
+    out = h[m].copy()
+    out.attrs["day"] = day[m]
+    return out
+
+
+def betas(win: pd.DataFrame, names_: list[str]) -> dict:
+    """Per name: the slope of its hourly return on the equal-weight mean of the OTHER names' (those with at least BETA_MIN_DAYS
+    weekdays of returns in the window), clipped; a name short of days has none. Two passes: who has the days, then the slopes."""
+    day = win.attrs["day"]
+    have = [s for s in names_ if s in win.columns and day[win[s].notna().to_numpy()].nunique() >= BETA_MIN_DAYS]
+    out = {}
+    for s in have:
+        others = [o for o in have if o != s]
+        if not others:
+            continue
+        g = win[others].mean(axis=1)
+        m = win[s].notna() & g.notna()
+        y, x = win.loc[m, s].to_numpy(), g[m].to_numpy()
+        if len(y) < 20 or x.var() <= 0:
+            continue
+        out[s] = float(np.clip(np.cov(x, y, bias=True)[0, 1] / x.var(), -BETA_CLIP, BETA_CLIP))
+    return out
+
+
+def cost_rows(perp: pd.DataFrame, coef: Path | None = None) -> pd.DataFrame:
+    """`cost.wide`'s rows for these names by its own formulas (`cost.regimes`' day features, `cost._tick`, `cost._pooled_pred`, CY1's
+    frozen coefficients, the spread never under the day's tick) — on the bars handed in, which stop at END: `ft2 costwide` itself
+    reads every day of the candle table, F6's September days among them, and is not run."""
+    from . import cost
+    b = {k: np.asarray(v, dtype="float64") for k, v in json.loads(Path(coef or cost.CY1_COEF).read_text())["coef"].items()}
+    c = perp.sort_values(["symbol", "open_time"]).copy()
+    c["day"] = cost._day(c["open_time"])
+    g = c.groupby(["symbol", "day"], observed=True)
+    d = pd.DataFrame({"range_bps": g.apply(lambda x: ((x["high"] - x["low"]) / x["close"]).mean() * 1e4, include_groups=False),
+                      "dollar_vol": g.apply(lambda x: (x["volume"] * x["close"]).sum(), include_groups=False),
+                      "px": g["close"].mean(), "bars": g.size(), "tick_bps": g.apply(cost._tick, include_groups=False)}).reset_index()
+    d = d[(d["bars"] >= 200) & (d["range_bps"] > 0) & (d["dollar_vol"] > 0) & (d["tick_bps"] > 0)].copy()
+    d["spread_cal_bps"] = np.maximum(cost._pooled_pred(b["spread_cal_bps"], d), d["tick_bps"].to_numpy())
+    d[f"imp_{NOTIONAL}"] = cost._pooled_pred(b[f"imp_{NOTIONAL}"], d)
+    d["leg"] = d["spread_cal_bps"] / 2 + d[f"imp_{NOTIONAL}"]
+    d["day"] = pd.to_datetime(d["day"], utc=True)
+    return d
+
+
+def build_cells(plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, raw: bool = False) -> pd.DataFrame:
+    """Per (name, weekend) that ENTERS: the move T0 → T1 (m), the beta, the others' mean move (g), x = m − beta·g, and — the LABELS,
+    read only here — the name's log move from the entry bar to each exit bar, less beta × the others' mean move over the same bars
+    (hA, hB, bps; unsigned). `raw`: no beta and no others (beta 0) — the described rows of the commodities and the Korean pair."""
+    P = {k: g.set_index("open_time").close.sort_index() for k, g in perp.groupby("symbol")}
+    hr = None if raw else hourly(perp)
+    out = []
+    for sat, w in plan.groupby("saturday"):
+        t0, reopen = w.close.iloc[0], w.reopen.iloc[0]
+        t1 = reopen - LEAD
+        ta, tb = reopen + EXIT_A, exit_b(reopen)
+        bt = {s: 0.0 for s in w.symbol} if raw else betas(beta_window(hr, cal, t0), list(w.symbol))
+        rows = []
+        for s in w.symbol:
+            p = P.get(s)
+            if p is None or s not in bt:
+                continue
+            r = {"symbol": s, "saturday": sat, "holiday": bool(w.holiday.iloc[0]), "t0": t0, "t1": t1, "ta": ta, "tb": tb, "beta": bt[s],
+                 "p0": _at(p, t0), "p1": _at(p, t1), "pe": _bar_close(p, t1), "pa": _bar_close(p, ta), "pb": _bar_close(p, tb)}
+            if all(np.isfinite(r[k]) and r[k] > 0 for k in ("p0", "p1", "pe", "pa", "pb")):
+                rows.append(r)
+        c = pd.DataFrame(rows)
+        if c.empty:
+            continue
+        c["m"] = np.log(c.p1 / c.p0) * 1e4
+        c["rA"], c["rB"] = np.log(c.pa / c.pe) * 1e4, np.log(c.pb / c.pe) * 1e4
+        n = len(c)
+        for col, o in (("m", "g"), ("rA", "gA"), ("rB", "gB")):
+            c[o] = (c[col].sum() - c[col]) / (n - 1) if n > 1 else np.nan
+        if raw:
+            c["x"], c["hA"], c["hB"] = c.m, c.rA, c.rB
+        else:
+            c["x"], c["hA"], c["hB"] = c.m - c.beta * c.g, c.rA - c.beta * c.gA, c.rB - c.beta * c.gB
+        c["n"] = n
+        out.append(c)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def price(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame) -> pd.DataFrame:
+    """Per cell and book: the two legs' half-spread + impact (the proxy's rows of the entry's and the exit's UTC day; a day without a
+    row takes the name's median row) and the funding settled inside the hold, in bps of a LONG's cost (a short receives it)."""
+    L = legs.set_index(["symbol", "day"]).leg
+    med = legs.groupby("symbol").leg.median()
+    F = {k: g.set_index("ts").rate.sort_index() for k, g in funding.groupby("symbol")}
+    c = c.copy()
+    te = c.t1 + pd.Timedelta(minutes=5)
+    for b, tx in (("A", c.ta + pd.Timedelta(minutes=5)), ("B", c.tb + pd.Timedelta(minutes=5))):
+        leg, fund = [], []
+        for s, a, z in zip(c.symbol, te, tx):
+            leg.append(sum(L.get((s, t.normalize()), med.get(s, np.nan)) for t in (a, z)))
+            f = F.get(s)
+            fund.append(float(f[(f.index > a) & (f.index <= z)].sum()) * 1e4 if f is not None else 0.0)
+        c[f"legs{b}"], c[f"fund{b}"] = leg, fund
+    return c
+
+
+def sides(x: np.ndarray, wk: np.ndarray) -> np.ndarray:
+    """The rule: per weekend with n >= MIN_N cells, −1 (SELL) for the k = n // FIFTH highest x, +1 (BUY) for the k lowest, else 0."""
+    s = np.zeros(len(x))
+    for w in np.unique(wk):
+        i = np.flatnonzero(wk == w)
+        if len(i) < MIN_N:
+            continue
+        k = len(i) // FIFTH
+        o = i[np.argsort(x[i], kind="stable")]
+        s[o[:k]], s[o[-k:]] = 1.0, -1.0
+    return s
+
+
+def book(c: pd.DataFrame, b: str, s: np.ndarray) -> dict:
+    """The positions' returns in bps: gross = side × h; fee = gross − 2 fees; net = fee − the two legs − side × funding − the hedge."""
+    on = s != 0
+    gross = s[on] * c[f"h{b}"].to_numpy()[on]
+    fee = gross - 2 * FEE_BPS
+    net = fee - c[f"legs{b}"].to_numpy()[on] - s[on] * c[f"fund{b}"].to_numpy()[on] - HEDGE_BPS
+    return {"on": on, "gross": gross, "fee": fee, "net": net, "week": c.saturday.to_numpy()[on]}
+
+
+def _tw(v: np.ndarray, wk: np.ndarray) -> tuple[float, float, int]:
+    m = pd.Series(v).groupby(wk).mean()
+    se = float(m.std(ddof=1) / np.sqrt(len(m))) if len(m) > 1 else np.nan
+    return float(m.mean()), se, int(len(m))
+
+
+def stats(c: pd.DataFrame, b: str, order: list, draws: int = DRAWS, seed: int = SEED) -> dict:
+    """One book's registered numbers. The MDE comes FIRST, from the shuffle alone (the labels' spread; the real x is not used)."""
+    rng = np.random.default_rng(seed)
+    x, wk = c.x.to_numpy(), c.saturday.to_numpy()
+    idx = {w: np.flatnonzero(wk == w) for w in np.unique(wk)}
+    dg, dn, ds_ = np.empty(draws), np.empty(draws), np.empty(draws)
+    for j in range(draws):
+        xs = x.copy()
+        for i in idx.values():
+            xs[i] = x[rng.permutation(i)]
+        d = book(c, b, sides(xs, wk))
+        dg[j], dn[j], ds_[j] = d["gross"].mean(), d["net"].mean(), _tw(d["net"], d["week"])[1]
+    out = {"book": b, "draws": draws, "null_sd_gross": float(dg.std(ddof=1)), "null_mean_gross": float(dg.mean()), "null_mean_net": float(dn.mean())}
+    out["mde"] = 2.8 * float(np.median(ds_))
+    print(f"  book {b}: MDE (2.8 × the weekend standard error of the net mean, the median over {draws} shuffles — no real x) = {out['mde']:.1f} bps a position; the shuffle's sd of the gross mean {out['null_sd_gross']:.1f}", flush=True)
+    k = book(c, b, sides(x, wk))
+    wm, wse, nw = _tw(k["net"], k["week"])
+    half = {w: (0 if i < len(order) / 2 else 1) for i, w in enumerate(order)}
+    hv = np.array([half[w] for w in k["week"]])
+    out.update({"positions": int(k["on"].sum()), "weekends": nw, "M_gross": float(k["gross"].mean()), "M_fee": float(k["fee"].mean()), "M_net": float(k["net"].mean()),
+                "weekend_mean_net": wm, "se_w": wse, "t_w": wm / wse if wse and wse > 0 else np.nan,
+                "u_net": float((k["net"].mean() - dn.mean()) / dn.std(ddof=1)), "p_net": float((dn >= k["net"].mean()).mean()),
+                "u_gross": float((k["gross"].mean() - dg.mean()) / dg.std(ddof=1)), "p_gross": float((dg >= k["gross"].mean()).mean()),
+                "half1_gross": float(k["gross"][hv == 0].mean()) if (hv == 0).any() else np.nan,
+                "half2_gross": float(k["gross"][hv == 1].mean()) if (hv == 1).any() else np.nan})
+    out["verdict"] = verdict(out)
+    return out
+
+
+def verdict(s: dict) -> str:
+    if s["M_net"] > 0 and s["p_net"] <= P_BAR and s["t_w"] >= T_BAR and s["half1_gross"] > 0 and s["half2_gross"] > 0:
+        return "CLEARS"
+    if s["p_gross"] <= P_BAR and s["M_net"] <= 0:
+        return "UNDER THE BAR"
+    return "NOT DETECTABLE"
+
+
+def _load_perp(symbols: list[str]) -> pd.DataFrame:
+    import pyarrow.dataset as ds
+    f = (ds.field("symbol").isin(symbols)) & (ds.field("open_time") < END.to_pydatetime())
+    p = ds.dataset(CANDLES).to_table(columns=["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"], filter=f).to_pandas()
+    p["symbol"] = p.symbol.astype(str)
+    assert p.open_time.max() < END                                   # validity (2)
+    return p
+
+
+def _desc(c: pd.DataFrame, s: np.ndarray, cols=("A", "B")) -> dict:
+    on = s != 0
+    return {"cells": int(len(c)), "positions": int(on.sum()), "weekends": int(pd.Series(c.saturday.to_numpy()[on]).nunique()),
+            **{f"M_gross_{b}": round(float((s[on] * c[f"h{b}"].to_numpy()[on]).mean()), 1) if on.any() else None for b in cols}}
+
+
+def read() -> None:
+    """R109, ONCE: validity, the cells, the MDE, then the two books and the described rows → output/tradfi/r109/."""
+    import hashlib
+    import os
+    from scipy.stats import spearmanr
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit("R109: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (R109 / "read.json").exists():
+        raise SystemExit("R109 is READ — output/tradfi/r109/read.json exists; it is read once")
+    R109.mkdir(parents=True, exist_ok=True)
+    md5 = hashlib.md5((OUT / "audit_cells.parquet").read_bytes()).hexdigest()
+    if md5 != AUDIT_CELLS_MD5:
+        raise SystemExit(f"R109 VOID: the audit's cells file is {md5}, registered {AUDIT_CELLS_MD5}")
+    nm = names()
+    plan_all = cells_plan(nm)
+    perp = _load_perp(list(nm.symbol))
+    eq = list(nm.symbol[nm.utype == "EQUITY"])
+    cal = closures("EQUITY", date(2025, 12, 1), END.date())
+    plan = plan_all[(plan_all.utype == "EQUITY") & (plan_all["mode"] == "orderbook")]
+    pe = perp[perp.symbol.isin(eq)]
+    c = build_cells(plan, pe, cal)
+    # validity (1): the feature's move is the audit's, cell for cell
+    a = pd.read_parquet(OUT / "audit_cells.parquet")
+    j = c.merge(a[["symbol", "saturday", "move"]], on=["symbol", "saturday"], how="left")
+    worst = float((j.m - j.move).abs().max())
+    if not (j.move.notna().all() and worst < 1e-9):
+        raise SystemExit(f"R109 VOID: the feature's move differs from the audit's (max {worst})")
+    order = sorted(plan.saturday.unique())
+    print(f"{REG}: commit {commit}; cells planned {len(plan)} on {len(order)} weekends; ENTER {len(c)} ({c.symbol.nunique()} names, {c.saturday.nunique()} weekends; "
+          f"per weekend {c.groupby('saturday').size().min()} … {c.groupby('saturday').size().max()}); validity (1) PASS (max |Δ| {worst:.1e}), (2) PASS", flush=True)
+    print(f"  beta: median {c.beta.median():.2f}, 5 % {c.beta.quantile(0.05):.2f}, 95 % {c.beta.quantile(0.95):.2f}, clipped {int((c.beta.abs() >= BETA_CLIP).sum())}", flush=True)
+    legs = cost_rows(pe)
+    fund = pd.read_parquet(FUNDING, columns=["symbol", "ts", "rate"])
+    fund = fund[fund.symbol.astype(str).isin(eq) & (fund.ts < END)].assign(symbol=lambda d: d.symbol.astype(str))
+    c = price(c, legs, fund)
+    print(f"  cost rows {len(legs)} name-days; a leg's half-spread + impact at {NOTIONAL:,}: median {legs.leg.median():.1f} bps, 90 % {legs.leg.quantile(0.9):.1f}; "
+          f"cells without a cost row: {int(c[['legsA', 'legsB']].isna().any(axis=1).sum())}", flush=True)
+    if c[["legsA", "legsB"]].isna().any().any():
+        raise SystemExit("R109 VOID: a cell without a cost row")
+    c["side"] = sides(c.x.to_numpy(), c.saturday.to_numpy())
+    c.to_parquet(R109 / "cells.parquet", index=False)
+    print("the MDE, before M:", flush=True)
+    res = {b: stats(c, b, order) for b in ("A", "B")}
+    for b, s in res.items():
+        print(f"  book {b} — **{s['verdict']}**: net of all {s['M_net']:+.1f} bps a position (fee only {s['M_fee']:+.1f}, gross {s['M_gross']:+.1f}) on {s['positions']} positions, {s['weekends']} weekends; "
+              f"t_w {s['t_w']:+.2f} (se {s['se_w']:.1f}); shuffle: net u {s['u_net']:+.2f} p {s['p_net']:.4f}, gross u {s['u_gross']:+.2f} p {s['p_gross']:.4f}; halves gross {s['half1_gross']:+.1f} / {s['half2_gross']:+.1f}", flush=True)
+    rank = {"CLEARS": 2, "UNDER THE BAR": 1, "NOT DETECTABLE": 0}
+    line = max(res.values(), key=lambda s: rank[s["verdict"]])["verdict"]
+    # ---- the described rows: no gate
+    s0 = sides(c.x.to_numpy(), c.saturday.to_numpy())
+    d = {}
+    for b in ("A", "B"):
+        d[f"rank_corr_x_h{b}"] = round(float(spearmanr(c.x, c[f"h{b}"]).statistic), 4)
+        d[f"rank_corr_by_weekend_h{b}"] = round(float(np.mean([spearmanr(g.x, g[f"h{b}"]).statistic for _, g in c.groupby("saturday") if len(g) >= MIN_N])), 4)
+    for lab, m in (("holiday_weekends", c.holiday.to_numpy()), ("plain_weekends", ~c.holiday.to_numpy())):
+        d[lab] = _desc(c[m].reset_index(drop=True), s0[m])
+    vol = a.set_index(["symbol", "saturday"]).dollar_vol.reindex(pd.MultiIndex.from_frame(c[["symbol", "saturday"]])).to_numpy()
+    hi = vol >= np.nanmedian(vol[s0 != 0])
+    d["positions_more_dollars_traded"], d["positions_fewer_dollars_traded"] = _desc(c[hi].reset_index(drop=True), s0[hi]), _desc(c[~hi].reset_index(drop=True), s0[~hi])
+    plain = c.assign(x=c.m - c.g, hA=c.rA - c.gA, hB=c.rB - c.gB)
+    d["plain_group_mean_own_part"] = _desc(plain, sides(plain.x.to_numpy(), plain.saturday.to_numpy()))
+    fx = build_cells(plan_all[(plan_all.utype == "EQUITY") & (plan_all["mode"] == "fixed")], pe, cal)
+    d["fixed_mode_cells"] = _desc(fx, sides(fx.x.to_numpy(), fx.saturday.to_numpy())) if len(fx) else {"cells": 0}
+    for ut, cols in (("COMMODITY", ("A", "B")), ("KR_EQUITY", ("A",))):
+        pl = plan_all[(plan_all.utype == ut) & (plan_all["mode"] == "orderbook")]
+        r = build_cells(pl, perp[perp.symbol.isin(list(nm.symbol[nm.utype == ut]))], cal, raw=True)
+        d[f"{ut.lower()}_raw_fade"] = _desc(r, -np.sign(r.x.to_numpy()), cols) if len(r) else {"cells": 0}
+    rec = {"registration": REG, "read_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "verdict": line, "books": res,
+           "cells_planned": int(len(plan)), "cells_entered": int(len(c)), "weekends": [str(w) for w in order], "audit_cells_md5": md5,
+           "beta": {"median": float(c.beta.median()), "p05": float(c.beta.quantile(0.05)), "p95": float(c.beta.quantile(0.95))},
+           "leg_bps_median": float(legs.leg.median()), "described": d}
+    (R109 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REG} READ — the line: **{line}**")
+    print("described (no gate):", json.dumps(d, indent=1, default=str))
+
+
+ACTIONS["read"] = read

@@ -753,7 +753,7 @@ def main(argv=None):
     sec.add_argument("action", choices=["fetch", "build"])
     tfi = sub.add_parser("tradfi", help="P8 (decision DK1): the stock / ETF / commodity perpetuals around their cash market's closed hours, the label-free audit — cal: the closure calendar; "
                                         "fetch / ingest: the 5m index bars before F6 (the work VM); audit: counts and spreads of the closure move to two hours before the reopening (see ft2/tradfi.py)")
-    tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit"])
+    tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "read"])
     sqz = sub.add_parser("squeeze", help="P8 (decision DC1): the one-day squeeze on the training span F1+F2 — count: the LABEL-FREE count of the name-days (ranks 1–120) with an "
                                          "outcome bar, a whole path and each input known at 00:00; timestamps only → output/squeeze/ (see ft2/squeeze.py)")
     sqz.add_argument("action", choices=["count", "read", "forward"])
