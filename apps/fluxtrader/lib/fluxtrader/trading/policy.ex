@@ -261,10 +261,21 @@ defmodule FluxTrader.Trading.Policy do
   @doc "§4.6's UTC entry-hour set (WALKFORWARD §9.2, fixed 2026-09-10). `config_test.exs` pins it."
   def entry_hours, do: @entry_hours
 
+  # M3_5_INTEGRATION §4.9 — the two market-defining pairs the A/B pair takes no entry on
+  # once the filter is in force. Licensed by WALKFORWARD §9.10 (X25-A, CONFIRMED 2026-12-04);
+  # registered and built the same day; NOT IN FORCE until the sixth start's reading #4 passes
+  # R6 — `PolicyEngine` passes it as `ctx.excluded_pairs` only when `:policy_pair_filter` is
+  # set, and only for the `policy` and `flat_size` arms (`explore_cov05` stays unfiltered).
+  # Both pairs stay served, scored and in the cut's population; only the entry is withheld.
+  @excluded_pairs ["BTCUSDT", "ETHUSDT"]
+
+  @doc "§4.9's excluded pairs (frozen 2026-12-04). `config_test.exs` pins it."
+  def excluded_pairs, do: @excluded_pairs
+
   @doc """
   The served rule's name as `/api/health` reports it (M3_PROTOCOL §9.6): the M3-2 selection,
-  with `_ext2` after the hold when §4.4's extension is in force and `_hours16` at the end
-  when §4.6's hour filter is. A bare boolean means the extension alone (the first call shape).
+  with `_ext2` after the hold when §4.4's extension is in force, `_hours16` at the end
+  when §4.6's hour filter is, and `_excl2` after that when §4.9's pair filter is. A bare boolean means the extension alone (the first call shape).
   """
   def rule_name(opts \\ [])
   def rule_name(ext?) when is_boolean(ext?), do: rule_name(hold_extension: ext?)
@@ -272,7 +283,8 @@ defmodule FluxTrader.Trading.Policy do
   def rule_name(opts) when is_list(opts) do
     ext = if Keyword.get(opts, :hold_extension, false), do: "_ext#{@hold_extension_max}", else: ""
     hours = if Keyword.get(opts, :hour_filter, false), do: "_hours#{length(@entry_hours)}", else: ""
-    "cov0.02_hold240#{ext}_rqnone_mcnone_SIZED#{hours}"
+    excl = if Keyword.get(opts, :pair_filter, false), do: "_excl#{length(@excluded_pairs)}", else: ""
+    "cov0.02_hold240#{ext}_rqnone_mcnone_SIZED#{hours}#{excl}"
   end
 
   @doc """
@@ -404,6 +416,8 @@ defmodule FluxTrader.Trading.Policy do
     * `:entry_hours` — §4.6's UTC hour set, or `nil` / absent = every hour (today's rule).
       A bar outside the set is `:hour_excluded`, tested before serial-per-pair so a freed
       pair may take a later in-set bar (§9.2's re-simulated arm, not a sub-sample).
+    * `:excluded_pairs` — §4.9's pair list, or `nil` / absent = every pair (today's rule).
+      A bar at or above the cut on a listed pair is `:pair_excluded`, tested with the hour.
 
   Returns `{:enter, decision}` or `{:skip, reason}`. Every skip names its reason, because
   "the system placed no trades today" and "the system is broken" have to be distinguishable
@@ -425,6 +439,9 @@ defmodule FluxTrader.Trading.Policy do
 
       ctx[:entry_hours] != nil and bar.ts.hour not in ctx[:entry_hours] ->
         {:skip, :hour_excluded}
+
+      ctx[:excluded_pairs] != nil and bar.pair in ctx[:excluded_pairs] ->
+        {:skip, :pair_excluded}
 
       MapSet.member?(ctx[:open_pairs] || MapSet.new(), bar.pair) ->
         {:skip, :position_open}

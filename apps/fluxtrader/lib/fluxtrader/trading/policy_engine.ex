@@ -233,6 +233,10 @@ defmodule FluxTrader.Trading.PolicyEngine do
        # Off until its gate passes; `POLICY_HOUR_FILTER=true` only with the sixth start.
        hour_filter:
          Keyword.get(opts, :hour_filter, Application.get_env(:fluxtrader, :policy_hour_filter, false)) == true,
+       # M3_5 §4.9's pair filter (`Policy.excluded_pairs/0` as `ctx.excluded_pairs` on the A/B
+       # pair). Off until R6 passes at the sixth start's reading #4 and Vadim's word deploys it.
+       pair_filter:
+         Keyword.get(opts, :pair_filter, Application.get_env(:fluxtrader, :policy_pair_filter, false)) == true,
        checkpoint: nil,
        served_interval: nil,
        served_closed_bars: nil,
@@ -303,7 +307,12 @@ defmodule FluxTrader.Trading.PolicyEngine do
        hold_minutes: state.spec.hold_minutes,
        # The rule in force by name (M3_PROTOCOL §9.6), and §4.4's extension knob: a deployed
        # binary says which exit rule it runs without anyone reading its environment.
-       rule: Policy.rule_name(hold_extension: state.hold_extension, hour_filter: state.hour_filter),
+       rule:
+         Policy.rule_name(
+           hold_extension: state.hold_extension,
+           hour_filter: state.hour_filter,
+           pair_filter: state.pair_filter
+         ),
        hold_extension: %{
          enabled: state.hold_extension,
          max_extensions: Policy.hold_extension_max(),
@@ -313,6 +322,11 @@ defmodule FluxTrader.Trading.PolicyEngine do
        hour_filter: %{
          enabled: state.hour_filter,
          hours: Policy.entry_hours(),
+         arms: [@policy_arm, @control_arm]
+       },
+       pair_filter: %{
+         enabled: state.pair_filter,
+         excluded: Policy.excluded_pairs(),
          arms: [@policy_arm, @control_arm]
        },
        signal_horizon_m: state.spec.signal_horizon_m,
@@ -668,7 +682,8 @@ defmodule FluxTrader.Trading.PolicyEngine do
       regime_edges: bar.regime_edges,
       open_pairs: open[@policy_arm],
       open_count: MapSet.size(open[@policy_arm]),
-      entry_hours: entry_hours(state)
+      entry_hours: entry_hours(state),
+      excluded_pairs: excluded_pairs(state)
     }
 
     case Policy.decide(state.spec, bar, ctx) do
@@ -726,7 +741,8 @@ defmodule FluxTrader.Trading.PolicyEngine do
       regime_edges: bar.regime_edges,
       open_pairs: open[@control_arm],
       open_count: MapSet.size(open[@control_arm]),
-      entry_hours: entry_hours(state)
+      entry_hours: entry_hours(state),
+      excluded_pairs: excluded_pairs(state)
     }
 
     case Policy.decide_flat(state.spec, bar, ctx) do
@@ -752,6 +768,11 @@ defmodule FluxTrader.Trading.PolicyEngine do
   # keeps recording the rule at every hour.
   defp entry_hours(%{hour_filter: true}), do: Policy.entry_hours()
   defp entry_hours(_state), do: nil
+
+  # M3_5 §4.9: the pairs the A/B pair takes no entry on when the filter is in force; `nil`
+  # (every pair) otherwise and always for the explore arm, which keeps recording both pairs.
+  defp excluded_pairs(%{pair_filter: true}), do: Policy.excluded_pairs()
+  defp excluded_pairs(_state), do: nil
 
   # The exploratory arm: `Policy.decide/3` again with one field of the ctx changed — the cut.
   # Paper, never risk-checked, and its skips are not counted: `skips` on /api/health is the

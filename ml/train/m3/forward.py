@@ -79,6 +79,12 @@ HOUR_SET = {0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 18, 21, 22}
 # The cut is `backtest.coverage_threshold(conf, 0.05)` on the same population as CUTS
 # (repaired era, seed s2, eight pairs, horizon 240) — derived 2026-09-15 with the ledger at
 # 7 signal bars; on that population 0.02 reproduces the served cut to the digit.
+# R6 (added 2026-12-04, M3_5 §4.9, before the ledger it gates exists): the policy arm's rows
+# without the two market-defining pairs against all of its rows — X25-A (WALKFORWARD §9.10)
+# carried forward. An exact subset (serial per pair, no cap), so no arm is needed to read it.
+# `Policy.excluded_pairs/0` is the served side; `config_test.exs` pins it.
+R6_DROPPED = ("BTCUSDT", "ETHUSDT")
+
 EXT_CUT = 0.5500438213348389   # X8″ seed 3's split, 2026-10-04 (U12 seed 2: 0.6179307699203491)
 EXT_MAX = 2
 EXT_HOLD = pd.Timedelta(minutes=240)
@@ -347,6 +353,27 @@ def reading_hours(led: Ledger) -> None:
     print(_contrast_line("in − excluded", inside, outside))
 
 
+def reading_pairs(led: Ledger) -> dict:
+    """R6 — M3_5 §4.9: the policy arm without BTCUSDT and ETHUSDT minus all of its rows.
+
+    The gate (one look, the sixth start's reading #4): the contrast positive and its interval
+    clear of zero. The dropped rows' own line is printed beside it and decides nothing."""
+    p = led.arm(ARM_POLICY)
+    drop = p["pair"].isin(R6_DROPPED)
+    kept, dropped = p[~drop], p[drop]
+    print(f"\nR6  the traded set — §4.9: policy rows without {' and '.join(R6_DROPPED)} vs all policy rows")
+    print(f"  all      {_fmt(clustered(p))}")
+    print(f"  kept     {_fmt(clustered(kept))}")
+    print(f"  dropped  {_fmt(clustered(dropped))}"
+          + (f"  ({len(dropped) / len(p):.0%} of rows)" if len(p) else ""))
+    print(_contrast_line("kept − all", kept, p))
+    r = bootstrap_contrast(kept, p)
+    passed = bool(r["draws"] > 0 and r["diff"] > 0 and r["lo"] > 0)
+    print(f"  §4.9's gate as it would read here (decides only at the sixth start's reading #4): "
+          f"{'positive, interval clear of zero' if passed else 'not met'}")
+    return {**r, "n_kept": len(kept), "n_dropped": len(dropped), "passed": passed}
+
+
 def reading_counterfactual(led: Ledger) -> None:
     """R4 — the daily-loss-limit counterfactual (M3_FIDELITY_RESULTS §4.2).
 
@@ -487,6 +514,7 @@ def run(path: str, bars_path: str | None = None) -> int:
     reading_regime(led)
     reading_hours(led)
     reading_counterfactual(led)
+    reading_pairs(led)
     if bars_path:
         bars = load_bars(bars_path)
         bad = check_bars(led, bars)

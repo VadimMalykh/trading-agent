@@ -121,6 +121,9 @@ defmodule FluxTrader.Trading.ConfigTest do
     assert Policy.hold_extension_max() == 2
     # §4.6's hour set — WALKFORWARD §9.2's, recorded 2026-09-10; a literal, as the cut is.
     assert Policy.entry_hours() == [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 18, 21, 22]
+    # §4.9's excluded pairs — X25-A's (WALKFORWARD §9.10), frozen 2026-12-04; `forward.py`'s
+    # R6_DROPPED is the Python side.
+    assert Policy.excluded_pairs() == ["BTCUSDT", "ETHUSDT"]
 
     assert Policy.frozen_regime_edges() == [
              0.003849115688353777,

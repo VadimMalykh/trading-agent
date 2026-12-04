@@ -1041,4 +1041,49 @@ defmodule FluxTrader.Trading.PolicyEngineTest do
     assert PolicyEngine.status().rule == "cov0.02_hold240_rqnone_mcnone_SIZED"
     assert PolicyEngine.status().hour_filter.enabled == false
   end
+
+  # ------------------------------------------------------------ M3_5 §4.9: the pair filter
+  #
+  # Built 2026-12-04 (BACKLOG E13), NOT in force: `pair_filter: true` is deployed only after
+  # R6 passes at the sixth start's reading #4, on Vadim's word.
+
+  test "§4.9 on: a top-2% BTC bar is skipped as :pair_excluded on the A/B pair and the pilot's source, and taken by the explore arm" do
+    fill_the_diagnostic_window(DateTime.utc_now())
+
+    start_engine_seq([[signal(symbol: "BTCUSDT", confidence: 0.95), signal(symbol: "ETHUSDT", confidence: 0.95)]], regime(0.05),
+      pair_filter: true
+    )
+
+    :ok = PolicyEngine.refresh()
+
+    assert Ledger.open_trades("policy") == []
+    assert Ledger.open_trades("flat_size") == []
+    assert Ledger.open_trades("live") == []
+    assert length(Ledger.open_trades("explore_cov05")) == 2
+    assert PolicyEngine.status().skips[:pair_excluded] == 2
+    assert %{open_positions: 0} = RiskManager.get_stats()
+    assert PolicyEngine.status().rule == "cov0.02_hold240_rqnone_mcnone_SIZED_excl2"
+    assert PolicyEngine.status().pair_filter == %{enabled: true, excluded: ["BTCUSDT", "ETHUSDT"], arms: ["policy", "flat_size"]}
+  end
+
+  test "§4.9 on: the same bar on another pair trades on both arms as today" do
+    fill_the_diagnostic_window(DateTime.utc_now())
+    start_engine_seq([[signal(symbol: "SOLUSDT", confidence: 0.95)]], regime(0.05), pair_filter: true)
+    :ok = PolicyEngine.refresh()
+
+    assert [_] = Ledger.open_trades("policy")
+    assert [_] = Ledger.open_trades("flat_size")
+    assert PolicyEngine.status().skips[:pair_excluded] == nil
+  end
+
+  test "§4.9 off (the default): a BTC bar trades, and the rule's name has no exclusion" do
+    fill_the_diagnostic_window(DateTime.utc_now())
+    start_engine_seq([[signal(symbol: "BTCUSDT", confidence: 0.95)]], regime(0.05))
+    :ok = PolicyEngine.refresh()
+
+    assert [_] = Ledger.open_trades("policy")
+    assert PolicyEngine.status().skips[:pair_excluded] == nil
+    assert PolicyEngine.status().rule == "cov0.02_hold240_rqnone_mcnone_SIZED"
+    assert PolicyEngine.status().pair_filter.enabled == false
+  end
 end

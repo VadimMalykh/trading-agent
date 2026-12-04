@@ -100,6 +100,47 @@ def test_extended_ledger_rows_reconstruct_as_themselves():
     assert abs(cf["net_bps"].sum() - p["net_bps"].sum()) < 1e-9
 
 
+
+def _r6(trades):
+    with tempfile.TemporaryDirectory() as d:
+        lp = os.path.join(d, "l.csv")
+        pd.DataFrame(trades).to_csv(lp, index=False)
+        led = F.load(lp)
+    with contextlib.redirect_stdout(io.StringIO()):
+        return F.reading_pairs(led)
+
+
+def test_r6_is_kept_minus_all_per_notional_by_hand():
+    # M3_5 §4.9. Day 1: BTC size 1 at +10 bps raw, SOL size 2 at +60. Day 2: ETH size 1 at +5,
+    # ZEC size 1 at +30. net = raw·size − 12·size, so per notional: all (10+120+5+30)/5 − 12,
+    # kept (120+30)/3 − 12; the cost is uniform in this fixture and cancels.
+    trades = [_trade(1, "BTCUSDT", 1.0, 100.0, 100.10), _trade(2, "SOLUSDT", 2.0, 100.0, 100.60),
+              _trade(3, "ETHUSDT", 1.0, 100.0, 100.05, entry_off_h=24),
+              _trade(4, "ZECUSDT", 1.0, 100.0, 100.30, entry_off_h=24)]
+    r = _r6(trades)
+    assert (r["n_kept"], r["n_dropped"]) == (2, 2)
+    assert abs(r["diff"] - (150 / 3 - 165 / 5)) < 1e-6
+    assert F.R6_DROPPED == ("BTCUSDT", "ETHUSDT")
+
+
+def test_r6_gate_needs_the_interval_clear_of_zero_and_is_zero_without_the_two_pairs():
+    # Twelve days on which the alt beats BTC every day: the contrast is positive on every draw.
+    trades, i = [], 0
+    for d in range(12):
+        for pair, px in (("BTCUSDT", 99.90 - 0.01 * d), ("SOLUSDT", 100.50 + 0.02 * d)):
+            i += 1
+            trades.append(_trade(i, pair, 1.0, 100.0, px, entry_off_h=24 * d))
+    r = _r6(trades)
+    assert r["diff"] > 0 and r["lo"] > 0 and r["passed"]
+    # The sign flipped: never a pass.
+    flipped = [dict(t, pair={"BTCUSDT": "SOLUSDT", "SOLUSDT": "BTCUSDT"}[t["pair"]]) for t in trades]
+    assert not _r6(flipped)["passed"]
+    # No BTC / ETH row at all (the rule already in force): kept IS all, the contrast is 0, no pass.
+    alts = [t for t in trades if t["pair"] == "SOLUSDT"]
+    r = _r6(alts)
+    assert r["n_dropped"] == 0 and r["diff"] == 0.0 and not r["passed"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -146,6 +146,12 @@ if config_env() != :test do
   config :fluxtrader,
          :policy_hour_filter,
          System.get_env("POLICY_HOUR_FILTER", "false") in ~w(true 1 yes)
+
+  # M3_5 §4.9's pair filter (`Policy.excluded_pairs/0`). false = today's rule; true only on
+  # Vadim's word after R6 passes at the sixth start's reading #4.
+  config :fluxtrader,
+         :policy_pair_filter,
+         System.get_env("POLICY_PAIR_FILTER", "false") in ~w(true 1 yes)
 end
 
 # Magic-link sign-in for the web UI (`FluxTraderWeb.Auth`). On iff AUTH_ALLOWED_EMAILS is

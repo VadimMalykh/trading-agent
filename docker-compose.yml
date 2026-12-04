@@ -44,6 +44,8 @@ services:
       POLICY_HOLD_EXTENSION: ${POLICY_HOLD_EXTENSION:-false}
       # M3_5 §4.6's hour filter and §4.7's daily-loss switch — built, NOT in force; sixth start only.
       POLICY_HOUR_FILTER: ${POLICY_HOUR_FILTER:-false}
+      # M3_5 §4.9's pair filter (no entries on BTCUSDT / ETHUSDT) — built, NOT in force until its gate.
+      POLICY_PAIR_FILTER: ${POLICY_PAIR_FILTER:-false}
       MAX_DAILY_LOSS_PCT: ${MAX_DAILY_LOSS_PCT:-0.05}   # "off" = §4.7
       ML_INFERENCE_URL: http://ml_inference:8001
       # Serve/product gate. Eval (run 20260723) showed gate<=0.50 trades ~100% of

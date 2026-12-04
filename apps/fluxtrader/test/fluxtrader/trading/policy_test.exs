@@ -292,6 +292,11 @@ defmodule FluxTrader.Trading.PolicyTest do
       assert Policy.rule_name(hour_filter: true) == "cov0.02_hold240_rqnone_mcnone_SIZED_hours16"
       assert Policy.rule_name(hold_extension: true, hour_filter: true) ==
                "cov0.02_hold240_ext2_rqnone_mcnone_SIZED_hours16"
+
+      assert Policy.rule_name(pair_filter: true) == "cov0.02_hold240_rqnone_mcnone_SIZED_excl2"
+
+      assert Policy.rule_name(hold_extension: true, hour_filter: true, pair_filter: true) ==
+               "cov0.02_hold240_ext2_rqnone_mcnone_SIZED_hours16_excl2"
     end
   end
 
@@ -336,6 +341,54 @@ defmodule FluxTrader.Trading.PolicyTest do
       # An excluded hour on a held pair names the hour: the bar is dropped before the pair test.
       assert {:skip, :hour_excluded} =
                Policy.decide(Policy.spec(), excluded, %{ctx | open_pairs: MapSet.new(["BTCUSDT"])})
+    end
+  end
+
+  describe "excluded_pairs — M3_5 §4.9's pair filter, built 2026-12-04, not in force" do
+    setup do
+      %{
+        bar: %{pair: "BTCUSDT", confidence: 0.80, side: 1, price: 100_000.0, ts: ~U[2026-08-28 10:05:00Z], gated: false},
+        ctx: %{threshold: 0.75, regime: 0.05, regime_edges: [0.01, 0.02, 0.03, 0.04], open_pairs: MapSet.new(), open_count: 0}
+      }
+    end
+
+    test "the list is the two market-defining pairs, frozen 2026-12-04" do
+      assert Policy.excluded_pairs() == ["BTCUSDT", "ETHUSDT"]
+    end
+
+    test "no list in the ctx (today's rule): BTC and ETH enter", %{bar: bar, ctx: ctx} do
+      for pair <- ["BTCUSDT", "ETHUSDT", "SOLUSDT"] do
+        b = %{bar | pair: pair}
+        assert {:enter, _} = Policy.decide(Policy.spec(), b, ctx)
+        assert {:enter, _} = Policy.decide(Policy.spec(), b, Map.put(ctx, :excluded_pairs, nil))
+      end
+    end
+
+    test "with the list: BTC and ETH are :pair_excluded on both arms, every other pair enters unchanged", %{bar: bar, ctx: ctx} do
+      on = Map.put(ctx, :excluded_pairs, Policy.excluded_pairs())
+
+      for pair <- Policy.excluded_pairs() do
+        b = %{bar | pair: pair}
+        assert {:skip, :pair_excluded} = Policy.decide(Policy.spec(), b, on)
+        assert {:skip, :pair_excluded} = Policy.decide_flat(Policy.spec(), b, on)
+      end
+
+      for pair <- ["SOLUSDT", "HYPEUSDT", "1000PEPEUSDT"] do
+        b = %{bar | pair: pair}
+        assert Policy.decide(Policy.spec(), b, on) == Policy.decide(Policy.spec(), b, ctx)
+        assert Policy.decide_flat(Policy.spec(), b, on) == Policy.decide_flat(Policy.spec(), b, ctx)
+        assert {:enter, _} = Policy.decide(Policy.spec(), b, on)
+      end
+    end
+
+    test "the pair test comes after the cut and the hour, before serial-per-pair", %{bar: bar, ctx: ctx} do
+      on = Map.put(ctx, :excluded_pairs, Policy.excluded_pairs())
+      assert {:skip, :below_coverage} = Policy.decide(Policy.spec(), %{bar | confidence: 0.5}, on)
+
+      assert {:skip, :hour_excluded} =
+               Policy.decide(Policy.spec(), %{bar | ts: ~U[2026-08-28 16:05:00Z]}, Map.put(on, :entry_hours, Policy.entry_hours()))
+
+      assert {:skip, :pair_excluded} = Policy.decide(Policy.spec(), bar, %{on | open_pairs: MapSet.new(["BTCUSDT"])})
     end
   end
 end
