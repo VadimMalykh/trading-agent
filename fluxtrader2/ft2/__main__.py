@@ -715,9 +715,10 @@ def main(argv=None):
                                     "the three frozen files' forecasts), r91 / r98 / r99 (the reads behind their own guards), order (the ledger's F6 rows, the next read); selfcheck = the selection code on F5's "
                                     "blocks against the frozen F5 list, label-free. Everything but selfcheck, wholecheck, srcplan and order refuses before F6's last bar (see ft2/f6.py). "
                                     "spot / coinbase / korea / hl / wiki = the hourly sources extended in time for the names their frozen lists keep (ft2/f6src.py; a failed step leaves the "
-                                    "source as it was); srcplan = what those steps will find on this disk, any day, no value read")
+                                    "source as it was); srcplan = what those steps will find on this disk, any day, no value read. rows91 / rows93 / rows98 / rows99 / rows99fetch / rows99e = the DESCRIBED "
+                                    "rows of each block from the saved fills, legs and forecasts, after its ledger row (ft2/f6rows.py; they decide nothing)")
     f6p.add_argument("action", choices=["lists", "selfcheck", "klines", "funding", "metrics", "mix", "costmerge", "cover", "build", "r91", "r98", "r99", "order", "wholecheck",
-                                        "srcplan", "spot", "coinbase", "korea", "hl", "wiki"])
+                                        "srcplan", "spot", "coinbase", "korea", "hl", "wiki", "rows91", "rows93", "rows98", "rows99", "rows99fetch", "rows99e"])
     f6p.add_argument("rest", nargs="*", help="costmerge: OLD NEW OUT")
     pdt = sub.add_parser("predata", help="decision CU1: the Data line for the members before F1 (ft2/screen_members_pre.csv) — 5m klines of 2021-09/10, the spot, Coinbase and "
                                          "Bithumb hours of 2021-11 → 2023-03 for the frozen lists' names; every old row checked; no label → output/predata/ (see ft2/predata.py)")

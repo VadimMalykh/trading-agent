@@ -28,7 +28,9 @@ The order (scripts/r91_chain.sh runs it; R91's When line):
              stamp — R91's Forecast line; `build` records each step's outcome and still leaves a source that cannot be BUILT absent
              in its place, named. `srcplan`: any day, no value read.
 
-Not written yet (the next session's): the described rows of each block.
+  rows91 · rows93 · rows98 · rows99 · rows99fetch · rows99e
+             the DESCRIBED rows of each block (ft2/f6rows.py, written 2026-12-06; the `read` chain's last, soft steps) — from the fills, legs
+             and forecasts the reads saved; each refuses until its registration's (·, F6) row is in the ledger; they decide nothing.
 """
 from __future__ import annotations
 
@@ -495,7 +497,10 @@ def main(action: str, args: list[str] | None = None) -> None:
             raise SystemExit("f6 costmerge OLD NEW OUT")
         costmerge(*args)
         return
-    if action not in acts:
+    if action.startswith("rows"):
+        from . import f6rows
+        acts = f6rows.ACTIONS
+    elif action not in acts:
         from . import f6src
         acts = f6src.ACTIONS
     acts[action]()

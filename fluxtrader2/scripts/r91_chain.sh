@@ -103,6 +103,18 @@ case "${1:-}" in
       echo "$(date -u +%H:%M:%S) PAUSED f6_r110 (not a void) — the FAQ changed: read output/logs/f6_r110.log, then relaunch with FT2_R110_FAQ=none|YYYY-MM-DD"
     fi
     ledger
+    # The DESCRIBED rows of R91 / R93 / R98 / R99 (ft2/f6rows.py, written 2026-12-06) — after every gated sentence, each SOFT: they decide
+    # nothing and write no ledger row; a table that cannot be made is printed VOID inside its file, a step that fails leaves every read
+    # standing. rows99 makes R99's Described (c)(D) (R99's rule on R98's forecast → output/allbook/r99c/); its (E) needs the archive's
+    # trades for those legs (data/r99c_tape/), then R93's maker on them. Tables: output/f6/rows/{r91,r93,r98,r99,r99e}.md
+    soft f6_rows91 python -u -m ft2 f6 rows91
+    soft f6_rows93 python -u -m ft2 f6 rows93
+    soft f6_rows98 python -u -m ft2 f6 rows98
+    soft f6_rows99 python -u -m ft2 f6 rows99
+    soft f6_rows99_fetch  python -u -m ft2 f6 rows99fetch
+    soft f6_rows99_fetch2 python -u -m ft2 f6 rows99fetch
+    soft f6_rows99e python -u -m ft2 f6 rows99e
+    ledger
     python -u -m ft2 f6 order
     echo "$(date -u +%H:%M:%S) F6_READ_DONE" ;;
   *) echo "usage: r91_chain.sh lists|data|read"; exit 2 ;;
