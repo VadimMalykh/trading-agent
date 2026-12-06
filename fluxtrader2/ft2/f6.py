@@ -497,6 +497,10 @@ def main(action: str, args: list[str] | None = None) -> None:
             raise SystemExit("f6 costmerge OLD NEW OUT")
         costmerge(*args)
         return
+    if action == "n60":                                                          # R108 (II): the next sixty's chain (ft2/f6next.py)
+        from . import f6next
+        f6next.main(args)
+        return
     if action.startswith("rows"):
         from . import f6rows
         acts = f6rows.ACTIONS

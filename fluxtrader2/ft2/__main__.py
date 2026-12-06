@@ -318,6 +318,11 @@ def cmd_f6(args):
     f6.main(args.action, args.rest)
 
 
+def cmd_pooled(args):
+    from . import pooled
+    pooled.main(args.action)
+
+
 def cmd_predata(args):
     from . import predata
     predata.main(args.action)
@@ -718,8 +723,12 @@ def main(argv=None):
                                     "source as it was); srcplan = what those steps will find on this disk, any day, no value read. rows91 / rows93 / rows98 / rows99 / rows99fetch / rows99e = the DESCRIBED "
                                     "rows of each block from the saved fills, legs and forecasts, after its ledger row (ft2/f6rows.py; they decide nothing)")
     f6p.add_argument("action", choices=["lists", "selfcheck", "klines", "funding", "metrics", "mix", "costmerge", "cover", "build", "r91", "r98", "r99", "order", "wholecheck",
-                                        "srcplan", "spot", "coinbase", "korea", "hl", "wiki", "rows91", "rows93", "rows98", "rows99", "rows99fetch", "rows99e"])
-    f6p.add_argument("rest", nargs="*", help="costmerge: OLD NEW OUT")
+                                        "srcplan", "spot", "coinbase", "korea", "hl", "wiki", "rows91", "rows93", "rows98", "rows99", "rows99fetch", "rows99e", "n60"])
+    f6p.add_argument("rest", nargs="*", help="costmerge: OLD NEW OUT; n60: the step (lists, klines, funding, metrics, mix, costmerge OLD NEW OUT, spot, coinbase, korea, hl, wiki, cover, build, book, selfcheck) — "
+                                             "R108 (II), F6's next sixty (ft2/f6next.py)")
+    pld = sub.add_parser("pooled", help="R108 (PLAN §8): R99's unchanged one-day book pooled over F6 + F7 — read: validity, P60 (the sixty) and P120 (the 120 names) against t ≥ 2.05, the ledger's one row; "
+                                        "once, in F7's session on or after 2027-10-01 10:00 UTC, after F7's own reads. order: what the ledger and the disk hold of its conditions, any day (see ft2/pooled.py)")
+    pld.add_argument("action", choices=["read", "order"])
     pdt = sub.add_parser("predata", help="decision CU1: the Data line for the members before F1 (ft2/screen_members_pre.csv) — 5m klines of 2021-09/10, the spot, Coinbase and "
                                          "Bithumb hours of 2021-11 → 2023-03 for the frozen lists' names; every old row checked; no label → output/predata/ (see ft2/predata.py)")
     pdt.add_argument("action", choices=["klines", "klinescheck", "spot", "coinbase", "korea"])
@@ -929,7 +938,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "tradfi": cmd_tradfi, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "tradfi": cmd_tradfi, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":

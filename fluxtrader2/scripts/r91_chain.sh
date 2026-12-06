@@ -4,6 +4,9 @@
 #   ./fluxtrader2/scripts/vm.sh bgsh f6a 'bash scripts/r91_chain.sh lists'    # the member lists → output/f6/  (then: copy into ft2/, COMMIT, push)
 #   ./fluxtrader2/scripts/vm.sh bgsh f6b 'bash scripts/r91_chain.sh data'     # the Data line, the cost rows, the features-only cover — no label
 #   ./fluxtrader2/scripts/vm.sh bgsh f6c "FT2_COMMIT=$(git rev-parse --short HEAD) bash scripts/r91_chain.sh read"   # the build, then the reads in their registered order — ONCE (R110 last; it needs the commit's id)
+# R108 (II), F6's NEXT SIXTY (ft2/f6next.py) — a fourth chain in two stages, AFTER `read` (its build waits for R106's ledger row):
+#   ./fluxtrader2/scripts/vm.sh bgsh f6d 'bash scripts/r91_chain.sh nextlists'   # ranks 61–120 → output/f6/next60/  (then: copy into ft2/, COMMIT, push)
+#   ./fluxtrader2/scripts/vm.sh bgsh f6e 'bash scripts/r91_chain.sh next'        # their Data line, cost rows, hourly sources, cover, build, book → described rows, NO gate, NO ledger row
 # Logs: output/logs/f6a.log / f6b.log / f6c.log (the job's name differs from the steps'). A step that is done is skipped on a relaunch.
 # `ft2 f6 …` refuses before 2027-04-01 10:00 UTC (decision DI1: the archive publishes March's funding file on 04-01, ≈ 08:30 UTC); the
 # funding step fails without a funding row in F6's last day. The chain's exit (done or failed) arms a poweroff 30 minutes later; kill the
@@ -117,5 +120,41 @@ case "${1:-}" in
     ledger
     python -u -m ft2 f6 order
     echo "$(date -u +%H:%M:%S) F6_READ_DONE" ;;
-  *) echo "usage: r91_chain.sh lists|data|read"; exit 2 ;;
+  nextlists)
+    echo "$(date -u +%H:%M:%S) member lists: $(md5sum $LISTS | cut -c1-32 | tr '\n' ' ')"
+    step f6_n60_lists python -u -m ft2 f6 n60 lists                  # validity (1): its ranks 1–60 are the frozen member list row for row, or nothing is written
+    tail -30 output/logs/f6_n60_lists.log
+    md5sum output/f6/next60/screen_next60_f6.csv output/f6/next60/screen_next60_f6_coins.csv output/f6/next60/f6_next60_contract_types.csv ;;
+  next)
+    N60="ft2/screen_next60_f6.csv ft2/screen_next60_f6_coins.csv ft2/f6_next60_contract_types.csv"
+    echo "$(date -u +%H:%M:%S) lists: $(md5sum $N60 | cut -c1-32 | tr '\n' ' ')"
+    echo "$(date -u +%H:%M:%S) md5 before: $(md5sum $FILES $SRC | cut -c1-32 | tr '\n' ' ')"
+    df -h --output=avail . | tail -1
+    ledger
+    step f6_n60_klines  python -u -m ft2 f6 n60 klines               # R91's Data line on these lists; before-copies tagged f6n (the member tier's new rows are old rows here)
+    step f6_n60_funding python -u -m ft2 f6 n60 funding
+    step f6_n60_metrics python -u -m ft2 f6 n60 metrics
+    step f6_n60_mix     python -u -m ft2 f6 n60 mix
+    NAMES=$(python -c 'from ft2 import f6next; print(" ".join(f6next.names()))')
+    echo "$(date -u +%H:%M:%S) cost names: $(echo $NAMES | wc -w); cost file before: $(md5sum data/cost_daily_wide.parquet | cut -c1-32)"
+    cp -n data/cost_daily_wide.parquet data/cost_daily_wide_before_f6n.parquet || true
+    costwide_aside_n60() {
+      local rc=0
+      python -u -m ft2 costwide --symbols $NAMES --start 2026-03-01 || rc=$?
+      if [[ $rc -eq 0 ]]; then mv data/cost_daily_wide.parquet data/cost_daily_wide_f6n_new.parquet; fi
+      cp data/cost_daily_wide_before_f6n.parquet data/cost_daily_wide.parquet
+      return $rc
+    }
+    step f6_n60_costwide costwide_aside_n60
+    step f6_n60_costmerge python -u -m ft2 f6 n60 costmerge data/cost_daily_wide_before_f6n.parquet data/cost_daily_wide_f6n_new.parquet data/cost_daily_wide.parquet
+    echo "$(date -u +%H:%M:%S) cost file after: $(md5sum data/cost_daily_wide.parquet | cut -c1-32)"
+    for s in spot coinbase korea hl wiki; do soft "f6_n60_src_$s" python -u -m ft2 f6 n60 "$s"; done   # soft: a failed step puts its table back as THIS chain found it
+    echo "$(date -u +%H:%M:%S) md5 after:  $(md5sum $FILES $SRC | cut -c1-32 | tr '\n' ' ')"
+    step f6_n60_cover python -u -m ft2 f6 n60 cover
+    step f6_n60_build python -u -m ft2 f6 n60 build                  # validity (2), the tier's ONE build, the frozen file's forecast; no statistic
+    step f6_n60_book  python -u -m ft2 f6 n60 book                   # R99's rule on it; the tier's row and the 120 names' row for F6 — DESCRIBED, no gate
+    ledger
+    cat output/f6/next60/rows.md
+    echo "$(date -u +%H:%M:%S) F6_NEXT_DONE" ;;
+  *) echo "usage: r91_chain.sh lists|data|read|nextlists|next"; exit 2 ;;
 esac
