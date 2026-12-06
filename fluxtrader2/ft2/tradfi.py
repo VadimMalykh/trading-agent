@@ -18,6 +18,9 @@ raw under data/raw/external/binance_tradfi_rules/):
   ft2 tradfi fetch    the 36 names' 5m index bars from the archive (the work VM) → data/raw/external/binance_tradfi/
   ft2 tradfi ingest   → data/tradfi_index_5m.parquet (rows before END only)
   ft2 tradfi audit    the label-free tables → output/tradfi/audit.json, audit_cells.parquet (features to T1 only)
+  ft2 tradfi read     R109 (read ONCE 2026-12-04; refuses a second run)
+  ft2 tradfi confirm  R110: R109's book (A) ONCE on F6's 26 weekends — the last step of `scripts/r91_chain.sh read`, after R106; refuses before
+                      the session (2027-04-01 10:00 UTC) and without R106's row. The section at the end of this file.
 """
 from __future__ import annotations
 
@@ -572,3 +575,511 @@ def read() -> None:
 
 
 ACTIONS["read"] = read
+
+
+# ================================================================================================ R110 — the confirmation on F6's weekends (PLAN §8, registered 2026-12-04)
+# `ft2 tradfi confirm`: R109's book (A), unchanged, ONCE on F6's 26 weekends, in R91's session after R106's read. Everything above this
+# line is as at the read (33d3049) and is not edited: the feature, the beta, the rule and the statistic are `build_cells`, `sides`, `book`
+# and `stats` themselves. New here: the names (F6's own contract-type file), the bars and funding in their OWN root (fetched in the session
+# only — never `candles_5m_archive`), the pricing at the quote recorder's widths, the two validity checks, R110's bar.
+#   - A quote is "inside a bar" by its `poll_ms` (the recorder's clock when the request was sent — DATA.md's known-at stamp), bar open ≤
+#     poll < bar open + 5 min. A bar without a quote of the name, or a weekend before RECORDER_FROM, takes the proxy's half-spread.
+#   - `book` subtracts the flat HEDGE_BPS itself, so the cell's own hedge enters through the legs column: legsA = the two legs + the hedge
+#     − HEDGE_BPS. The hedge is 2 × |beta| × the mean of the OTHER cells' quoted half-spreads of that weekend, pooled over the entry and
+#     the exit bar; HEDGE_BPS where no other cell has a quote.
+#   - Validity (2) is a person's judgement: a FAQ text that differs from 2026-12-04's STOPS the run before any F6 bar of these names is
+#     fetched (exit 3, nothing spent); it is relaunched with FT2_R110_FAQ=none (no dated change of the equities' closed-hours index or
+#     band inside F6) or FT2_R110_FAQ=YYYY-MM-DD (the weekends from that Saturday on are described only).
+REG110 = "R110"
+R110 = OUT / "r110"
+FOLD110 = "F6 — the stock perpetuals' weekends"       # the ledger's row, as registered
+QUOTES = Path("data/raw/external/binance_quotes_live")
+RULES = Path("data/raw/external/binance_tradfi_rules")
+FAQ_CODE, FAQ_1204, FAQ_1204_MD5 = "fe7dcdf24f1943d98b368f5f9f744398", RULES / "faq_tradfi_20261204.txt", "e32b08f2"       # the md5's first eight (PLAN P8 (clxxiv))
+R109_READ_MD5, R109_GROSS_A = "de31dca39919027df33efd2026151a66", 90.506
+RECORDER_FROM = date(2026, 11, 21)        # the first Saturday whose Sunday evening the recorder holds (live since 2026-11-17)
+WEEKENDS110, HOLIDAY110 = 26, {date(2026, 12, 26), date(2027, 1, 2), date(2027, 1, 16), date(2027, 2, 13)}
+T110, P110, MIN_GATE_WEEKENDS = 1.645, 0.05, 13
+BAR = pd.Timedelta(minutes=5)
+FAQ_WATCH = ("price index", "index price", "deviation", "constraint", "closed", "closure", "weekend", "holiday", "ewma", "orderbook", "order book", "mark price", "±",
+             "trading hours", "market hours")
+
+
+def _f6_span() -> tuple[pd.Timestamp, pd.Timestamp]:
+    from . import allbook
+    return allbook.F6_START, allbook.F6_END
+
+
+def f6_names(types: Path | str | None = None) -> pd.DataFrame:
+    """R110's Cells line: the rows of F6's own contract-type file with contract type TRADIFI_PERPETUAL and underlying type exactly EQUITY
+    (`f6.lists` writes the file from exchangeInfo at the read: a name delisted before the session has no row and is out)."""
+    if types is None:
+        from . import f6
+        types = f6.TYPES_CSV
+    d = pd.read_csv(types)
+    d = d[(d.contract_type == "TRADIFI_PERPETUAL") & (d.underlying_type == "EQUITY")].copy()
+    d["onboard"] = pd.to_datetime(d.onboard_date, unit="ms", utc=True)
+    return d.rename(columns={"underlying_type": "utype"})[["symbol", "utype", "onboard"]].sort_values("onboard").reset_index(drop=True)
+
+
+def f6_plan(nm: pd.DataFrame, start: pd.Timestamp | None = None, end: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Every (name, weekend) of the fold: the closure starts at or after its start, book (A)'s exit bar closes before its end, the name
+    trading a day before the closure (`cells_plan`). No price."""
+    if start is None or end is None:
+        start, end = _f6_span()
+    p = cells_plan(nm, end=end)
+    return p[(p.close >= start) & (p.reopen + EXIT_A + BAR <= end)].reset_index(drop=True)
+
+
+def f6_fetch(nm: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp) -> dict:
+    """Validity (3): the names' 5m bars (monthly files from the month the first betas reach back to, the last month by daily files to the
+    fold's last day) and their funding months → RAW, this line's own root. A failed or corrupt file is exit 2 — nothing is read yet."""
+    from . import archive
+    last = (end - pd.Timedelta(days=1)).date()
+    months = [m for m in archive.months_between((start - pd.Timedelta(days=45)).date(), last) if m < f"{last:%Y-%m}"]
+    fmonths = archive.months_between(start.date(), last)
+    per, tot = {}, {}
+    for r in nm.itertuples():
+        a = archive.fetch_monthly("klines", r.symbol, sub="5m", months=months, root=RAW)
+        b = archive.fetch_daily("klines", r.symbol, last.replace(day=1), last, sub="5m", root=RAW)
+        f = archive.fetch_monthly("fundingRate", r.symbol, months=fmonths, root=RAW)
+        per[r.symbol] = {"months": a, "days": b, "funding": f}
+        for x in (a, b, f):
+            for k, v in x.items():
+                tot[k] = tot.get(k, 0) + v
+        print(f"{r.symbol:14s} months {a} | days {b} | funding {f}", flush=True)
+    rep = {"months": [months[0], months[-1]], "days": [str(last.replace(day=1)), str(last)], "funding_months": [fmonths[0], fmonths[-1]], "totals": tot, "per_name": per}
+    print("fetch totals", tot, flush=True)
+    if tot.get("err", 0) or tot.get("bad", 0):
+        raise SystemExit(2)
+    return rep
+
+
+def _ok_zips(folder: Path, pattern: str) -> list[Path]:
+    return [f for f in sorted(folder.glob(pattern)) if f.with_suffix(".zip.ok").exists()]
+
+
+def _load_f6(symbols: list[str], end: pd.Timestamp, root: Path | None = None) -> pd.DataFrame:
+    """The names' 5m bars from this line's own root, a bar once, nothing at or after `end`."""
+    from . import data
+    root = RAW if root is None else root
+    parts = []
+    for s in symbols:
+        p, n = data.kline_part(s, [s], files=_ok_zips(root / "klines" / s, f"{s}-5m-*.zip"))
+        if n:
+            parts.append(p.assign(symbol=s))
+    if not parts:
+        raise SystemExit(f"{REG110} VOID: no 5m bar of any name under {root / 'klines'}")
+    p = pd.concat(parts, ignore_index=True)
+    p = p[p.open_time < end].sort_values(["symbol", "open_time"]).reset_index(drop=True)
+    assert p.open_time.max() < end
+    return p[["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"]]
+
+
+def _load_f6_funding(symbols: list[str], end: pd.Timestamp, root: Path | None = None) -> pd.DataFrame:
+    root = RAW if root is None else root
+    parts = []
+    for s in symbols:
+        for f in _ok_zips(root / "fundingRate" / s, "*.zip"):
+            d = pd.read_csv(f)
+            parts.append(pd.DataFrame({"symbol": s, "ts": pd.to_datetime(d["calc_time"], unit="ms", utc=True).dt.round("s"), "rate": d["last_funding_rate"].astype(float)}))
+    if not parts:
+        return pd.DataFrame({"symbol": pd.Series(dtype=str), "ts": pd.Series(dtype="datetime64[ns, UTC]"), "rate": pd.Series(dtype=float)})
+    out = pd.concat(parts, ignore_index=True)
+    return out[out.ts < end].drop_duplicates(["symbol", "ts"], keep="last").sort_values(["symbol", "ts"]).reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------------------------------------------- the recorder's quotes
+def quote_windows(plan: pd.DataFrame, recorder_from: date = RECORDER_FROM) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Per recorder weekend: half an hour before the entry bar … five minutes after exit (A)'s bar, and exit (B)'s bar."""
+    out = []
+    for w in plan.drop_duplicates("saturday").itertuples():
+        if w.saturday >= recorder_from:
+            tb = exit_b(w.reopen)
+            out += [(w.reopen - LEAD - pd.Timedelta(minutes=30), w.reopen + EXIT_A + 2 * BAR), (tb, tb + BAR)]
+    return out
+
+
+def load_quotes(symbols: list[str], windows: list, root: Path | None = None) -> tuple[dict, dict]:
+    """The recorder's rows of these names with `poll_ms` inside a window: name → frame indexed by the poll's time (bid, ask, their sizes,
+    mid, the half-spread in bps of mid, each side's touch in USDT). Rows with a non-positive or crossed touch are dropped. A day file that
+    is absent, or ends in a broken gzip member, is named in the second value — its bars take the proxy."""
+    import gzip
+    import zlib
+    root = QUOTES if root is None else root
+    want = set(symbols)
+    W = sorted((int(a.value // 10**6), int(b.value // 10**6)) for a, b in windows)
+    days = sorted({d for a, b in windows for d in pd.date_range(a.floor("D"), (b - pd.Timedelta(milliseconds=1)).floor("D"), freq="D")})
+    rows, info = [], {"day_files": 0, "missing_files": [], "broken_files": [], "rows": 0}
+    for d in days:
+        p = root / f"quotes_{d:%Y%m%d}.csv.gz"
+        if not p.exists():
+            info["missing_files"].append(p.name)
+            continue
+        info["day_files"] += 1
+        lo = int(d.value // 10**6)
+        w = [(a, b) for a, b in W if a < lo + 86_400_000 and b > lo]
+        stop = max(b for _, b in w)
+        try:
+            with gzip.open(p, "rt") as f:
+                for ln in f:
+                    x = ln.rstrip("\n").split(",")
+                    if len(x) != 7 or x[1] not in want:
+                        continue
+                    try:
+                        t = int(x[0])
+                        if t >= stop:                              # the file is written in the polls' order
+                            break
+                        if any(a <= t < b for a, b in w):
+                            rows.append((t, x[1], float(x[2]), float(x[3]), float(x[4]), float(x[5])))
+                    except ValueError:
+                        continue
+        except (EOFError, OSError, zlib.error) as e:
+            info["broken_files"].append(f"{p.name}: {e!r}"[:160])
+    q = pd.DataFrame(rows, columns=["poll_ms", "symbol", "bid", "bid_qty", "ask", "ask_qty"])
+    q = q[(q.bid > 0) & (q.ask > 0) & (q.ask >= q.bid)].copy()
+    info["rows"] = int(len(q))
+    q["poll"] = pd.to_datetime(q.poll_ms, unit="ms", utc=True)
+    q["mid"] = (q.ask + q.bid) / 2
+    q["half"] = (q.ask - q.bid) / 2 / q.mid * 1e4
+    q["bid_usd"], q["ask_usd"] = q.bid * q.bid_qty, q.ask * q.ask_qty
+    return {k: g.set_index("poll").sort_index()[["mid", "half", "bid_usd", "ask_usd"]] for k, g in q.groupby("symbol")}, info
+
+
+def quote_bar(Q: dict, s: str, t: pd.Timestamp) -> dict | None:
+    """The name's quotes polled inside the 5m bar that opens at t: the median half-spread and each side's median touch; None without one."""
+    q = Q.get(s)
+    if q is None:
+        return None
+    i, j = q.index.searchsorted(t, side="left"), q.index.searchsorted(t + BAR, side="left")
+    if j <= i:
+        return None
+    w = q.iloc[i:j]
+    return {"half": float(w.half.median()), "bid_usd": float(w.bid_usd.median()), "ask_usd": float(w.ask_usd.median()), "n": int(j - i)}
+
+
+def quote_mid(Q: dict, s: str, t: pd.Timestamp, since: pd.Timestamp | None = None) -> float:
+    """The mid of the name's last recorded quote polled at or before t (a row is written when the quote changes, so the last one stands)
+    and not before `since` — the weekend's own window: a quote of another weekend is not this one's."""
+    q = Q.get(s)
+    if q is None:
+        return np.nan
+    i = q.index.searchsorted(t, side="right") - 1
+    if i < 0 or (since is not None and q.index[i] < since):
+        return np.nan
+    return float(q.mid.iloc[i])
+
+
+# ---------------------------------------------------------------------------------------------------------------- the pricing and the bar
+def price110(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict, recorder_from: date = RECORDER_FROM) -> pd.DataFrame:
+    """R110's Pricing line on R109's `price`. `legs{b}_proxy` = R109's two legs, untouched. Per bar (e = entry, A, B = the exits): `half_*`
+    the quoted half-spread (NaN: none), `leg_*` = the quoted half-spread + the proxy's impact, or the proxy's whole leg where there is no
+    quote. `legs110{b}` the two legs, `hedge{b}` the cell's hedge, `legs{b}` = what `book` reads (see the section's head)."""
+    imp = f"imp_{NOTIONAL}"
+    L = legs.set_index(["symbol", "day"])[["leg", imp]]
+    med = legs.groupby("symbol")[["leg", imp]].median()
+    c = price(c.reset_index(drop=True), legs, funding).rename(columns={"legsA": "legsA_proxy", "legsB": "legsB_proxy"})
+    rec = [s >= recorder_from for s in c.saturday]
+    for k, t in (("e", c.t1), ("A", c.ta), ("B", c.tb)):
+        qb = [quote_bar(Q, s, x) if r else None for s, x, r in zip(c.symbol, t, rec)]
+        for col in ("half", "bid_usd", "ask_usd"):
+            c[f"{col}_{k}"] = [q[col] if q else np.nan for q in qb]
+        pl, pi = [], []
+        for s, x in zip(c.symbol, t + BAR):
+            key = (s, x.normalize())
+            if key in L.index:
+                pl.append(float(L.at[key, "leg"])); pi.append(float(L.at[key, imp]))
+            else:                                                  # `price`'s own fallback: the name's median row
+                pl.append(float(med["leg"].get(s, np.nan))); pi.append(float(med[imp].get(s, np.nan)))
+        c[f"leg_{k}"] = np.where(c[f"half_{k}"].notna(), c[f"half_{k}"] + np.asarray(pi), np.asarray(pl))
+    beta, he = c.beta.abs().to_numpy(), c.half_e.to_numpy()
+    for b in ("A", "B"):
+        hx, h = c[f"half_{b}"].to_numpy(), np.full(len(c), HEDGE_BPS)
+        for i in c.groupby("saturday").indices.values():
+            for j, row in enumerate(i):
+                o = np.concatenate([np.delete(he[i], j), np.delete(hx[i], j)])
+                o = o[np.isfinite(o)]
+                if len(o):
+                    h[row] = 2 * beta[row] * o.mean()
+        c[f"legs110{b}"], c[f"hedge{b}"] = c.leg_e + c[f"leg_{b}"], h
+        c[f"legs{b}"] = c[f"legs110{b}"] + h - HEDGE_BPS
+        c[f"qlegs{b}"] = c.half_e.notna().astype(int) + c[f"half_{b}"].notna().astype(int)
+    return c
+
+
+def cells110(plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict | None = None,
+             recorder_from: date = RECORDER_FROM) -> pd.DataFrame:
+    """The session's ONE path from bars to priced cells with their sides — run on R109's sample first (validity (1)), then on F6."""
+    c = build_cells(plan, perp, cal)
+    if c.empty:
+        return c
+    c = price110(c, legs, funding, Q or {}, recorder_from)
+    c["side"] = sides(c.x.to_numpy(), c.saturday.to_numpy())
+    return c
+
+
+def verdict110(s: dict) -> str:
+    """R110's Bar line: one book, its own bar."""
+    if s["M_net"] > 0 and s["t_w"] >= T110 and s["p_net"] <= P110:
+        return "CONFIRMED"
+    if s["t_w_gross"] >= T110 and s["p_gross"] <= P110 and s["M_net"] <= 0:
+        return "UNDER THE COST"
+    return "NOT CONFIRMED"
+
+
+def gate110(c: pd.DataFrame, order: list, draws: int | None = None) -> dict:
+    """R109's statistic (`stats`: the MDE first, from the shuffles alone) on book (A), read against R110's bar."""
+    s = stats(c, "A", order, draws=DRAWS if draws is None else draws)
+    s.pop("verdict", None)                                         # R109's bar is not this block's
+    k = book(c, "A", sides(c.x.to_numpy(), c.saturday.to_numpy()))
+    gm, gse, _ = _tw(k["gross"], k["week"])
+    s["t_w_gross"] = gm / gse if gse and gse > 0 else np.nan
+    s["verdict"] = verdict110(s)
+    return s
+
+
+# ---------------------------------------------------------------------------------------------------------------- the two validity checks
+def r109_rerun() -> tuple[dict, pd.DataFrame]:
+    """Validity (1), before any F6 bar: `cells110` — the path F6 is read with — on R109's own sample (F5's names, the bars before END, no
+    quote) must return `read.json`'s gross mean of book (A) to 1e-6. Printed beside, not a condition: the net mean (the pricing reduces
+    to R109's where there is no quote). A mismatch voids R110 alone."""
+    import hashlib
+    p = R109 / "read.json"
+    md5 = hashlib.md5(p.read_bytes()).hexdigest() if p.exists() else None
+    if md5 != R109_READ_MD5:
+        raise SystemExit(f"{REG110} VOID (validity (1)): {p} is {md5}, R109's read is {R109_READ_MD5}")
+    want = json.loads(p.read_text())["books"]["A"]
+    nm = names()
+    eq = list(nm.symbol[nm.utype == "EQUITY"])
+    plan = cells_plan(nm)
+    plan = plan[(plan.utype == "EQUITY") & (plan["mode"] == "orderbook")]
+    pe = _load_perp(eq)
+    fund = pd.read_parquet(FUNDING, columns=["symbol", "ts", "rate"])
+    fund = fund[fund.symbol.astype(str).isin(eq) & (fund.ts < END)].assign(symbol=lambda d: d.symbol.astype(str))
+    c = cells110(plan, pe, closures("EQUITY", date(2025, 12, 1), END.date()), cost_rows(pe), fund)
+    k = book(c, "A", c.side.to_numpy())
+    rep = {"read_json_md5": md5, "cells": int(len(c)), "positions": int(k["on"].sum()), "weekends": int(c.saturday.nunique()), "M_gross": float(k["gross"].mean()),
+           "M_gross_read": float(want["M_gross"]), "M_net": float(k["net"].mean()), "M_net_read": float(want["M_net"])}
+    rep["pass"] = bool(abs(rep["M_gross"] - rep["M_gross_read"]) <= 1e-6 and abs(rep["M_gross_read"] - R109_GROSS_A) < 1e-3)
+    print(f"validity (1): the session's path on R109's sample — book (A) gross {rep['M_gross']:+.6f} against the read's {rep['M_gross_read']:+.6f} on {rep['positions']} positions, "
+          f"{rep['weekends']} weekends ({rep['cells']} cells); beside: net {rep['M_net']:+.4f} against {rep['M_net_read']:+.4f} — {'PASS' if rep['pass'] else 'FAIL'}", flush=True)
+    if not rep["pass"]:
+        raise SystemExit(f"{REG110} VOID (validity (1)): the session code does not reproduce R109's gross mean — nothing of F6 was fetched or read")
+    return rep, c
+
+
+def faq_fetch() -> str | None:
+    """The FAQ as the exchange answers now, by DK1's own fetcher (`scripts/dk1_rules.py`; the work VM — binance.com does not answer from the
+    laptop): the raw answer and its text are saved beside 2026-12-04's under RULES."""
+    import runpy
+    return runpy.run_path(str(HERE.parent / "scripts" / "dk1_rules.py"), run_name="dk1_rules")["article"](FAQ_CODE, "faq_tradfi")
+
+
+def _norm(text: str) -> list[str]:
+    return [" ".join(ln.split()) for ln in text.splitlines() if ln.strip()]
+
+
+def faq_diff(old: str, new: str) -> dict:
+    """The two texts line by line (blank lines and runs of spaces aside). `watched`: the changed lines that speak of the index, the band or
+    the closed hours — a pointer for the reader, who judges the whole diff."""
+    import difflib
+    a, b = _norm(old), _norm(new)
+    if a == b:
+        return {"changed": False, "changed_lines": 0, "watched_lines": 0, "diff": ""}
+    d = list(difflib.unified_diff(a, b, "the FAQ of 2026-12-04", "the FAQ at the session", n=1, lineterm=""))
+    ch = [ln for ln in d if ln[:1] in "+-" and ln[:3] not in ("+++", "---")]
+    hit = lambda ln: any(w in ln.lower() for w in FAQ_WATCH)       # noqa: E731
+    return {"changed": True, "changed_lines": len(ch), "watched_lines": sum(map(hit, ch)), "diff": "\n".join(("» " if ln in ch and hit(ln) else "  ") + ln for ln in d)}
+
+
+def faq_check(word: str | None = None, fetch=None) -> dict:
+    """Validity (2). The text unchanged since 2026-12-04 → every weekend is read. Changed, or not fetched: the diff is printed and the run
+    STOPS (exit 3) until a person's word is given in FT2_R110_FAQ — `none`, or the Saturday from which the weekends are described only.
+    Returns the record with `cut` (a date or None)."""
+    import hashlib
+    import os
+    word = (os.environ.get("FT2_R110_FAQ", "") if word is None else word).strip()
+    rec = {"word": word or None, "old_file": str(FAQ_1204), "old_md5": None, "changed": None, "cut": None}
+    old = FAQ_1204.read_text() if FAQ_1204.exists() else None
+    if old is not None:
+        rec["old_md5"] = hashlib.md5(FAQ_1204.read_bytes()).hexdigest()
+        rec["old_md5_as_recorded"] = rec["old_md5"].startswith(FAQ_1204_MD5)
+    try:
+        new = (faq_fetch if fetch is None else fetch)()
+    except Exception as e:                                         # noqa: BLE001
+        new, rec["fetch_error"] = None, repr(e)[:300]
+    if old is not None and rec["old_md5_as_recorded"] and new:
+        rec.update(faq_diff(old, new))
+        rec["new_md5"] = hashlib.md5(new.encode()).hexdigest()
+        if rec["changed"]:
+            R110.mkdir(parents=True, exist_ok=True)
+            (R110 / "faq_diff.txt").write_text(rec.pop("diff"))
+            print(f"validity (2): the FAQ's text CHANGED since 2026-12-04 — {rec['changed_lines']} lines, {rec['watched_lines']} of them on the index / the band / the closed hours (»):\n"
+                  + (R110 / "faq_diff.txt").read_text(), flush=True)
+        else:
+            rec.pop("diff")
+    if word:
+        rec["cut"] = None if word.lower() == "none" else date.fromisoformat(word)
+        rec["basis"] = "a person's word in FT2_R110_FAQ"
+    elif rec["changed"] is False:
+        rec["basis"] = "the text is 2026-12-04's"
+    else:
+        why = "the text changed" if rec["changed"] else f"no comparison was possible (the 2026-12-04 file as recorded: {rec.get('old_md5_as_recorded')}; fetch: {rec.get('fetch_error', 'empty' if not new else 'ok')})"
+        print(f"{REG110} STOPPED before any F6 bar of these names is fetched — validity (2): {why}. Nothing is spent. Read the diff (R110's Validity line: a dated change of the "
+              f"equities' closed-hours index or band inside F6), then relaunch with FT2_R110_FAQ=none or FT2_R110_FAQ=YYYY-MM-DD (the first Saturday described only).", flush=True)
+        raise SystemExit(3)
+    print(f"validity (2): {rec['basis']}; the weekends from {rec['cut']} are described only" if rec["cut"] else f"validity (2): {rec['basis']}; every weekend is read", flush=True)
+    return rec
+
+
+# ---------------------------------------------------------------------------------------------------------------- the described rows
+def _mrow(c: pd.DataFrame, b: str = "A") -> dict:
+    on = c.side.to_numpy() != 0
+    if not on.any():
+        return {"cells": int(len(c)), "positions": 0}
+    k = book(c, b, c.side.to_numpy())
+    m, se, nw = _tw(k["net"], k["week"])
+    return {"cells": int(len(c)), "positions": int(on.sum()), "weekends": nw, "M_gross": round(float(k["gross"].mean()), 1), "M_fee": round(float(k["fee"].mean()), 1),
+            "M_net": round(float(k["net"].mean()), 1), "t_w": round(m / se, 2) if se and se > 0 else None}
+
+
+def described110(c: pd.DataFrame, Q: dict, c109: pd.DataFrame | None = None, cut: date | None = None, recorder_from: date = RECORDER_FROM) -> dict:
+    """R110's Described line — no gate. `c`: every entered cell of F6 with its side."""
+    d = {}
+    sat = c.saturday.to_numpy()
+    rec = np.array([s >= recorder_from for s in sat])
+    sub = lambda m: c[m].reset_index(drop=True)                    # noqa: E731
+    d["recorder_weekends"], d["weekends_before_the_recorder"] = _mrow(sub(rec)), _mrow(sub(~rec))
+    d["proxy_cost_throughout"] = _mrow(c.assign(legsA=c.legsA_proxy))
+    d["holiday_weekends"], d["plain_weekends"] = _mrow(sub(c.holiday.to_numpy())), _mrow(sub(~c.holiday.to_numpy()))
+    if cut is not None:
+        d["weekends_from_the_rule_change"] = _mrow(sub(np.array([s >= cut for s in sat])))
+    p = c[c.side != 0].reset_index(drop=True)
+    s = p.side.to_numpy()
+    # the book without the hedge: k long, k short, each name's own move and its own two legs
+    gu = s * p.rA.to_numpy()
+    nu = gu - 2 * FEE_BPS - p.legs110A.to_numpy() - s * p.fundA.to_numpy()
+    m, se, _ = _tw(nu, p.saturday.to_numpy())
+    d["without_the_hedge"] = {"positions": int(len(p)), "M_gross": round(float(gu.mean()), 1), "M_net": round(float(nu.mean()), 1), "t_w": round(m / se, 2) if se and se > 0 else None}
+    # the legs: priced from a quote or from the proxy; the touch on the side the leg crosses (a SELL hits the bid, a BUY lifts the ask)
+    pr = p[np.array([x >= recorder_from for x in p.saturday])]
+    sr = pr.side.to_numpy()
+    touch = np.concatenate([np.where(sr < 0, pr.bid_usd_e, pr.ask_usd_e), np.where(sr < 0, pr.ask_usd_A, pr.bid_usd_A)])
+    have = np.isfinite(touch)
+    d["legs"] = {"legs": int(2 * len(p)), "on_recorder_weekends": int(2 * len(pr)), "priced_from_a_quote": int(have.sum()),
+                 "half_spread_bps_median_quoted": round(float(np.nanmedian(np.concatenate([pr.half_e, pr.half_A]))), 2) if have.any() else None,
+                 "touch_under_notional_share": round(float((touch[have] < NOTIONAL).mean()), 3) if have.any() else None,
+                 "hedge_bps_median_recorder": round(float(pr.hedgeA.median()), 2) if len(pr) else None}
+    # where the gross is made, from the recorder's mid-quotes: entry bar's close → the reopening − 1 min → + 1 min → the exit bar's close
+    cr = c[rec].reset_index(drop=True)
+    if len(cr):
+        reopen = cr.ta - EXIT_A
+        T = [cr.t1 + BAR, reopen - pd.Timedelta(minutes=1), reopen + pd.Timedelta(minutes=1), cr.ta + BAR]
+        M = np.array([[quote_mid(Q, s_, t, a) for s_, t, a in zip(cr.symbol, ts, cr.t1 - pd.Timedelta(minutes=30))] for ts in T])
+        seg = np.diff(np.log(M), axis=0) * 1e4                     # 3 × cells
+        ok = np.isfinite(seg).all(axis=0)
+        H = np.full_like(seg, np.nan)
+        for i in cr.groupby("saturday").indices.values():
+            i = i[ok[i]]
+            if len(i) > 1:
+                for a in range(3):
+                    v = seg[a, i]
+                    H[a, i] = v - cr.beta.to_numpy()[i] * (v.sum() - v) / (len(i) - 1)
+        onr = (cr.side.to_numpy() != 0) & np.isfinite(H).all(axis=0)
+        if onr.any():
+            g = cr.side.to_numpy()[onr] * H[:, onr]
+            bars = cr.side.to_numpy()[onr] * cr.hA.to_numpy()[onr]
+            d["where_the_gross_is_made"] = {"positions_with_mids": int(onr.sum()), "before_the_reopening_minute": round(float(g[0].mean()), 1),
+                                            "within_a_minute_of_it": round(float(g[1].mean()), 1), "after": round(float(g[2].mean()), 1),
+                                            "sum_from_mids": round(float(g.sum(axis=0).mean()), 1), "same_positions_from_the_bars": round(float(bars.mean()), 1)}
+        else:
+            d["where_the_gross_is_made"] = {"positions_with_mids": 0}
+    d["book_B_exit"] = _mrow(c[c.legsB.notna()].reset_index(drop=True), "B")
+    if c109 is not None and len(c109):
+        ka, kb = book(c109, "A", c109.side.to_numpy()), book(c, "A", c.side.to_numpy())
+        g, n, w = np.concatenate([ka["gross"], kb["gross"]]), np.concatenate([ka["net"], kb["net"]]), np.concatenate([ka["week"], kb["week"]])
+        m, se, nw = _tw(n, w)
+        d["pooled_with_R109"] = {"positions": int(len(g)), "weekends": nw, "M_gross": round(float(g.mean()), 1), "M_net": round(float(n.mean()), 1), "t_w": round(m / se, 2) if se and se > 0 else None}
+    return d
+
+
+# ---------------------------------------------------------------------------------------------------------------- the session's step
+def confirm() -> None:
+    """R110, ONCE, in R91's session after R106's read: the guards, the names and the count, validity (1) and (2), the fetch, the cells,
+    the MDE, then M against the bar, the ledger's row, the described rows → output/tradfi/r110/."""
+    import os
+    from . import backtest as bt
+    from . import f6
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG110}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (R110 / "read.json").exists():
+        raise SystemExit(f"{REG110} is READ — {R110 / 'read.json'} exists; it is read once")
+    f6._after("tradfi confirm")
+    r = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    if (r["registration"] == REG110).any():
+        raise SystemExit(f"{REG110} has its row in {bt.READS}: F6's weekends are read once")
+    if not ((r["registration"] == "R106") & (r["fold"] == "F6")).any():
+        raise SystemExit(f"{REG110} is read after R106: no (R106, F6) row in {bt.READS}")
+    lists = f6.frozen()
+    start, end = f6.START, f6.END
+    nm = f6_names()
+    if nm.empty:
+        raise SystemExit(f"{REG110} VOID: no TRADIFI_PERPETUAL / EQUITY row in {f6.TYPES_CSV}")
+    cal = closures("EQUITY", date(2025, 12, 1), end.date())
+    fold_w = cal[(cal.close >= start) & (cal.reopen + EXIT_A + BAR <= end)]
+    if len(fold_w) != WEEKENDS110 or set(fold_w.saturday[fold_w.holiday]) != HOLIDAY110:
+        raise SystemExit(f"{REG110} VOID: the calendar gives {len(fold_w)} weekends in F6 (holiday {sorted(map(str, fold_w.saturday[fold_w.holiday]))}), registered {WEEKENDS110}")
+    plan = f6_plan(nm, start, end)
+    order = sorted(plan.saturday.unique())
+    R110.mkdir(parents=True, exist_ok=True)
+    print(f"{REG110}: commit {commit}; lists {lists}; {len(nm)} names ({', '.join(nm.symbol)}); cells planned {len(plan)} on {len(order)} weekends ({order[0]} … {order[-1]}) — "
+          "printed before any bar of theirs is fetched", flush=True)
+    v1, c109 = r109_rerun()                                        # validity (1): VOID (exit 2) before any F6 bar
+    v2 = faq_check()                                               # validity (2): STOPS (exit 3) on a changed text without a person's word
+    gate_w = [w for w in order if v2["cut"] is None or w < v2["cut"]]
+    fetch = f6_fetch(nm, start, end)                               # validity (3): in the session only, after R106's row
+    perp = _load_f6(list(nm.symbol), end)
+    legs, fund = cost_rows(perp), _load_f6_funding(list(nm.symbol), end)
+    Q, qinfo = load_quotes(list(nm.symbol), quote_windows(plan))
+    print(f"  bars {len(perp)} rows of {perp.symbol.nunique()} names, {perp.open_time.min()} → {perp.open_time.max()}; funding rows {len(fund)} of {fund.symbol.nunique()} names; "
+          f"quotes: {json.dumps(qinfo)} on {len(Q)} names", flush=True)
+    c = cells110(plan, perp, cal, legs, fund, Q)
+    if c.empty or not (c.side != 0).any():
+        raise SystemExit(f"{REG110} VOID: no weekend with {MIN_N} entered cells")
+    if c.legsA.isna().any():
+        raise SystemExit(f"{REG110} VOID: {int(c.legsA.isna().sum())} cells without a cost row")
+    c.to_parquet(R110 / "cells.parquet", index=False)
+    n_w = c.groupby("saturday").size()
+    print(f"  ENTER {len(c)} cells ({c.symbol.nunique()} names, {c.saturday.nunique()} weekends; per weekend {n_w.min()} … {n_w.max()}); beta median {c.beta.median():.2f}; a leg's proxy "
+          f"half-spread + impact at {NOTIONAL:,}: median {legs.leg.median():.1f} bps; legs with a quote: {int(c.qlegsA.sum())} of {2 * len(c)}; gate weekends {len(gate_w)} of {len(order)}", flush=True)
+    g = c[c.saturday.isin(gate_w)].reset_index(drop=True)
+    if len(gate_w) < MIN_GATE_WEEKENDS or not (g.side != 0).any():
+        res, line = None, "NOT READ"
+        print(f"the gate is NOT READ: {len(gate_w)} weekends before the rule change (under {MIN_GATE_WEEKENDS})", flush=True)
+    else:
+        print("the MDE, before M:", flush=True)
+        res = gate110(g, gate_w)
+        line = res["verdict"]
+        print(f"  book A — **{line}**: net of all {res['M_net']:+.1f} bps a position (net of fee {res['M_fee']:+.1f}, gross {res['M_gross']:+.1f}) on {res['positions']} positions, "
+              f"{res['weekends']} weekends; t_w {res['t_w']:+.2f} (se {res['se_w']:.1f}; gross t_w {res['t_w_gross']:+.2f}); shuffle: net u {res['u_net']:+.2f} p {res['p_net']:.4f}, "
+              f"gross u {res['u_gross']:+.2f} p {res['p_gross']:.4f}; halves gross {res['half1_gross']:+.1f} / {res['half2_gross']:+.1f}", flush=True)
+    now = f"{pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC"
+    bt.READS.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"read_at": [now], "registration": REG110, "fold": FOLD110, "strategy": "tradfi_weekend_fade_A",
+                  "params": json.dumps({"lead_h": LEAD.total_seconds() / 3600, "fifth": FIFTH, "min_n": MIN_N, "verdict": line, "commit": commit})}).to_csv(
+        bt.READS, mode="a", header=not bt.READS.exists(), index=False)
+    rec = {"registration": REG110, "read_at": now, "commit": commit, "verdict": line, "book_A": res, "lists_md5": lists, "names": list(nm.symbol), "cells_planned": int(len(plan)),
+           "cells_entered": int(len(c)), "weekends": [str(w) for w in order], "gate_weekends": [str(w) for w in gate_w], "validity_1": v1, "validity_2": v2,
+           "fetch": {k: v for k, v in fetch.items() if k != "per_name"}, "quotes": qinfo, "leg_bps_median_proxy": float(legs.leg.median())}
+    (R110 / "read.json").write_text(json.dumps(rec, indent=1, default=str))        # the gate's record first: a failure below cannot lose it
+    try:
+        rec["described"] = described110(c, Q, c109, v2["cut"])
+    except Exception as e:                                         # noqa: BLE001 — the described rows carry no gate
+        rec["described_error"] = repr(e)[:400]
+    (R110 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REG110} READ — **{line}**; the ledger's row ({REG110}, {FOLD110}) is written")
+    print("described (no gate):", json.dumps(rec.get("described", rec.get("described_error")), indent=1, default=str))
+
+
+ACTIONS["confirm"] = confirm

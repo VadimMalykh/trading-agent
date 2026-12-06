@@ -84,11 +84,11 @@ def _walk(rng, idx, sd):
     return np.exp(np.cumsum(rng.normal(0, sd, len(idx))))
 
 
-def _planted(comeback, seed=3, n=14, weeks=10):
+def _planted(comeback, seed=3, n=14, weeks=10, start="2026-05-18", end="2026-08-25"):
     """n names on 5m bars over `weeks` weekends: each name = beta × a common walk × its own walk on weekdays; over each weekend it gets
     an own jump j_i by T1, and from the entry bar to the exits it gives back `comeback` × j_i."""
     rng = np.random.default_rng(seed)
-    start, end = ts("2026-05-18"), ts("2026-08-25")
+    start, end = ts(start), ts(end)
     idx = pd.date_range(start, end, freq="5min", tz="UTC", inclusive="left")
     common = np.cumsum(rng.normal(0, 4e-4, len(idx)))
     beta = np.linspace(0.5, 3.0, n); beta[-1] = -2.0
@@ -172,3 +172,302 @@ def test_cost_rows_are_costwide_formulas():
     b = {k: np.asarray(v) for k, v in json.loads(cost.CY1_COEF.read_text())["coef"].items()}
     want = max(cost._pooled_pred(b["spread_cal_bps"], f)[0], f.tick_bps[0]) / 2 + cost._pooled_pred(b["imp_10000"], f)[0]
     assert abs(legs.leg.iloc[5] - want) < 1e-9
+
+
+# ---------------------------------------------------------------------------------------------------------------- R110's session code, planted
+import gzip
+import hashlib
+import json
+
+import pytest
+
+F6ISH = dict(start="2026-08-28", end="2026-12-22", weeks=13)        # weekends 2026-09-19 … 12-12: the clock change, four recorder weekends
+REC = date(2026, 11, 21)
+
+
+def test_f6_names_and_the_26_weekends(tmp_path):
+    p = tmp_path / "types.csv"
+    p.write_text("symbol,contract_type,underlying_type,onboard_date\nBTCUSDT,PERPETUAL,COIN,1568102400000\nAAAUSDT,TRADIFI_PERPETUAL,EQUITY,1767225600000\n"
+                 "GLDUSDT,TRADIFI_PERPETUAL,COMMODITY,1767225600000\nKRXUSDT,TRADIFI_PERPETUAL,KR_EQUITY,1767225600000\nYNGUSDT,TRADIFI_PERPETUAL,EQUITY,1796083200000\n")
+    nm = tf.f6_names(p)
+    assert list(nm.symbol) == ["AAAUSDT", "YNGUSDT"] and (nm.utype == "EQUITY").all()        # the coins, the commodity and the Korean name are out
+    plan = tf.f6_plan(nm)
+    a = plan[plan.symbol == "AAAUSDT"]
+    assert len(a) == tf.WEEKENDS110 and a.saturday.min() == date(2026, 9, 19) and a.saturday.max() == date(2027, 3, 13)
+    assert set(a.saturday[a.holiday]) == tf.HOLIDAY110 and (a["mode"] == "orderbook").all()
+    assert int((a.saturday >= tf.RECORDER_FROM).sum()) == 17                                 # the registration's 17 of 26
+    assert (a.close >= ts("2026-09-17")).all() and (a.reopen + tf.EXIT_A + tf.BAR <= ts("2027-03-16")).all()
+    y = plan[plan.symbol == "YNGUSDT"]                                                       # onboarded 2026-12-01: its first weekend is 12-05
+    assert y.saturday.min() == date(2026, 12, 5) and len(y) == 15
+    assert len(tf.quote_windows(plan)) == 2 * 17
+
+
+def _write_quotes(root, rows, members=1):
+    """rows: (poll Timestamp, symbol, bid, bid_qty, ask, ask_qty) → the recorder's day files; `members` > 1: a restart's extra gzip members."""
+    root.mkdir(parents=True, exist_ok=True)
+    by = {}
+    for r in sorted(rows, key=lambda r: r[0]):
+        by.setdefault(f"{r[0]:%Y%m%d}", []).append(f"{int(r[0].value // 10**6)},{r[1]},{r[2]},{r[3]},{r[4]},{r[5]},{int(r[0].value // 10**6) + 40}\n")
+    for day, lines in by.items():
+        cut = [len(lines) * i // members for i in range(members + 1)]
+        with open(root / f"quotes_{day}.csv.gz", "wb") as f:
+            for i in range(members):
+                f.write(gzip.compress((("poll_ms,symbol,bid,bid_qty,ask,ask_qty,time_ms\n" if i == 0 else "") + "".join(lines[cut[i]:cut[i + 1]])).encode()))
+
+
+def test_quote_files_bar_and_mid(tmp_path):
+    t = ts("2026-11-22 23:00")
+    rows = [(t - pd.Timedelta(seconds=30), "AAA", 99.0, 5, 101.0, 5),                     # before the bar: 100 bps half-spread, not in the median
+            (t, "AAA", 99.9, 50, 100.1, 200), (t + pd.Timedelta(seconds=30), "AAA", 99.8, 60, 100.2, 300), (t + pd.Timedelta(seconds=270), "AAA", 99.7, 70, 100.3, 400),
+            (t + pd.Timedelta(seconds=60), "AAA", 101.0, 1, 100.0, 1),                    # crossed: dropped
+            (t + pd.Timedelta(seconds=90), "ZZZ", 50.0, 1, 50.1, 1),                      # another name
+            (t + pd.Timedelta(minutes=5), "AAA", 90.0, 1, 110.0, 1),                      # the next bar
+            (t + pd.Timedelta(hours=1, minutes=10), "AAA", 95.0, 1, 105.0, 1),            # the next UTC day, inside the window
+            (t + pd.Timedelta(hours=5), "AAA", 1.0, 1, 2.0, 1)]                           # outside every window
+    _write_quotes(tmp_path, rows, members=3)
+    Q, info = tf.load_quotes(["AAA", "BBB"], [(t - pd.Timedelta(minutes=30), t + pd.Timedelta(hours=2)), (ts("2026-11-25 14:00"), ts("2026-11-25 14:05"))], root=tmp_path)
+    assert set(Q) == {"AAA"} and info["day_files"] == 2 and info["missing_files"] == ["quotes_20261125.csv.gz"] and info["rows"] == 6 and not info["broken_files"]
+    b = tf.quote_bar(Q, "AAA", t)
+    assert b["n"] == 3 and abs(b["half"] - 20.0) < 1e-9                                   # the median of 10, 20, 30 bps
+    assert abs(b["bid_usd"] - 99.8 * 60) < 1e-9 and abs(b["ask_usd"] - 100.2 * 300) < 1e-9
+    assert tf.quote_bar(Q, "AAA", t + pd.Timedelta(minutes=10)) is None and tf.quote_bar(Q, "BBB", t) is None
+    assert tf.quote_mid(Q, "AAA", t + pd.Timedelta(seconds=29)) == 100.0 and tf.quote_mid(Q, "AAA", t + pd.Timedelta(minutes=30)) == 100.0     # the last quote stands
+    assert np.isnan(tf.quote_mid(Q, "AAA", t - pd.Timedelta(hours=1))) and np.isnan(tf.quote_mid(Q, "BBB", t))
+    assert np.isnan(tf.quote_mid(Q, "AAA", t + pd.Timedelta(days=7), since=t + pd.Timedelta(days=6)))            # last weekend's quote is not this weekend's
+    (tmp_path / "quotes_20261122.csv.gz").write_bytes((tmp_path / "quotes_20261122.csv.gz").read_bytes()[:-7])      # a member cut short by a crash
+    _, info = tf.load_quotes(["AAA"], [(t - pd.Timedelta(minutes=30), t + pd.Timedelta(minutes=50))], root=tmp_path)
+    assert len(info["broken_files"]) == 1
+
+
+def _quote_rows(perp, plan, half_bps, qty=10.0, recorder_from=REC):
+    """30-second quotes of every name over each recorder weekend's windows: mid = the close of the last 5m bar that has closed."""
+    P = {k: g.set_index("open_time").close for k, g in perp.groupby("symbol")}
+    rows = []
+    for a, b in tf.quote_windows(plan, recorder_from):
+        polls = pd.date_range(a, b, freq="30s", inclusive="left")
+        for s, p in P.items():
+            mid = p.reindex(polls - pd.Timedelta(minutes=5), method="ffill").to_numpy()
+            rows += [(t, s, m * (1 - half_bps / 1e4), qty, m * (1 + half_bps / 1e4), qty) for t, m in zip(polls, mid) if np.isfinite(m)]
+    return rows
+
+
+def test_price110_is_r109s_without_quotes_and_the_recorders_with(tmp_path):
+    perp, plan, cal, _, _ = _planted(0.5, **F6ISH)
+    legs = tf.cost_rows(perp)
+    fund = pd.DataFrame({"symbol": ["N00"], "ts": [ts("2026-11-23 00:00")], "rate": [0.001]})
+    old = tf.price(tf.build_cells(plan, perp, cal), legs, fund)                            # R109's path, as read
+    ko = tf.book(old, "A", tf.sides(old.x.to_numpy(), old.saturday.to_numpy()))
+    c0 = tf.cells110(plan, perp, cal, legs, fund)                                          # the session's path, no quote
+    k0 = tf.book(c0, "A", c0.side.to_numpy())
+    assert np.array_equal(k0["gross"], ko["gross"]) and np.allclose(k0["net"], ko["net"], atol=1e-12, rtol=0)        # validity (1)'s premise
+    assert np.allclose(c0.legsA, old.legsA, atol=1e-12, rtol=0) and (c0.hedgeA == tf.HEDGE_BPS).all() and (c0.qlegsA == 0).all()
+    _write_quotes(tmp_path, _quote_rows(perp, plan, 7.0))
+    Q, info = tf.load_quotes(sorted(perp.symbol.unique()), tf.quote_windows(plan, REC), root=tmp_path)
+    assert not info["missing_files"]
+    c = tf.cells110(plan, perp, cal, legs, fund, Q, REC)
+    rec = np.array([s >= REC for s in c.saturday])
+    assert rec.any() and (~rec).any()
+    assert np.allclose(c.legsA[~rec], c.legsA_proxy[~rec]) and c.half_e[~rec].isna().all()                           # before the recorder: the proxy, the flat hedge
+    assert np.allclose(c.half_e[rec], 7.0) and np.allclose(c.half_A[rec], 7.0) and (c.qlegsA[rec] == 2).all()
+    imp = legs.set_index(["symbol", "day"])["imp_10000"]
+    r = c[rec].iloc[3]
+    want = 14.0 + imp[(r.symbol, (r.t1 + tf.BAR).normalize())] + imp[(r.symbol, (r.ta + tf.BAR).normalize())]       # the quoted half-spreads + the proxy's impact
+    assert abs(r.legs110A - want) < 1e-9 and abs(r.hedgeA - 2 * abs(r.beta) * 7.0) < 1e-9
+    k = tf.book(c, "A", c.side.to_numpy())
+    on = c.side.to_numpy() != 0
+    assert np.allclose(k["net"], k["fee"] - c.legs110A[on] - c.side[on] * c.fundA[on] - c.hedgeA[on])               # `book` reads the cell's own hedge through the legs
+    n0 = c[(c.symbol == "N00") & (c.saturday == date(2026, 11, 21))].iloc[0]
+    assert abs(n0.fundA - 10.0) < 1e-9                                                     # the settlement at the reopening lies inside the hold
+    # one name's quotes missing in the entry bar: its leg takes the proxy's half-spread, the others' hedge leaves it out
+    Q2 = dict(Q); Q2.pop("N05")
+    c2 = tf.cells110(plan, perp, cal, legs, fund, Q2, REC)
+    m5 = (c2.symbol == "N05") & np.array([s >= REC for s in c2.saturday])
+    assert c2.half_e[m5].isna().all() and np.allclose(c2.legs110A[m5], c2.legsA_proxy[m5]) and (c2.hedgeA[m5] != tf.HEDGE_BPS).all()
+    d = tf.described110(c, Q, c0.iloc[: len(c0) // 2], recorder_from=REC)
+    assert d["recorder_weekends"]["weekends"] + d["weekends_before_the_recorder"]["weekends"] == c.saturday.nunique()
+    assert d["legs"]["priced_from_a_quote"] == d["legs"]["on_recorder_weekends"] and d["legs"]["touch_under_notional_share"] == 1.0      # a touch of ≈ 1,000 USDT
+    w = d["where_the_gross_is_made"]
+    assert w["positions_with_mids"] == d["recorder_weekends"]["positions"] and abs(w["sum_from_mids"] - w["same_positions_from_the_bars"]) < 0.11
+    assert w["before_the_reopening_minute"] > 50 and abs(w["within_a_minute_of_it"]) < 20            # the planted comeback follows the entry bar at once
+    assert d["proxy_cost_throughout"]["M_gross"] == d["recorder_weekends"]["M_gross"] or d["proxy_cost_throughout"]["positions"] == int(on.sum())
+    assert d["without_the_hedge"]["positions"] == int(on.sum()) and d["book_B_exit"]["positions"] == int(on.sum()) and d["pooled_with_R109"]["positions"] > int(on.sum())
+
+
+def test_r110_bar_planted():
+    assert tf.verdict110({"M_net": 5.0, "t_w": 1.7, "p_net": 0.04, "t_w_gross": 3.0, "p_gross": 0.001}) == "CONFIRMED"
+    assert tf.verdict110({"M_net": 5.0, "t_w": 1.6, "p_net": 0.01, "t_w_gross": 3.0, "p_gross": 0.001}) == "NOT CONFIRMED"         # under R110's own t
+    assert tf.verdict110({"M_net": 5.0, "t_w": 1.9, "p_net": 0.06, "t_w_gross": 3.0, "p_gross": 0.001}) == "NOT CONFIRMED"
+    assert tf.verdict110({"M_net": -2.0, "t_w": -0.3, "p_net": 0.6, "t_w_gross": 2.0, "p_gross": 0.01}) == "UNDER THE COST"
+    assert tf.verdict110({"M_net": -2.0, "t_w": -0.3, "p_net": 0.6, "t_w_gross": 1.0, "p_gross": 0.01}) == "NOT CONFIRMED"
+    assert tf.verdict110({"M_net": 5.0, "t_w": float("nan"), "p_net": 0.0, "t_w_gross": float("nan"), "p_gross": 0.0}) == "NOT CONFIRMED"   # one weekend has no t
+    perp, plan, cal, _, _ = _planted(0.5, **F6ISH)
+    legs, none = tf.cost_rows(perp), pd.DataFrame({"symbol": [], "ts": [], "rate": []})
+    c = tf.cells110(plan, perp, cal, legs, none)
+    order = sorted(c.saturday.unique())
+    s = tf.gate110(c, order, draws=200)
+    assert s["verdict"] == "CONFIRMED" and s["M_gross"] > 50 and s["t_w_gross"] > s["t_w"] > tf.T110 and "mde" in s
+    wide = tf.gate110(c.assign(legsA=c.legsA + 400.0), order, draws=200)                   # the same book under a 2 % spread a leg
+    assert wide["verdict"] == "UNDER THE COST" and wide["M_net"] < 0
+    perp0, plan0, cal0, _, _ = _planted(0.0, seed=4, **F6ISH)
+    c0 = tf.cells110(plan0, perp0, cal0, tf.cost_rows(perp0), none)
+    assert tf.gate110(c0, sorted(c0.saturday.unique()), draws=200)["verdict"] == "NOT CONFIRMED"
+
+
+def test_faq_diff_and_the_persons_word(tmp_path, monkeypatch):
+    old = "Price Index\nIn closed hours the index follows the order book.\n\nFees\nThe fee is  5 bps.\n"
+    assert tf.faq_diff(old, "Price Index\n\nIn closed hours the index   follows the order book.\nFees\nThe fee is 5 bps.")["changed"] is False     # spaces and blank lines aside
+    fee = tf.faq_diff(old, old.replace("5 bps", "4 bps"))
+    assert fee["changed"] and fee["changed_lines"] == 2 and fee["watched_lines"] == 0
+    idx = tf.faq_diff(old, old.replace("follows the order book", "is fixed"))
+    assert idx["changed"] and idx["watched_lines"] == 2 and "» -In closed hours" in idx["diff"]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FT2_R110_FAQ", raising=False)
+    tf.FAQ_1204.parent.mkdir(parents=True)
+    tf.FAQ_1204.write_text(old)
+    monkeypatch.setattr(tf, "FAQ_1204_MD5", hashlib.md5(old.encode()).hexdigest()[:8])
+    same = tf.faq_check(fetch=lambda: old)
+    assert same["changed"] is False and same["cut"] is None and same["basis"] == "the text is 2026-12-04's"
+    with pytest.raises(SystemExit) as e:                                                   # a changed text and no word: stopped, exit 3
+        tf.faq_check(fetch=lambda: old.replace("follows the order book", "is fixed"))
+    assert e.value.code == 3 and "is fixed" in (tf.R110 / "faq_diff.txt").read_text()
+    with pytest.raises(SystemExit) as e:                                                   # the fetch fails: stopped as well
+        tf.faq_check(fetch=lambda: (_ for _ in ()).throw(OSError("no route")))
+    assert e.value.code == 3
+    assert tf.faq_check("none", fetch=lambda: old.replace("5 bps", "4 bps"))["cut"] is None
+    monkeypatch.setenv("FT2_R110_FAQ", "2027-01-09")
+    assert tf.faq_check(fetch=lambda: old.replace("follows the order book", "is fixed"))["cut"] == date(2027, 1, 9)
+    monkeypatch.setattr(tf, "FAQ_1204_MD5", "00000000")                                    # the 2026-12-04 file is not the recorded one: no comparison
+    monkeypatch.delenv("FT2_R110_FAQ")
+    with pytest.raises(SystemExit) as e:
+        tf.faq_check(fetch=lambda: old)
+    assert e.value.code == 3
+
+
+def _r109_world(tmp_path, monkeypatch, perp, plan):
+    """R109's sample as the session finds it on the work VM, planted: the names, the bars before END, the funding table, `read.json`."""
+    nm = pd.DataFrame({"symbol": sorted(perp.symbol.unique()), "utype": "EQUITY", "onboard": ts("2026-05-18")})
+    cal = tf.closures("EQUITY", date(2025, 12, 1), tf.END.date())
+    full = tf.cells_plan(nm)
+    c = tf.price(tf.build_cells(full, perp, cal), tf.cost_rows(perp), pd.DataFrame({"symbol": [], "ts": [], "rate": []}))
+    k = tf.book(c, "A", tf.sides(c.x.to_numpy(), c.saturday.to_numpy()))
+    monkeypatch.chdir(tmp_path)
+    tf.R109.mkdir(parents=True)
+    (tf.R109 / "read.json").write_text(json.dumps({"books": {"A": {"M_gross": float(k["gross"].mean()), "M_net": float(k["net"].mean())}}}))
+    tf.FUNDING.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"symbol": ["N00"], "ts": [ts("2020-01-01")], "rate": [0.0]}).to_parquet(tf.FUNDING)
+    monkeypatch.setattr(tf, "R109_READ_MD5", hashlib.md5((tf.R109 / "read.json").read_bytes()).hexdigest())
+    monkeypatch.setattr(tf, "R109_GROSS_A", float(k["gross"].mean()))
+    monkeypatch.setattr(tf, "names", lambda: nm)
+    monkeypatch.setattr(tf, "_load_perp", lambda symbols: perp[perp.symbol.isin(symbols)].reset_index(drop=True))
+    return float(k["gross"].mean())
+
+
+def test_validity_1_reruns_r109s_sample(tmp_path, monkeypatch):
+    perp, plan, _, _, _ = _planted(0.5)
+    want = _r109_world(tmp_path, monkeypatch, perp, plan)
+    rep, c = tf.r109_rerun()
+    assert rep["pass"] and abs(rep["M_gross"] - want) < 1e-9 and abs(rep["M_net"] - rep["M_net_read"]) < 1e-9 and len(c) == rep["cells"]
+    bad = perp.copy()
+    w = plan.drop_duplicates("saturday").iloc[4]
+    bad.loc[(bad.symbol == "N02") & (bad.open_time == w.reopen + tf.EXIT_A), "close"] *= 1.2          # one exit bar is not the one R109 read
+    monkeypatch.setattr(tf, "_load_perp", lambda symbols: bad[bad.symbol.isin(symbols)].reset_index(drop=True))
+    with pytest.raises(SystemExit, match="validity \\(1\\)"):
+        tf.r109_rerun()
+    (tf.R109 / "read.json").write_text("{}")                                               # not R109's file
+    with pytest.raises(SystemExit, match="R109's read is"):
+        tf.r109_rerun()
+
+
+def test_confirm_refuses_before_the_session(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FT2_COMMIT", raising=False)
+    with pytest.raises(SystemExit, match="FT2_COMMIT"):
+        tf.confirm()
+    monkeypatch.setenv("FT2_COMMIT", "abc1234")
+    if pd.Timestamp.now("UTC") < ts("2027-04-01 10:00"):
+        with pytest.raises(SystemExit, match="session runs on or after 2027-04-01"):
+            tf.confirm()
+    assert not (tmp_path / "data").exists() and not (tmp_path / "output").exists()          # nothing fetched, nothing written
+
+
+def test_confirm_rehearsal_on_a_planted_session(tmp_path, monkeypatch, capsys):
+    """The whole step as the chain runs it, on a planted market: R109's sample (its own planted bars), then a planted F6 — the guards,
+    both validity checks, the cells, the gate, the ledger's row, the described rows, and the refusal of a second run."""
+    from ft2 import backtest as bt
+    from ft2 import f6
+    old_perp, old_plan, _, _, _ = _planted(0.5)
+    _r109_world(tmp_path, monkeypatch, old_perp, old_plan)                                 # chdir(tmp_path) inside
+    perp, plan, _, _, _ = _planted(0.5, seed=7, **F6ISH)
+    types = tmp_path / "f6_contract_types.csv"
+    onboard = int(ts("2026-08-28").value // 10**6)
+    types.write_text("symbol,contract_type,underlying_type,onboard_date\n" + "".join(f"{s},TRADIFI_PERPETUAL,EQUITY,{onboard}\n" for s in sorted(perp.symbol.unique()))
+                     + "GLDUSDT,TRADIFI_PERPETUAL,COMMODITY,1\nBTCUSDT,PERPETUAL,COIN,1\n")
+    monkeypatch.setattr(f6, "TYPES_CSV", types)
+    monkeypatch.setattr(f6, "_after", lambda what: None)
+    monkeypatch.setattr(f6, "frozen", lambda: {"f6_contract_types.csv": "planted"})
+    monkeypatch.setattr(tf, "f6_fetch", lambda nm, a, b: {"totals": {"ok": len(nm)}, "per_name": {}})
+    monkeypatch.setattr(tf, "_load_f6", lambda symbols, end: perp[perp.symbol.isin(symbols)][["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"]])
+    monkeypatch.setattr(tf, "_load_f6_funding", lambda symbols, end: pd.DataFrame({"symbol": ["N01"], "ts": [ts("2026-10-05 00:00")], "rate": [0.0005]}))
+    monkeypatch.setattr(tf, "DRAWS", 200)
+    faq = "Price Index\nIn closed hours the index follows the order book.\n"
+    tf.FAQ_1204.parent.mkdir(parents=True)
+    tf.FAQ_1204.write_text(faq)
+    monkeypatch.setattr(tf, "FAQ_1204_MD5", hashlib.md5(faq.encode()).hexdigest()[:8])
+    monkeypatch.setattr(tf, "faq_fetch", lambda: faq)
+    _write_quotes(tmp_path / tf.QUOTES, _quote_rows(perp, plan, 6.0, recorder_from=tf.RECORDER_FROM), members=2)
+    monkeypatch.setenv("FT2_COMMIT", "abc1234")
+    monkeypatch.delenv("FT2_R110_FAQ", raising=False)
+    monkeypatch.setattr(bt, "READS", tmp_path / "output/backtest/confirmation_reads.csv")
+    with pytest.raises(SystemExit, match="after R106"):                                    # the order: no (R106, F6) row yet
+        tf.confirm()
+    bt.READS.parent.mkdir(parents=True)
+    bt.READS.write_text("read_at,registration,fold,strategy,params\n2027-04-01 12:00 UTC,R106,F6,refit,{}\n")
+    assert not (tf.R110 / "read.json").exists()
+    tf.confirm()
+    out = capsys.readouterr().out
+    assert out.index("printed before any bar of theirs is fetched") < out.index("validity (1)") < out.index("validity (2)") < out.index("the MDE, before M") < out.index("R110 READ")
+    rec = json.loads((tf.R110 / "read.json").read_text())
+    assert rec["verdict"] == "CONFIRMED" and rec["book_A"]["M_gross"] > 50 and rec["validity_1"]["pass"] and rec["validity_2"]["changed"] is False
+    assert len(rec["names"]) == 14 and len(rec["weekends"]) == 26 and rec["gate_weekends"] == rec["weekends"]       # the fold's 26; the planted bars fill 14 of them
+    assert rec["book_A"]["weekends"] == 14 and rec["quotes"]["missing_files"] and rec["quotes"]["day_files"] == 8   # quote files for four weekends; the later ones: no file
+    d = rec["described"]
+    assert d["recorder_weekends"]["weekends"] == 5 and d["weekends_before_the_recorder"]["weekends"] == 9
+    assert d["legs"]["on_recorder_weekends"] - d["legs"]["priced_from_a_quote"] == 8        # 2026-12-19: bars but no quote file — its four positions' legs take the proxy
+    assert d["where_the_gross_is_made"]["positions_with_mids"] == 16
+    assert d["legs"]["half_spread_bps_median_quoted"] == 6.0 and d["pooled_with_R109"]["weekends"] > 14 and "described_error" not in rec
+    led = pd.read_csv(bt.READS)
+    assert list(led.registration) == ["R106", "R110"] and led.fold.iloc[1] == tf.FOLD110 and json.loads(led.params.iloc[1])["verdict"] == "CONFIRMED"
+    cells = pd.read_parquet(tf.R110 / "cells.parquet")
+    assert len(cells) == 14 * 14 and cells.tb.max() < ts("2027-03-16")
+    late = cells[cells.saturday == date(2026, 12, 19)]
+    assert late.half_e.isna().all() and np.allclose(late.legsA, late.legsA_proxy) and cells[cells.saturday == date(2026, 12, 12)].half_e.notna().all()
+    with pytest.raises(SystemExit, match="is READ"):
+        tf.confirm()
+    (tf.R110 / "read.json").unlink()                                                       # even without the file the ledger refuses
+    with pytest.raises(SystemExit, match="read once"):
+        tf.confirm()
+
+
+def test_confirm_stops_on_a_changed_faq_before_any_fetch(tmp_path, monkeypatch):
+    from ft2 import backtest as bt
+    from ft2 import f6
+    old_perp, old_plan, _, _, _ = _planted(0.5)
+    _r109_world(tmp_path, monkeypatch, old_perp, old_plan)
+    types = tmp_path / "f6_contract_types.csv"
+    types.write_text("symbol,contract_type,underlying_type,onboard_date\nAAAUSDT,TRADIFI_PERPETUAL,EQUITY,1767225600000\n")
+    monkeypatch.setattr(f6, "TYPES_CSV", types)
+    monkeypatch.setattr(f6, "_after", lambda what: None)
+    monkeypatch.setattr(f6, "frozen", lambda: {})
+    fetched = []
+    monkeypatch.setattr(tf, "f6_fetch", lambda *a: fetched.append(1))
+    tf.FAQ_1204.parent.mkdir(parents=True)
+    tf.FAQ_1204.write_text("The index follows the order book.\n")
+    monkeypatch.setattr(tf, "FAQ_1204_MD5", hashlib.md5(tf.FAQ_1204.read_bytes()).hexdigest()[:8])
+    monkeypatch.setattr(tf, "faq_fetch", lambda: "From 2027-01-04 the index is fixed in closed hours.\n")
+    monkeypatch.setenv("FT2_COMMIT", "abc1234")
+    monkeypatch.delenv("FT2_R110_FAQ", raising=False)
+    monkeypatch.setattr(bt, "READS", tmp_path / "reads.csv")
+    bt.READS.write_text("read_at,registration,fold,strategy,params\n2027-04-01 12:00 UTC,R106,F6,refit,{}\n")
+    with pytest.raises(SystemExit) as e:
+        tf.confirm()
+    assert e.value.code == 3 and not fetched and not (tf.R110 / "read.json").exists() and len(pd.read_csv(bt.READS)) == 1     # nothing fetched, no row: it can be relaunched

@@ -3,7 +3,7 @@
 # IN THE BACKGROUND from the laptop (bgsh blocks until the chain exits) and read before the next one starts:
 #   ./fluxtrader2/scripts/vm.sh bgsh f6a 'bash scripts/r91_chain.sh lists'    # the member lists → output/f6/  (then: copy into ft2/, COMMIT, push)
 #   ./fluxtrader2/scripts/vm.sh bgsh f6b 'bash scripts/r91_chain.sh data'     # the Data line, the cost rows, the features-only cover — no label
-#   ./fluxtrader2/scripts/vm.sh bgsh f6c 'bash scripts/r91_chain.sh read'     # the build, then the reads in their registered order — ONCE
+#   ./fluxtrader2/scripts/vm.sh bgsh f6c "FT2_COMMIT=$(git rev-parse --short HEAD) bash scripts/r91_chain.sh read"   # the build, then the reads in their registered order — ONCE (R110 last; it needs the commit's id)
 # Logs: output/logs/f6a.log / f6b.log / f6c.log (the job's name differs from the steps'). A step that is done is skipped on a relaunch.
 # `ft2 f6 …` refuses before 2027-04-01 10:00 UTC (decision DI1: the archive publishes March's funding file on 04-01, ≈ 08:30 UTC); the
 # funding step fails without a funding row in F6's last day. The chain's exit (done or failed) arms a poweroff 30 minutes later; kill the
@@ -91,7 +91,17 @@ case "${1:-}" in
     soft f6_r99m  python -u -m ft2 allbook tape --name r99          # R99 (E)
     soft f6_r104  python -u -m ft2 squeeze forward                  # R104's rows (no gate, no ledger row)
     ledger
-    step f6_r106  python -u -m ft2 refit forward --fc89 output/allgbm/r91/forecast.parquet --fc98 output/allgbm/r98/forecast_f6.parquet   # R106: the last read
+    step f6_r106  python -u -m ft2 refit forward --fc89 output/allgbm/r91/forecast.parquet --fc98 output/allgbm/r98/forecast_f6.parquet   # R106: the coins' last read
+    ledger
+    # R110 (registered 2026-12-04): R109's stock-perpetual book ONCE on F6's 26 weekends — after R106, SOFT: a void leaves R91 … R108 standing.
+    # It needs the commit's id (the VM holds no git tree): FT2_COMMIT in the launch line, or output/logs/commit.txt. Exit 3 is not a void:
+    # the exchange's FAQ changed since 2026-12-04 and a person reads the diff first (nothing of these names is fetched yet) — then relaunch
+    # this chain with FT2_R110_FAQ=none, or =YYYY-MM-DD (the first Saturday that is described only).
+    export FT2_COMMIT="${FT2_COMMIT:-$(cat output/logs/commit.txt 2>/dev/null || true)}"
+    soft f6_r110 python -u -m ft2 tradfi confirm
+    if grep -q "STOPPED before any F6 bar" output/logs/f6_r110.log 2>/dev/null; then
+      echo "$(date -u +%H:%M:%S) PAUSED f6_r110 (not a void) — the FAQ changed: read output/logs/f6_r110.log, then relaunch with FT2_R110_FAQ=none|YYYY-MM-DD"
+    fi
     ledger
     python -u -m ft2 f6 order
     echo "$(date -u +%H:%M:%S) F6_READ_DONE" ;;

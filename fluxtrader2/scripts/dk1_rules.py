@@ -29,6 +29,7 @@ def article(code, name):
         open(f"{OUT}/{name}_{time.strftime('%Y%m%d')}.txt", "w").write(txt)
         return txt
     return None
-for code, name in [("fe7dcdf24f1943d98b368f5f9f744398", "faq_tradfi"), ("d29b59c26a914c71b95e864369a6bfb0", "ann_commodity_ewma")]:
-    t = article(code, name)
-    if t: print(t[: int(sys.argv[1]) if len(sys.argv) > 1 else 14000])
+if __name__ == "__main__":   # `ft2 tradfi confirm` (R110's validity (2)) loads this file for `article` alone
+    for code, name in [("fe7dcdf24f1943d98b368f5f9f744398", "faq_tradfi"), ("d29b59c26a914c71b95e864369a6bfb0", "ann_commodity_ewma")]:
+        t = article(code, name)
+        if t: print(t[: int(sys.argv[1]) if len(sys.argv) > 1 else 14000])
