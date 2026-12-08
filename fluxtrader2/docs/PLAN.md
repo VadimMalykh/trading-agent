@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DM (2026-12-08) — the brainstorm Vadim asked for ("DM", after "Fluxtrader2, what's next?"): everything owed before April is written (HANDOFF 2026-12-06); what research line runs until the April session? The record swept first (2026-12-08, read-only: decisions DK, DE and DH whole, §7's rows, §9's 18 sources, DATA.md's tables, R109's block and its Licenses line, R108's AMENDMENT line; thirty candidate terms grepped through PLAN, DATA and `ft2/` — the hit counts in the text, PLAN / DATA / `ft2` files). Nothing run on any bar, nothing fetched, no VM, nothing registered. — WRITTEN 2026-12-08 — DECIDED 2026-12-09, Vadim's "Go as recommended": DM1 (R111 DRAFTED in §8, his word on its text awaited) and DM2 (the weekday audit — the block's end).**
+**Decision DM (2026-12-08) — the brainstorm Vadim asked for ("DM", after "Fluxtrader2, what's next?"): everything owed before April is written (HANDOFF 2026-12-06); what research line runs until the April session? The record swept first (2026-12-08, read-only: decisions DK, DE and DH whole, §7's rows, §9's 18 sources, DATA.md's tables, R109's block and its Licenses line, R108's AMENDMENT line; thirty candidate terms grepped through PLAN, DATA and `ft2/` — the hit counts in the text, PLAN / DATA / `ft2` files). Nothing run on any bar, nothing fetched, no VM, nothing registered. — WRITTEN 2026-12-08 — DECIDED 2026-12-08 ≈ 21:00 UTC (the 9th on his clock), Vadim's "Go as recommended": DM1 (R111 DRAFTED in §8, his word on its text awaited) and DM2 (the weekday audit — the block's end).**
 
 The question in plain words: four days ago DK went through sixteen frames, closed fifteen and opened one; that one cleared on its exploration sample (R109) and now waits for April like everything else (R110). **Is there a question DK's sixteen did not hold — askable today on bars in hand, touching neither the trees' book, nor F6's days, nor R109's weekends — and of a KIND that one fold can confirm or kill, instead of the three years (clxi) gives the one-day book?**
 
@@ -1541,7 +1541,13 @@ The options:
 
 **Said about this block (2026-12-08): drafted from a read-only sweep; nothing was run on any bar. Checked against the text the same day: DK's, DE's and DH's blocks whole, R109's registration and Result, R108's AMENDMENT line, R49's Question and its sessions row, H5's and BB5's lines, `allgbm`'s depth input. NOT in the record, this block's own: (clxxx)'s standard errors and the "IC of about 0.03" (scalings of R101's printed numbers), every prior, the published stock result (from memory). Not counted: the members' cost a position on F1+F2 (R101 (a) prints PRE, F3+F4 and F5), the weekday name-hours of DM2.**
 
-**DECIDED 2026-12-09: DM1, DM2 beside it (Vadim's "Go as recommended").** DM1: the registration of the part-of-the-day read is DRAFTED in §8 (R111) and shown to him — nothing of it is coded or read before his word on its text. DM2: the weekday audit is written (`ft2 tradfi wkaudit`, `tests/test_p8_tradfi_weekday.py`) and run once on the work VM; its table and the rule's word are the paragraph below. **One correction of (clxxxi), made before the draft cites it:** the published stock result was quoted from memory as "roughly three per cent a month in each half". The paper's own summary (Lou, Polk and Skouras, Journal of Financial Economics 134 (2019) 192–213; the abstract and the accepted manuscript read 2026-12-09) says firm-level overnight and intraday returns each CONTINUE, with an offsetting reversal across the two periods, "all of which lasts for years", and puts the spread between a strategy's overnight and intraday returns "on the order of two percent per month". The draft cites that sentence and no figure of mine; the exact table values were not read.
+**DECIDED 2026-12-08 ≈ 21:00 UTC (the 9th on his clock; every date of this record is UTC — commit 1600352's subject says 12-09): DM1, DM2 beside it (Vadim's "Go as recommended").** DM1: the registration of the part-of-the-day read is DRAFTED in §8 (R111) and shown to him — nothing of it is coded or read before his word on its text. DM2: the weekday audit is written (`ft2 tradfi wkaudit`, `tests/test_p8_tradfi_weekday.py`) and run once on the work VM; its table and the rule's word are the paragraph below. **One correction of (clxxxi), made before the draft cites it:** the published stock result was quoted from memory as "roughly three per cent a month in each half". The paper's own summary (Lou, Polk and Skouras, Journal of Financial Economics 134 (2019) 192–213; the abstract and the accepted manuscript read 2026-12-08) says firm-level overnight and intraday returns each CONTINUE, with an offsetting reversal across the two periods, "all of which lasts for years", and puts the spread between a strategy's overnight and intraday returns "on the order of two percent per month". The draft cites that sentence and no figure of mine; the exact table values were not read.
+
+**DM2 DONE 2026-12-08 (the work VM 21:31 → 21:36 UTC, stopped after; commit 1600352; `ft2 tradfi wkaudit` → `output/tradfi/audit_weekday.json` md5 8bd640ce…, `audit_weekday_cells.parquet` 85e71470…, the log `output/logs/dm2_wkaudit.log` 61242100… on the laptop; label-free — each row is one bar's perpetual against the index at the same bar, nothing later) — by the rule written before the count the line stays OPEN, thinly: the largest part's 90th percentile is 22.4 bps against the 15 of the rule.**
+- **(clxxxiv) The count.** 29 stock and fund names, 162 weekdays on which the US market traded, 794,380 five-minute bars, 2026-01-29 → 2026-09-14 (the first name's first day; one name in January, 4 / 4 / 5 / 8 / 3 / 4 more from February to July — half the names arrive from May). The index is live in every part of the day (bars with a still index: 0.0 … 0.2 %), so on weekdays the distance IS against an outside price.
+- **(clxxxv) The distance, perpetual against index, bps.** The perpetual stands a little rich at the median in every part (+4.3 … +5.0). Absolute distance, 50th / 90th / 99th percentile: overnight 6.3 / 15.5 / 39.3; pre-market 8.1 / 22.4 / 42.9; regular hours 6.0 / 14.8 / 30.1; after-hours 7.3 / 20.0 / 38.5. Less the name's own mean of the 24 hours before (a standing premium is not an error): 4.0 / 14.5 / 65.0, 6.5 / 21.2 / 49.5, 4.1 / 14.2 / 34.6, 5.5 / 18.4 / 37.3. By name the 90th percentile runs from 7 (SPY) and 9 (QQQ) to 20 … 30 for the small names (AAOI, CBRS, CRCL, LITE, ARM) and 37 / 59 overnight for two leveraged funds (KORU, SNXX). Name-hours whose median distance from that 24-hour mean is beyond 20 bps: 2,759 of 66,211 (4.2 %), on 160 of the 162 days; beyond 30: 1,128 (1.7 %, about seven a day). The median name-hour trades 0.8 (after-hours) … 4.4 (regular) million USDT.
+- **(clxxxvi) What is wrong in the table, said: 182 bars stand more than 300 bps from the index — 147 of them one fund (KORU, 114 on 2026-07-15), 29 another (SNXX).** A vendor's bad print or a fund's corporate action, not a market; they make the pre-market's sd 123 and are cut by rule in any registration (a bar beyond 300 is no signal and no price).
+- **(clxxxvii) What it says for a read, before one is drafted.** Most of the distance is inside what a taker pays (the fee alone 10 bps a round trip; the 50th percentile is 6). What is left is the tail: about seven name-hours a day beyond 30 bps, mostly the smaller names, outside the regular hours. If half of such a distance came back within the hour, a position would gross ≈ 15 … 20 and net ≈ 5 after the fee and the weekday proxy's spread — against a standard error that an hour of a single stock's move (≈ 50 … 80 bps) puts at ≈ 4 … 5 on a few hundred positions: **an effect of that size would read NOT DETECTABLE.** The read can see only a comeback of nearly the whole distance, or a fee well under the 5 bps a side the page calls an upper bound. And the distance may be the perpetual LEADING a slow vendor's price, in which case the fade loses. Prior that the draft below (R112) clears on its first half: one in ten.
 
 **Decision DK (2026-12-04) — the brainstorm after Vadim's "So are we waiting for 2027-03-16 now? This is what you call preparing?": the one-day short book is closed on every cell in hand, live orders are declined (DH3-no), and the queue left is plumbing. What does the research time go to until the April session? The record swept first (three read-only sweeps, 2026-12-04: sixteen candidate FRAMES — product, venue, bet type, event, factor — grepped through PLAN, DATA and `ft2/`; the folds' spent list; §9's 18 sources; every result the record counts as found). — WRITTEN 2026-12-04 — DECIDED 2026-12-04, Vadim's "DK1": the closed-market audit OPENED the same session, nothing priced (DK1w and DK2 not taken).**
 
@@ -18288,6 +18294,129 @@ Described, no gate: the rank correlation of x with the hedged move −0.56 (A), 
 - **Validity (3)**: the bars and the funding go to this line's own root (`data/raw/external/binance_tradfi/{klines,fundingRate}/`: monthly files 2026-08 … 2027-02, daily files 2027-03-01 … 15, funding 2026-09 … 2027-03, cut at F6's end when read), fetched by the step itself, which refuses without (R106, F6) in the ledger. **DECIDED 2026-12-06, Vadim's "go with K3-a" — read as "V3-a", the one decision open and the label offered in the message before his (the old option (K3) of decision K has no "-a" and was closed in October): Validity (3) speaks of the bars R110 reads; the code stands as written and R110's Result will say so.** As it stood: R91's Data line (the `data` chain, hours before R106) fetches every member's bars into the main candle table — the stock perpetuals among them if the screener lists them, as F5's were. R110 never reads that table for F6's days. "V3-a" (recommended, the code as written): (3) speaks of the bars R110 reads. "V3-b": the letter — the Data line skips the stock rows; a change to R91's Data line code.
 - **The gate's order**: the names and the count printed first; then (1), (2), the fetch, the cells saved, the MDE, M; the ledger's row and the gate's `read.json` written before the described rows, which cannot lose them.
 - **Described, "where the gross is made"**: a mid is the name's last quote polled at or before the stamp and not before the weekend's own window (entry − 30 min) — a quote of another weekend is never used.
+
+### R111 — DRAFT 2026-12-08, NOT REGISTERED (decision DM1; Vadim's word on THIS text registers it — until then no code of it is written and no bar is read for it): does a coin's return in one part of the day repeat in that same part the next day — the name the Asian hours have been buying all month bought in the Asian hours tomorrow, and sold in the others? The exploration read on F1+F2's members
+
+```
+ Question:      The members' day is traded by different crowds at different hours: Korean retail in the Asian morning and afternoon
+                (its footprint per name is in the record — R64's premium, R70's listings), Europe after it, the US spot crowd in the
+                American day (R60's Coinbase premium). A crowd that is building or leaving a position in a name does it in its own
+                hours, day after day, and the other hours' crowd takes the other side. In plain words: if over the last four weeks a
+                name did better in ONE part of the day than in the other two, does it do better than its peers in that part
+                tomorrow — by enough to pay a taker who buys it for those eight hours? Every read of this record on these names is
+                at one day (where such a pattern sums to nothing) or pools all hours (R37, R53); the trees rank within a bar and
+                have no input that says which part of the day it is.
+ Hindsight:     seen before this text: decision DM's sweep (no bar; "session return", "tug of war", "clientele", "periodic": 0 hits);
+                the record's reads on these members; the published stock result (Lou, Polk and Skouras 2019: firm-level overnight
+                and intraday returns each continue with an offsetting reversal across the two, a spread "on the order of two percent
+                per month" — the summary; the tables not read). NOT seen: any session return of any name in any number; whether
+                coins have the pattern at all. The sessions, the window, the tenth and the hold were written in decision DM on
+                2026-12-08 before any bar; this text changes one thing against it, said: ONE quantity carries the gate (the
+                contrast), the plain same-session mean is a described row.
+ Folds:         F1+F2 (2023-05-01 → 2024-09-01; the 2-day embargo at each fold's start) — EXPLORATION, no ledger row. The feature's
+                trailing days reach into F0 (features only). Nothing of F3+F4, F5 or F6 is read, fetched or joined.
+ Cells:         `ft2/screen_members.csv` (R18's 188 names, 18 blocks of sixty; md5 0e55255d…) × the three sessions of each scored
+                day of the name's block. A cell needs the feature and the 5m bars at both of the session's instants. Expected ≈ 485
+                days × 3 sessions × up to 60 names; the count that enters is printed before any statistic.
+ Sessions:      A 00:00 → 08:00, B 08:00 → 16:00, C 16:00 → 24:00 UTC. A session's two instants: the close of the 5m bar that OPENS
+                at its start and of the one that opens at its end (start + 5 min, end + 5 min — R99's clock; the funding settlement
+                at the boundary is already paid at the entry, and a session's end instant is the next session's start instant).
+ Feature:       r(i,d,s) = name i's log move over session s of day d between those instants. u(i,d,s) = r's percentile place among
+                the block's members with both bars in that session, minus one half (a place, not a size: one +80 % session must not
+                make a month). x(i,d,s) = the mean of u(i,d′,s) over the 28 days d′ before d, less the mean of u(i,d′,·) over the
+                OTHER two sessions of the same days; at least 20 of the 28 days with all three sessions, else no cell. The peers on
+                the past days are the members of day d's block. Known at the session's start. A name that simply rose all month has
+                it in all three sessions alike and x does not see it: x says only that the name does better in THIS part of the day.
+ Rule:          each session with n ≥ 30 cells: k = ⌊n / 10⌋; BUY the k highest x, SELL the k lowest, equal size, 10,000 USDT a
+                position; in at the session's start instant, out at its end instant. A name chosen the same way for the next session
+                is HELD through the boundary, not re-traded.
+ Pricing:       a taker: 5 bps a side; half the spread and the impact at 10,000 from the rebuilt cost rows (`cost_daily_wide`,
+                `proxy_wide_cy1`, the frozen `ft2/cy1_coef.json` — outside the twelve a regression fitted on the twelve, CX1's and
+                CY1's caveat) of the name's day at each instant it trades; the funding over the hold from `funding_archive`, signed;
+                no hedge charge (k bought and k sold: the book is its own hedge). Rows: gross, net of fee, net of all; beside them
+                the same book with every position re-traded at every boundary.
+ Statistic:     (I) IC = the mean over sessions of the rank correlation, across the session's cells, of x with the cell's move less
+                the cells' mean move; t_d = the mean of the DAILY means over their standard error; p = the IC's place among 1,000
+                draws with x shuffled across the names WITHIN each session (one-sided; the registered sign is POSITIVE). (II) M = the
+                mean net-of-all return a position in bps (a session's book return is the mean of its 2k positions); t_d the same
+                way; the gross M's p from the same draws; F1 and F2 apart. The MDE of each (2.8 × its day-clustered standard error)
+                is printed BEFORE the IC and M.
+ Bar:           CLEARS — M net of all > 0 with t_d ≥ 2, the gross p ≤ 0.025, the gross mean positive in F1 and in F2. SEEN, UNDER
+                COST — not CLEARS, and the IC's t_d ≥ 2 with p ≤ 0.025 and the IC positive in F1 and in F2. THE OPPOSITE SIGN — the
+                IC's t_d ≤ −2 with p ≥ 0.975: the line closed. Otherwise NOT DETECTABLE, the MDE beside it. One verdict.
+ Described:     no gate, no verdict — each session apart (IC, M); the entry an hour after the boundary (01 / 09 / 17 UTC, a 7-hour
+                hold: R41′'s settlement hour taken out); weekends and weekdays apart; the plain same-session mean (x without the
+                other sessions taken off — it carries the name's month); the STANDING form (x from the 28 days that end 90 days
+                before: the name's lasting habit, or the last month's flow?); M by the name's cost row (halves); the names with and
+                without a KRW market, with and without a Coinbase product (`krw_members_r64.csv`, `cb_members_r62.csv` — the
+                mechanism's two crowds); the twelve by the IC alone.
+ Validity:      (0) `git status` clean, the commit printed; (1) a name-day's three session moves sum to its 00:05 → 00:05 move to
+                1e-9 on every cell; (2) causal — in the planted test every bar at or after a session's start is altered and x does
+                not change; (3) no bar at or after 2024-09-01 enters a label and none at or after 2026-09-15 is read (asserted);
+                (4) at least 40 cells at the median session; (5) the planted tests of the feature, the rule, the held position's
+                costs and the shuffle green. A failure voids the run before the IC and M.
+ Expectation:   prior — the IC seen with the registered sign: one in three; CLEARS: one in eight. An eight-hour rank needs an IC of
+                roughly 0.03 to pay a taker's round trip (decision DM (clxxx), a scaling of R101's printed numbers); the record's
+                single quantities on these members read 0.01 … 0.03 at a day. Expected standard errors (estimates; the read prints
+                its own): the IC ≈ 0.003 … 0.004, M ≈ 5 … 8 bps a position.
+ Licenses:      CLEARS → ONE confirmation sentence on F3+F4's members (`screen_members_f34.csv`; the same feature, rule, pricing and
+                bar), DRAFTED for Vadim's word and read once; if it confirms, F5's coins the same way, then a forward sentence
+                written into F7's block in the April session. SEEN, UNDER COST → parked in §7 with one written idea for the refit
+                after F6 (the part of the day as an input, a per-session label) — no further read. Anything else → parked in §7. In
+                every case NO variant on these cells: no other session edges, window, minimum of days, tenth, hold, contrast, side
+                or universe cut.
+ Code:          to write after the word: `ft2/daypart.py` (`ft2 daypart read`) on the members' frame (`cb_ext.member_panel`,
+                `membership`) with the cost and funding loaders of `backtest`; its planted tests; the read on the work VM, ONCE (a
+                second run is refused).
+```
+
+### R112 — DRAFT 2026-12-08, NOT REGISTERED (decision DM2's rule: its audit left the line open, so a registration is drafted for Vadim's word; until that word no code of it is written and no bar after a signal is read): when a stock's perpetual stands far from the vendors' price on a weekday, does it come back within the hour — enough to pay a taker?
+
+```
+ Question:      On a weekday the exchange's index for a stock perpetual is an outside price (the vendors' — regular hours,
+                pre-market, after-hours, overnight). The audit (decision DM (clxxxiv) … (clxxxvii)) found the perpetual within 6 bps
+                of it at the median and beyond 30 bps of its own day's level in about seven name-hours a day. In plain words: when
+                the perpetual is 30 bps or more away from where it has stood against the outside price over the last day, is that
+                the perpetual's error — so that selling the rich one and buying the cheap one pays within the hour — or is it the
+                perpetual moving first and the vendors' price following?
+ Hindsight:     seen before this text: the audit's label-free tables (one bar's distance, its spread by part of the day and by name,
+                counts; `output/tradfi/audit_weekday.json` md5 8bd640ce…); R109's block. NOT seen: any bar after a distance in any
+                number — no relation of a distance to a later move of the perpetual, of the index or of the distance itself.
+ Folds:         none of the project's. The sample is the weekday bars of 2026-01-29 → 2026-09-14, split by a date written NOW,
+                before any read: the FIRST half — bars before 2026-07-01 00:00 UTC — is exploration; the SECOND — 2026-07-01 →
+                2026-09-15 — is held out and is not opened by this read. No ledger row. Nothing from 2026-09-15 on is read, fetched
+                or joined (R108's line; R110's Validity).
+ Cells:         the EQUITY rows of `ft2/f5_contract_types.csv` (29 names) × the 5m bars of `tradfi.weekday_part`'s open parts, the
+                name trading a day or more. Out by rule: a bar whose distance is beyond 300 bps (a vendor's print or a corporate
+                action — (clxxxvi)), as a signal and as a price.
+ Feature:       dist(t) = ln(perpetual's close / index's close) at the bar, bps; dev(t) = dist(t) less the mean of the name's
+                distances over the 24 h before the bar (the audit's `dev`, at least 144 bars). The SIGNAL at bar t: |dev(t)| ≥ 30.
+ Rule:          at a signal, if the name has no open position: SELL the perpetual if dev > 0, BUY if dev < 0 — 10,000 USDT, in at
+                the close of the NEXT 5m bar (one bar of latency), out at the close of the bar that opens 60 minutes after the entry
+                bar. Both bars must lie in open parts of the same closure-free stretch, else no position. One position a name at a
+                time. No hedge: a position's return is its side × the perpetual's move.
+ Pricing:       R109's: a taker, 5 bps a side (the page calls these contracts discounted — an upper bound); the name's half-spread
+                and impact at 10,000 from `tradfi.cost_rows` (a weekday candle proxy, 1.3 bps a leg at the median); the funding over
+                the hold. Rows: gross, net of fee, net of all.
+ Statistic:     M = the mean net-of-all return a position, bps; t_d = the mean of the daily means over their standard error (a day =
+                the New York session date); the MDE = 2.8 × that standard error, printed BEFORE M. Beside M, the decomposition that
+                answers the question: of the distance at entry, the share closed at the exit by the perpetual moving back and the
+                share closed by the index moving to it.
+ Bar:           CLEARS — M net of all > 0 with t_d ≥ 2 and the gross mean positive in each half of the exploration days. THE
+                PERPETUAL LEADS — the gross M ≤ 0 with t_d ≤ −2: the line closed. Otherwise NOT DETECTABLE, the MDE beside it.
+ Described:     no gate — by part of the day; signals of 20 … 30 and of 40 and more; the hold's first 15 minutes; the names by
+                their median dollars an hour (halves); the leveraged funds apart.
+ Validity:      (0) `git status` clean, the commit printed; (1) the cells' `dist` and `dev` equal the audit's file (md5 85e71470…) to
+                1e-9; (2) no bar at or after 2026-07-01 enters a signal, an entry or an exit, none at or after 2026-09-15 is read
+                (asserted); (3) the planted tests of the signal, the latency, the one-position rule and the decomposition green.
+ Expectation:   prior that it CLEARS: one in ten. If half of a 35-bps distance comes back, a position grosses ≈ 17 and nets ≈ 5;
+                the standard error on a few hundred positions is ≈ 4 … 5 — an effect of that size reads NOT DETECTABLE and is left
+                there. Only a comeback of nearly the whole distance is visible.
+ Licenses:      CLEARS → the held-out half read ONCE by the same rule and bar, the same session; both clear → a forward sentence
+                written into F7's block in the April session. Anything else → parked in §7. NO variant on these cells: no other
+                threshold, window, hold, latency, side or universe cut.
+ Code:          to write after the word: `ft2 tradfi wkread` beside the audit (`weekday_cells` is its feature); its planted tests.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 

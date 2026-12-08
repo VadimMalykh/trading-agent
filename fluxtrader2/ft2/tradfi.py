@@ -18,7 +18,7 @@ raw under data/raw/external/binance_tradfi_rules/):
   ft2 tradfi fetch    the 36 names' 5m index bars from the archive (the work VM) → data/raw/external/binance_tradfi/
   ft2 tradfi ingest   → data/tradfi_index_5m.parquet (rows before END only)
   ft2 tradfi audit    the label-free tables → output/tradfi/audit.json, audit_cells.parquet (features to T1 only)
-  ft2 tradfi wkaudit  decision DM2 (2026-12-09): the WEEKDAY distance of the stock perpetuals from the vendors' index, label-free → audit_weekday.json
+  ft2 tradfi wkaudit  decision DM2 (2026-12-08): the WEEKDAY distance of the stock perpetuals from the vendors' index, label-free → audit_weekday.json
   ft2 tradfi read     R109 (read ONCE 2026-12-04; refuses a second run)
   ft2 tradfi confirm  R110: R109's book (A) ONCE on F6's 26 weekends — the last step of `scripts/r91_chain.sh read`, after R106; refuses before
                       the session (2027-04-01 10:00 UTC) and without R106's row. The section at the end of this file.
@@ -241,7 +241,7 @@ def audit() -> None:
     print("\nwrote", OUT / "audit.json")
 
 
-# ------------------------------------------------------------------ decision DM2 (2026-12-09, PLAN P8): the WEEKDAY distance from the vendors' price
+# ------------------------------------------------------------------ decision DM2 (2026-12-08, PLAN P8): the WEEKDAY distance from the vendors' price
 # LABEL-FREE like the audit above: per stock name and 5m bar of a weekday on which the US market trades, the perpetual's close against the
 # index's close AT THE SAME BAR — a spread and counts; no bar is related to a later one. On a weekday the index is the vendors' price
 # ("pre-market, regular, after-hours, and overnight"), so the distance is the perpetual's error against an outside price. The rule was
