@@ -18295,7 +18295,7 @@ Described, no gate: the rank correlation of x with the hedged move −0.56 (A), 
 - **The gate's order**: the names and the count printed first; then (1), (2), the fetch, the cells saved, the MDE, M; the ledger's row and the gate's `read.json` written before the described rows, which cannot lose them.
 - **Described, "where the gross is made"**: a mid is the name's last quote polled at or before the stamp and not before the weekend's own window (entry − 30 min) — a quote of another weekend is never used.
 
-### R111 — DRAFT 2026-12-08, NOT REGISTERED (decision DM1; Vadim's word on THIS text registers it — until then no code of it is written and no bar is read for it): does a coin's return in one part of the day repeat in that same part the next day — the name the Asian hours have been buying all month bought in the Asian hours tomorrow, and sold in the others? The exploration read on F1+F2's members
+### R111 — REGISTERED 2026-12-08 21:43 UTC on Vadim's "go as recommended" (the recommendation he answered: "I recommend registering it" — R111; R112 stays a draft, not registered), the text as drafted 2026-12-08 (commit 73da22d), before any code of it was written and before any session return of any name was read (decision DM1): does a coin's return in one part of the day repeat in that same part the next day — the name the Asian hours have been buying all month bought in the Asian hours tomorrow, and sold in the others? The exploration read on F1+F2's members
 
 ```
  Question:      The members' day is traded by different crowds at different hours: Korean retail in the Asian morning and afternoon
@@ -18370,7 +18370,7 @@ Described, no gate: the rank correlation of x with the hedged move −0.56 (A), 
                 second run is refused).
 ```
 
-### R112 — DRAFT 2026-12-08, NOT REGISTERED (decision DM2's rule: its audit left the line open, so a registration is drafted for Vadim's word; until that word no code of it is written and no bar after a signal is read): when a stock's perpetual stands far from the vendors' price on a weekday, does it come back within the hour — enough to pay a taker?
+### R112 — DRAFT 2026-12-08, NOT REGISTERED — not taken 2026-12-08 21:43 UTC (Vadim's "go as recommended": R111 alone; this text stays a draft, his to take up) (decision DM2's rule: its audit left the line open, so a registration is drafted for Vadim's word; until that word no code of it is written and no bar after a signal is read): when a stock's perpetual stands far from the vendors' price on a weekday, does it come back within the hour — enough to pay a taker?
 
 ```
  Question:      On a weekday the exchange's index for a stock perpetual is an outside price (the vendors' — regular hours,
