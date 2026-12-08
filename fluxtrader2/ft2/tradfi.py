@@ -18,6 +18,7 @@ raw under data/raw/external/binance_tradfi_rules/):
   ft2 tradfi fetch    the 36 names' 5m index bars from the archive (the work VM) → data/raw/external/binance_tradfi/
   ft2 tradfi ingest   → data/tradfi_index_5m.parquet (rows before END only)
   ft2 tradfi audit    the label-free tables → output/tradfi/audit.json, audit_cells.parquet (features to T1 only)
+  ft2 tradfi wkaudit  decision DM2 (2026-12-09): the WEEKDAY distance of the stock perpetuals from the vendors' index, label-free → audit_weekday.json
   ft2 tradfi read     R109 (read ONCE 2026-12-04; refuses a second run)
   ft2 tradfi confirm  R110: R109's book (A) ONCE on F6's 26 weekends — the last step of `scripts/r91_chain.sh read`, after R106; refuses before
                       the session (2027-04-01 10:00 UTC) and without R106's row. The section at the end of this file.
@@ -240,6 +241,102 @@ def audit() -> None:
     print("\nwrote", OUT / "audit.json")
 
 
+# ------------------------------------------------------------------ decision DM2 (2026-12-09, PLAN P8): the WEEKDAY distance from the vendors' price
+# LABEL-FREE like the audit above: per stock name and 5m bar of a weekday on which the US market trades, the perpetual's close against the
+# index's close AT THE SAME BAR — a spread and counts; no bar is related to a later one. On a weekday the index is the vendors' price
+# ("pre-market, regular, after-hours, and overnight"), so the distance is the perpetual's error against an outside price. The rule was
+# written in decision DM BEFORE the count: the 90th percentile of the absolute distance under DEAD_P90 in every part of the New York day
+# → dead by count; otherwise a registration is drafted. Bars before END only.
+PARTS = ("overnight", "premarket", "regular", "afterhours")      # New York: 20:00–04:00, 04:00–09:30, 09:30–16:00, 16:00–20:00
+DEAD_P90 = 15.0
+
+
+def weekday_part(open_time: pd.DatetimeIndex) -> np.ndarray:
+    """The part of the New York day a 5m bar OPENS in, or "" when the stock's own market gives the index no price: the session of a bar
+    is its New York date, the next date from 20:00 on (the overnight session belongs to the day it leads into); a session on a Saturday,
+    a Sunday or a full-day US holiday is shut. So Friday 20:00 → Sunday 20:00 is shut, as `closures("EQUITY", …)` has it, a holiday
+    Friday or Monday joined on — and a holiday in mid-week is shut from the evening before (the FAQ: "holidays"; not checked to the bar)."""
+    ny = pd.DatetimeIndex(open_time).tz_convert(NY)
+    m = np.asarray(ny.hour * 60 + ny.minute)
+    sess = ny.normalize().tz_localize(None) + pd.to_timedelta((m >= 1200).astype(int), unit="D")
+    shut = np.asarray(sess.dayofweek >= 5) | np.asarray(sess.isin([pd.Timestamp(d) for d in US_HOLIDAYS]))
+    part = np.select([(m >= 1200) | (m < 240), m < 570, m < 960], PARTS[:3], default=PARTS[3])
+    return np.where(shut, "", part)
+
+
+def weekday_cells(perp: pd.DataFrame, index: pd.DataFrame, nm: pd.DataFrame) -> pd.DataFrame:
+    """Per (EQUITY name, 5m bar of an open part, the name trading a day or more): `dist` = ln(perpetual's close / index's close) in bps at
+    that bar; `dev` = dist less the mean of the name's distances over the 24 h BEFORE the bar (a standing premium is not an error);
+    `still` = the index did not move from the bar before; the bar's dollar volume. Nothing later than the bar enters its row."""
+    eq = nm[nm.utype == "EQUITY"]
+    d = perp.merge(index.rename(columns={"close": "index"}), on=["symbol", "open_time"]).merge(eq[["symbol", "onboard"]], on="symbol")
+    d = d.sort_values(["symbol", "open_time"]).reset_index(drop=True)
+    d["dist"] = np.log(d.close / d["index"]) * 1e4
+    g = d.groupby("symbol", sort=False)
+    step = g.open_time.diff() == pd.Timedelta(minutes=5)
+    d["still"] = ((g["index"].diff().abs() < 1e-12) & step).where(step)
+    back = d.set_index("open_time").groupby("symbol", sort=False).dist.rolling("24h", closed="left", min_periods=144).mean()
+    d["dev"] = d.dist - back.to_numpy()
+    d["part"] = weekday_part(pd.DatetimeIndex(d.open_time))
+    d = d[(d.part != "") & (d.open_time >= d.onboard + pd.Timedelta(days=1))]
+    return d[["symbol", "open_time", "part", "dist", "dev", "still", "quote_volume"]].reset_index(drop=True)
+
+
+def _dist_row(g: pd.DataFrame, col: str) -> dict:
+    v = g[col].dropna()
+    q = v.abs().quantile([0.5, 0.9, 0.99])
+    return {"sd": round(float(v.std()), 1), "abs_p50": round(float(q[0.5]), 1), "abs_p90": round(float(q[0.9]), 1), "abs_p99": round(float(q[0.99]), 1),
+            "share_over_20": round(float((v.abs() > 20).mean()), 4), "share_over_40": round(float((v.abs() > 40).mean()), 4)}
+
+
+def weekday_tables(c: pd.DataFrame) -> dict:
+    """The audit's tables from `weekday_cells`: per part of the day the distance's and the deviation's spread, the name-hours beyond 20 and
+    40 bps (an hour's MEDIAN absolute distance), the share of bars with a still index, the median dollars a name-hour; per name the 90th
+    percentile by part; and the rule's word on the plain distance."""
+    out = {"bars": int(len(c)), "names": int(c.symbol.nunique()), "days": int(c.open_time.dt.floor("D").nunique()), "parts": {}}
+    hr = c.assign(hour=c.open_time.dt.floor("h"), a=c.dist.abs()).groupby(["symbol", "part", "hour"]).agg(a=("a", "median"), usd=("quote_volume", "sum"))
+    for p in PARTS:
+        g = c[c.part == p]
+        if len(g) < 100:
+            out["parts"][p] = {"bars": int(len(g))}
+            continue
+        h = hr.xs(p, level="part")
+        out["parts"][p] = {"bars": int(len(g)), "names": int(g.symbol.nunique()), "dist": _dist_row(g, "dist"), "dev": _dist_row(g, "dev"),
+                           "index_still": round(float(g.still.mean()), 3), "name_hours": int(len(h)), "name_hours_over_20": int((h.a > 20).sum()),
+                           "name_hours_over_40": int((h.a > 40).sum()), "usd_name_hour_median_musd": round(float(h.usd.median() / 1e6), 3)}
+    per = c.assign(a=c.dist.abs()).groupby(["symbol", "part"]).a.quantile(0.9).unstack("part").reindex(columns=list(PARTS)).round(1)
+    out["per_name_abs_p90"] = {s: {p: (None if pd.isna(v) else float(v)) for p, v in r.items()} for s, r in per.to_dict("index").items()}
+    p90 = [out["parts"][p]["dist"]["abs_p90"] for p in PARTS if "dist" in out["parts"][p]]
+    out["rule"] = {"dead_p90": DEAD_P90, "largest_part_p90": max(p90) if p90 else None,
+                   "word": "NO BARS" if not p90 else "DEAD BY COUNT" if max(p90) < DEAD_P90 else "A LINE: a registration is drafted"}
+    return out
+
+
+def audit_weekday() -> None:
+    import pyarrow.dataset as ds
+    OUT.mkdir(parents=True, exist_ok=True)
+    nm = names()
+    eq = list(nm[nm.utype == "EQUITY"].symbol)
+    f = (ds.field("symbol").isin(eq)) & (ds.field("open_time") < END.to_pydatetime())
+    perp = ds.dataset(CANDLES).to_table(columns=["symbol", "open_time", "close", "quote_volume"], filter=f).to_pandas()
+    perp["symbol"] = perp.symbol.astype(str)
+    index = pd.read_parquet(INDEX, columns=["symbol", "open_time", "close"])
+    index = index[index.symbol.isin(eq)]
+    assert perp.open_time.max() < END and index.open_time.max() < END
+    c = weekday_cells(perp, index, nm)
+    c.to_parquet(OUT / "audit_weekday_cells.parquet", index=False)
+    t = weekday_tables(c)
+    t.update(written=pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), end=str(END), first=str(c.open_time.min()), last=str(c.open_time.max()))
+    print(f"names {t['names']}; days {t['days']}; bars {t['bars']}; {t['first']} → {t['last']}")
+    for p in PARTS:
+        print(f"\n== {p}: {json.dumps(t['parts'][p])}")
+    print("\nper name, the 90th percentile of the absolute distance by part (bps):")
+    print(pd.DataFrame(t["per_name_abs_p90"]).T.to_string())
+    print(f"\nthe rule (written before the count): the largest part's 90th percentile {t['rule']['largest_part_p90']} against {DEAD_P90} → {t['rule']['word']}")
+    (OUT / "audit_weekday.json").write_text(json.dumps(t, indent=1, default=str))
+    print("wrote", OUT / "audit_weekday.json")
+
+
 def cal() -> None:
     nm = names()
     plan = cells_plan(nm)
@@ -251,7 +348,7 @@ def cal() -> None:
         print(pd.concat([c.head(1), c[c.saturday.isin([date(2026, 3, 7), date(2026, 3, 14)])], c[c.holiday]]).to_string(index=False))
 
 
-ACTIONS = {"cal": cal, "fetch": fetch, "ingest": ingest, "audit": audit}
+ACTIONS = {"cal": cal, "fetch": fetch, "ingest": ingest, "audit": audit, "wkaudit": audit_weekday}
 
 
 def main(action: str) -> None:
