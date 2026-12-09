@@ -5,7 +5,7 @@
 # dead at the notice, two before F5's first coin-member block): 73 cells. Gate (A) on the 10 % trimmed mean of the 3-day hold; money
 # sentence (B) the sold unit with every cell in and a stop at 2.0 x the entry price. No fetch: the archive slice's fingerprint before and
 # after; the md5 of the lists, the member files, the three tables and the ledger before and after.
-# READ ONCE: `ft2 noticeevent confirm` appends (R114, F5) to output/confirmation_reads.csv BEFORE the market is loaded and refuses a second
+# READ ONCE: `ft2 noticeevent confirm` appends (R114, F5) to output/backtest/confirmation_reads.csv BEFORE the market is loaded and refuses a second
 # read; a void of the list or of the activity count comes before that row and spends nothing.
 #   ./fluxtrader2/scripts/vm.sh bgsh r114chain "FT2_COMMIT=$(git rev-parse --short HEAD) bash scripts/r114_chain.sh"   # log: output/logs/r114chain.log
 #   (launch it in the BACKGROUND: bgsh blocks until the chain exits; watch the VM's log separately, never relaunch)
@@ -27,7 +27,7 @@ step() {
 LISTS="ft2/notices_f14.csv ft2/notices_f5.csv ft2/screen_members_f5.csv ft2/screen_members_f5_coins.csv data/binance_events.parquet"
 TABLES="data/candles_5m_archive.parquet data/funding_archive.parquet data/cost_daily_wide.parquet"
 sums() { md5sum $1 2>/dev/null | cut -c1-32 | tr '\n' ' '; }
-ledger() { echo "$(wc -l < output/confirmation_reads.csv) lines, md5 $(sums output/confirmation_reads.csv)· R114 rows: $(grep -c ',R114,' output/confirmation_reads.csv || true)"; }
+ledger() { echo "$(wc -l < output/backtest/confirmation_reads.csv) lines, md5 $(sums output/backtest/confirmation_reads.csv)· R114 rows: $(grep -c ',R114,' output/backtest/confirmation_reads.csv || true)"; }
 echo "$(date -u +%H:%M:%S) commit: $FT2_COMMIT"
 echo "$(date -u +%H:%M:%S) lists before:  $(sums "$LISTS")   [the F5 list as registered: 9e95005206ab9e55360ed8ea44400c2d]"
 echo "$(date -u +%H:%M:%S) tables before (bars, funding, cost): $(sums "$TABLES")   [after decision DO's Data line: f4a9ef2c… 63d1f249… c0f0c89c…]"
