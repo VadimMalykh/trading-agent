@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DR (2026-12-09) — the modelling brainstorm DQ1 asked for: is there a modelling step, on data in hand and before April, that adds evidence about the project's one money lean or changes its size? The record first (read 2026-12-09: every registration's heading R1 … R114; decisions DM, DK, DH, DE with DE3, DC, DA, CX whole and CW, CU, DB in part; R87's, R99's, R101's and R105's blocks; §7's rows; twenty-two candidate terms grepped through PLAN, DATA and `ft2/` — the hit counts in the text, PLAN / DATA / `ft2` files). Nothing run on any bar, nothing fetched, no VM, nothing registered. — WRITTEN 2026-12-09 ≈ 15:59 UTC — OPEN.**
+**Decision DR (2026-12-09) — the modelling brainstorm DQ1 asked for: is there a modelling step, on data in hand and before April, that adds evidence about the project's one money lean or changes its size? The record first (read 2026-12-09: every registration's heading R1 … R114; decisions DM, DK, DH, DE with DE3, DC, DA, CX whole and CW, CU, DB in part; R87's, R99's, R101's and R105's blocks; §7's rows; twenty-two candidate terms grepped through PLAN, DATA and `ft2/` — the hit counts in the text, PLAN / DATA / `ft2` files). Nothing run on any bar, nothing fetched, no VM, nothing registered. — WRITTEN 2026-12-09 ≈ 15:59 UTC — DECIDED 2026-12-09 ≈ 16:10 UTC: Vadim's "DR1" — R115 is DRAFTED in §8 (≈ 17:01 UTC; DRAFT in its heading; no code, no fit, no VM) and shown to him: his word on that text ("register R115", an edit, or "drop it") is the one thing open.**
 
 The question in plain words: the model ranks tomorrow's losers on every sample it has met (IC +0.02 … +0.04 on the sixty). Selling its worst-ranked tenth once a day made +27 bps a position after a taker's costs on 1,240 days of history — two standard errors, short of the 2.39 written for it (R101) — and April's fold can only see a mean three times that (DH (clxi)). **What can modelling still do about that sentence before April, without choosing anything on cells that have already judged it?**
 
@@ -18817,6 +18817,117 @@ Code:          `ft2/noticeevent.py` gains a `Spec` (R113's path byte for byte th
 *What it does and does not say — the negative read with the same care as a positive.* It does NOT say the names do not fall: the median cell lost 8 % against its peers in three days and 73 % of cells fell. It says (i) the average drift, on a sample this size, is not told from zero at the registered bar, and is in any case well under what exploration showed; (ii) the fall is paid for by a tail of doublings that a stop at twice the entry price cannot make cheap — with it or without it the unit earns nothing. Described and deciding nothing: 2026's second quarter alone is strongly negative (31 cells, trimmed −1,037), the third positive (19 cells, +277, both August squeezes in it); tags −320 trimmed, spot delistings −1,037.
 
 *By the Licenses line:* (A) NOT CONFIRMED → **the kind is CLOSED on F1 … F5 (§7); §9 #8's last event kind with it.** R113's candidate ends here. No variant on F5's rows — no second stop level, entry, hold, benchmark, trim, kind or quarter; F6's notices are R108's days and stay unread until its session. `ft2 noticeevent confirm` refuses a second read (the ledger and the folder); do not delete `output/listing/r114/`. The event line's confirmations stand at 0 of 6. Kept as a fact for the risk rule of anything built later (beside R102's and R103's squeeze rows): a name under a fresh Monitoring Tag or spot-delisting notice doubled within three days in 4 cells of 73 — a short book that holds such a name carries that tail.
+
+### R115 — DRAFT 2026-12-09, NOT REGISTERED (decision DR1, Vadim's "DR1" of 2026-12-09; the text is his to accept, edit or drop — his word on it carries the AMENDMENT its second line names; until that word no code of it is written, nothing is fitted and no bar is read): R99's frozen ONE-DAY short book read ONCE on the TRAINING SPAN (F1+F2's members, 2023-05 → 2024-08), HINDSIGHT-GENERATED — through a file of the frozen recipe fitted on the PRE-HISTORY ALONE, so that every scored day lies after every fitted one; the word is about what those 483 days add to R101's 1,240
+
+```
+Question:      The project's one money lean is R101's: the frozen trees' lowest tenth sold once a day made +27.3 bps a position
+               after a taker's costs on 1,240 days (t 2.05; the bar 2.39), and April's fold cannot see a mean that size. In plain
+               words: the rule has never been priced on F1+F2 — the 483 days between the pre-history and F3 — because the frozen
+               file was fitted on them. The same recipe fitted only on what came BEFORE those days can rank them honestly. Do
+               those days agree with the other 1,240, or not?
+Amendment:     Vadim's word on this text. A rule frozen by registration before it ran on any bar (R99's, 2026-11-16) may be read
+               ONCE on F1+F2 through a file of the frozen RECIPE that never saw those months. It sets aside, for this one read:
+               R99's "the rule has NOT been run on any bar and cannot be — F1 … F5's cells are spent"; R101's "F1+F2 are the
+               model's fit months and are not read"; R103 (b)'s "no book of the frozen model can be read on it" (this is not the
+               frozen model's file); R87's "no other … hold-out on these cells under this registration" (this is another
+               registration); and R105's "no number for any later registration" as far as this: the file is FITTED AGAIN here by
+               R105's own code and compared with R105's saved forecast for identity — no statistic of R105 is used. It changes
+               no gate, no bar and no block: R91 / R93 / R98 / R99 / R104 / R106 / R108 / R110 and F6 stand as written; choosing a
+               rule, a file or a recipe on these cells stays forbidden.
+Hindsight:     stated in full — this is not a clean confirmation; the first three push the number UP, the last three DOWN.
+               (1) F1+F2 is where every one of the 33 inputs was first screened alone (R20 … R73) and where R87's held-out row
+               was read (IC +0.0110; the top tenth over the bottom +12.0 bps a leg a day before costs) — the recipe exists
+               because these cells leaned. (2) The squeeze tail is known to be thin here: R103 read these name-days without a
+               model — 96 days of +30 % on the top 120, none of +100 %, a blind short's worst day −82 % — where R102 and R114 were
+               sunk by doublings. (3) The rule's own choices (short only, the funding floors, the daily clock, the tenth) were
+               made on F5 and the pre-history, not here — but by someone who had seen (1) and (2). (4) The pre-history's file is
+               an older, poorer model than any file the rule will trade on: 500 days of 2021-12 → 2023-04, no Hyperliquid gap
+               (from 2023-08), the late sources thin. (5) The cost rows of 2023–24 are the rebuilt proxy carried back from 2026's
+               measured books (CY1's limit (d)). (6) R105's ladder computed, inside its paired differences, this very file's
+               lowest tenth on F1+F2 before costs — the differences were printed, the level never; nobody has seen it.
+               What is NOT hindsight: the rule (R99's block, frozen before it ran on any bar; R100 (B) kept it against eleven
+               declared forms) and the recipe (R87's parameters, R89's 33 inputs, R87's label — R105 tried six changes by a
+               rule and kept none).
+Sample:        F1+F2's members — `ft2/screen_members.csv` (md5 0e55255d37412d3b63a021d3c8a732ab; 1,080 rows = 18 blocks × 60,
+               188 names; none of the collector's twelve), the blocks 2023-05-03 … 2024-08-30; R87's and R105's build of them
+               (696,580 scorable hourly cells, every source cut at 2024-09-01). Nothing of F3 … F6 is opened.
+Forecast:      ONE file, fitted by this registration's chain and frozen by md5 before it scores anything: R105's baseline
+               recipe B0 — R89's 33 inputs in order, R87's label, `allgbm.PARAMS` (300 trees, learning rate 0.03, 15 leaves,
+               ≥ 2,000 cells a leaf, seed 87; nothing tuned) — on the usable cells of the pre-history's build
+               (`ft2/screen_members_pre.csv`, md5 901782ce7a03fa4970c1dd471f31fd6b; 141 names, 17 blocks, 2021-12-10 →
+               2023-04-23) whose label ENDS at least two days before F1+F2's first grid bar: R105's walk step W1 to the letter
+               (`refitdev.train_set`, `fit`, `predict`). The builds are R105's cached ones on the work VM
+               (`output/refit/r105/cache/pre.npz`, `f12.npz`; md5 recorded; their label-free reports must read ok); a build
+               that is absent is made again by `refitdev.build_one` (no step of the ladder) and must hold the registered
+               scorable count. No statistic of the fit is computed. Of the hourly forecast only the 00:00 UTC bars are used.
+Rule:          R99's Rule line WHOLE, as R101 read it, "F6" read as F1+F2's span: at every 00:00 UTC bar with a forecast on
+               n ≥ 10 coin cells, k = ⌊n / 10⌋; exit a held coin not among the k lowest, or without a forecast, or whose last
+               known funding scaled to a day is below −30 bps, or held 7 days; enter a short in every coin among the k lowest
+               that holds no position unless that funding is below −10 bps or it has no funding row; 10,000 USDT a position,
+               entered and exited at the close of the next 5m bar (00:05 UTC); a position open at the span's last 00:00 bar is
+               closed there; one position a coin. In code: `allbook.positions99`, unchanged.
+Pricing:       R101's Pricing line WHOLE — the taker: `backtest.price`, 5 bps a side + the coin's own half-spread and impact
+               of the entry and exit day, funding on the value over the hold; the hedge the equal-weight basket of the sample's
+               other coins over the same bars, 4 bps a position for its legs. The cost rows: the REBUILT wide rows
+               (`data/cost_daily_wide.parquet`, `proxy_wide_cy1` — a regression, not a measurement, on these days; the file as
+               it stands after decision DO's Data line, md5 c0f0c89c0b258fb9315f7dd6f1b3d56c, every earlier row identical by
+               each merge's own check). No maker sentence (R107: the bracket decides nothing).
+Statistic:     R101's, for F1+F2: the mean of (hedged net − 4 bps) per position, `allbook.hedged_stats` (day-clustered HAC, the
+               7-day cap's lags), the sign POSITIVE. THE POOLED ROW: F1+F2's (n, mean, se) with R101's three samples' as its
+               `gate.json` printed them (PRE 1,483 positions +34.4 se 15.1; F3+F4 1,408 +22.3 se 23.5; F5 509 +20.6 se 42.1 —
+               the file read, md5 d9f39e04…; no position of R101 is priced again): the mean over the four samples' positions,
+               se_pooled = √Σ(n_s · se_s)² / Σ n_s, t = mean / se.
+Gate:          validity PASS, then ONE sentence with three words: **REPLICATES if F1+F2's own mean > 0 AND the pooled t ≥ 2.39
+               (R99's and R101's bar); WEAKENED if the pooled t < 1.645; UNCHANGED otherwise.** Said before the read: three
+               quarters of the pooled row is R101's and KNOWN (+27.3, t 2.05), so the sentence is conditional on it — it asks
+               what F1+F2 adds, and a REPLICATES is reached about one time in ten by a rule that earns nothing. In F1+F2's own
+               terms (an estimate: ≈ 1,300 positions at a se of 15 … 24): REPLICATES needs its mean at about +19 … +30 or more,
+               WEAKENED at about −2 … −9 or less. **Printed apart, deciding nothing: F1+F2 alone** (mean, se, t, F1 / F2); a
+               REPLICATES with F1+F2's own mean under one of its se is said so in the Result's first line.
+               [An alternative, not proposed: F1+F2 ALONE at t ≥ 1.645 — clean of the known half, and blind to a mean under
+               ≈ +35; his to choose instead.]
+Licenses:      REPLICATES → R101's unbuilt licence is put before Vadim again, his decision: the paper book of THIS rule and the
+               live fetchers for the model's inputs on the serve host, months before F7 instead of after it. It is never quoted
+               as a confirmation — a tainted historical estimate; F6 and F7 stay the forward tests, and nothing in R99's or
+               R108's sentences changes. UNCHANGED → nothing is built; April's blocks carry one dated margin line. WEAKENED →
+               the same margin line says the one-day book is not expected to clear, and the refit's design is the next
+               question. In every case: NO second form on F1+F2 — no other hold, tail, hour, side, floor, cap, size, stop or
+               statistic — and NO second file through this rule on F1+F2 (no other fit window, R87's held-out forecast, a
+               hold-out by name, R105's or R98's file): this is the one read of the one-day book on the training span.
+Described:     deciding nothing: (a) the positions, the hold in days, the exits by clause, the entries the floor skipped; gross,
+               fee, other cost, funding, net unhedged, the hedge; F1 / F2 and by calendar year; USDT a day on 10,000; (b) the
+               four samples side by side — the one-day book's whole history on the sixty, 1,723 days; (c) the same positions at
+               2,500 a side; (d) spread and impact × 1.5; (e) by the entry day's turnover tier; (f) R103's +20 % stop on these
+               positions (R104's form); (g) the file's IC on F1+F2 by R87's statistic — R97 turned round (R97: +0.0261) — and
+               R87's own held-out IC beside it (+0.0110, quoted, not recomputed); (h) the share of the training cells without
+               each late source.
+Validity:      read first, or the read is void (exit 2 before any money number). BEFORE the ledger row — a void here spends
+               nothing: (0) this block's heading without the word DRAFT, no (R115, ·) row in the ledger, `FT2_COMMIT` set;
+               (1) the two lists' md5 as above; the two builds' reports ok — the 33 inputs in order, the causal checks 0.0,
+               F1+F2's scorable cells 696,580, the pre-history's R97's count; no bar at or after 2024-09-01 in either;
+               (2) the fit: the training cells are the pre-history's alone, every label ending ≥ 2 days before F1+F2's first
+               grid bar; the model file's md5 recorded; **its forecast on F1+F2's scorable cells equals R105's saved W1
+               forecast of B0 (`output/refit/r105/fc/pre1_s20_s30_r87_big0_n0_W1.npy`) with max |Δ| 0.0** — if that file is
+               not on the VM, the fit is made twice and must agree to 0.0, and the absence is said in the Result's first line;
+               (3) ≥ 470 of the span's days hold a 00:00 bar with n ≥ 10. THEN the ledger row (R115, F1+F2), then the book:
+               (4) R99's book validity (`allbook.forward`'s: ≥ 95 % of the positions priced, no coin in two positions, every
+               entry after its decision, every exit by one of the rule's clauses or the span's end, every decision at 00:00,
+               every hold a whole number of days); (5) the cost file's md5 as above and ≥ 99 % of F1+F2's member name-days
+               with a cost row; R101's `gate.json` md5 as above. A void after the ledger row leaves it standing.
+Folds read:    F1+F2's members, once, for this rule. Nothing of F3+F4, F5 or the pre-history is priced again; nothing of F6.
+Power:         from R101's samples (se 15.1 on PRE's 1,483 positions, 23.5 on F3+F4's 1,408): F1+F2 alone 15 … 24 a position —
+               by itself it clears nothing; the four samples together ≈ 10.5 … 11.7 (R101's three: 13.3).
+Expectation:   written before any code. Validity PASS; a VOID one time in ten (a build absent and rebuilt differently, or the
+               forecast not R105's to the bit). The file's IC on F1+F2 +0.010 … +0.025. 1,100 … 1,500 positions. F1+F2's mean
+               −10 … +45; REPLICATES one in three, UNCHANGED four in ten, WEAKENED one in four. The funding-exit tail small
+               (taint (2)); 2023 above 2024.
+When:          ONE read, the session of Vadim's word on this text, on the work VM (≈ 1 hour; no fetch).
+Code:          written after this block's registration commit, tested on planted bars only: `ft2/trainspan.py` (the guard; the
+               fit and its identity check; the forecast file; `allbook.forward` with `rule=positions99` on F1+F2's span; the
+               pooled row from R101's `gate.json`; the three words; the described rows), `tests/test_p8_trainspan.py`,
+               `scripts/r115_chain.sh` (steps `r115_*`, never like the bgsh job).
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
