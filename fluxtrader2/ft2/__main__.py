@@ -170,6 +170,11 @@ def cmd_upgrades(args):
     upgrades.main(args.action, fetch=args.fetch, tags=tuple(args.tags))
 
 
+def cmd_notices(args):
+    from . import notices
+    notices.main(args.action, fetch=args.fetch, tags=tuple(args.tags))
+
+
 def cmd_govlist(args):
     from . import govlist
     govlist.main(args.action, fetch=args.fetch, tags=tuple(args.tags), flag=args.flag)
@@ -856,6 +861,10 @@ def main(argv=None):
     ugp.add_argument("action", choices=["list", "details", "events", "bars", "audit"])
     ugp.add_argument("--fetch", action="store_true", help="list / details: fetch from www.binance.com (the VM reaches it; the laptop does not); bars: fetch the F1+F2 events' missing monthly 5m klines and re-ingest candles_5m_archive under a fingerprint")
     ugp.add_argument("--tags", nargs="*", default=["f12"], help="bars --fetch: the frozen lists whose events' missing months are fetched (f12 — decision CD1's audit; f34 — decision CE1's Data line)")
+    ntp = sub.add_parser("notices", help="P8 (decision DN1): the exchange's WARNING NOTICES on a name whose perpetual already trades — the Monitoring Tag extended to its token, the token's spot delisting, the perpetual's own delisting — as a per-name EVENT: the label-free source audit. events (the candidates from binance_events.parquet, the lists to freeze), bars (the windows' bar counts; --fetch the missing months from the VM), audit (the counts a registration needs; no price read)")
+    ntp.add_argument("action", choices=["events", "bars", "audit"])
+    ntp.add_argument("--fetch", action="store_true", help="bars: fetch the missing monthly 5m klines of the lists in --tags and re-ingest candles_5m_archive under a fingerprint")
+    ntp.add_argument("--tags", nargs="*", default=["f14"], help="bars --fetch: the frozen lists whose rows' missing months are fetched (f14 — the exploration list; f5 only on a licensed confirmation)")
     gvp = sub.add_parser("govlist", help="P8 (decision CG1): a protocol's own GOVERNANCE VOTE (Snapshot) as a per-name EVENT — the source audit: spaces (the hub's ranking paged and saved; the symbol join to our bases, one space a base, the hand check's exclusions; --fetch from the VM), proposals (every proposal of the kept spaces; --fetch), events (every closed vote with its flags — t0 = the END, ts_known = created, the winner, the kind, the 7-day collapse as cell_all / cell_big flags — and the lists to freeze → output/govlist/), bars (the names' 5m bars over min(created, end − 2 d) → end + 8 d counted; --fetch fetches the F1+F2 events' missing months under a fingerprint), audit (counts, the kinds, the winners, the hours, the lead, the 0o (i) cells, rule (a)'s B_i from the names' own cost rows, the unreached DAOs → output/govlist/audit.md). Nothing priced (see ft2/govlist.py)")
     gvp.add_argument("action", choices=["spaces", "proposals", "events", "bars", "audit"])
     gvp.add_argument("--fetch", action="store_true", help="spaces / proposals: fetch from hub.snapshot.org (the VM); bars: fetch the F1+F2 events' missing monthly 5m klines and re-ingest candles_5m_archive under a fingerprint")
@@ -954,7 +963,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DN (2026-12-08) — after R111 (SEEN, UNDER COST by the letter; F1's alone; the book −11.0 a position): decision DM's first line is read and parked the day it was opened; what runs next until the April session? — WRITTEN 2026-12-08 ≈ 22:20 UTC — OPEN, Vadim's word.**
+**Decision DN (2026-12-08) — after R111 (SEEN, UNDER COST by the letter; F1's alone; the book −11.0 a position): decision DM's first line is read and parked the day it was opened; what runs next until the April session? — WRITTEN 2026-12-08 ≈ 22:12 UTC — DECIDED 2026-12-08 ≈ 22:13 UTC: "go as recommeded" = DN1, the fee page first — the audit DONE, R113 DRAFTED in §8, his word on its text awaited.**
 
 The question in plain words: DM offered three lines. The first is closed by its own read; the second left a registration draft whose own arithmetic expects "not detectable" (R112, prior one in ten); the third is the exchange's warning notices (DK2, prior one in eight). **Which of what is left is worth a session — and did R111 teach anything about where to look?**
 
@@ -1533,6 +1533,14 @@ The question in plain words: DM offered three lines. The first is closed by its 
 **Recommendation: DN1, with the fee page of DN2 read first (twenty minutes) — if these contracts cost a taker well under 5 bps a side, DN2 moves ahead of it.** Said plainly: every option here has a prior near one in eight to one in ten; the record's better-odds work before April is already written, and these are the remaining cheap reads, not a new frame.
 
 **Needed from Vadim (fluxtrader2):** "DN1" (the notices' registration is drafted and shown to him), "DN2" (R112 is registered as drafted and read), "DN1 + the fee page", "DN3", or his own frame. Nothing is fetched, read or registered before the word.
+
+**DECIDED 2026-12-08 ≈ 22:13 UTC — Vadim: "go as recommeded" = DN1, the fee page first.** Done the same session, in this order:
+
+- **(clxxxix) The fee page — NOT READ; DN2 is not moved ahead.** What the exchange's own text says (the work VM, saved under `data/raw/external/binance_tradfi_rules/`, `*_20261208.*`): the rules FAQ of 2026-12-04 — "discounted trading fees apply to TradFi Perps"; the futures fee help page (last updated 2026-05-01) — the rate "for TradFi Perps" is on a table of its own (`/en/fee/tradFiFee`), which the site builds in the browser and serves empty to a script; the January launch release called the fee structure "consistent with" the other perpetuals. The number itself — VIP 0's taker rate on a stock perpetual — is on none of them. One further probe of the site's internal endpoints was refused by the session's permission guard and not retried. **Needed from Vadim, two minutes, optional:** the VIP 0 taker and maker rate shown at binance.com → Fees → TradFi Perps (or the account's `commissionRate` for one stock contract). It matters to R112 alone: its draft priced a taker at 5 bps a side; at 2 or under its arithmetic is worth redoing, above that it stands.
+- **(cxc) The notices' audit — DONE, label-free (`ft2 notices events|bars|audit`, `ft2/notices.py`, two planted tests; the work VM 22:20 → 22:43 UTC, stopped; `output/notices/audit.json` md5 4c731220…).** No price of any name was read: titles, release times, bar counts, cost rows. (a) **DK (clxxii)'s counts were wrong high.** `binance_events`' kind `monitoring` takes every ticker after the words "Monitoring Tag" — the tags EXTENDED and, in the same titles, the tags and Seed Tags REMOVED. Read by clause, with a perpetual listed in the release's month and thirty days old, one a name per 7 days: tags 1 / 10 / 16 / 15 / 50 (F1 … F5; DK: 1 / 14 / 28 / 25 / 54), spot delistings 2 / 8 / 10 / 11 / 30 (3 / 8 / 11 / 11 / 34), a perpetual's own delisting 0 / 15 / 7 / 24 / 26 (0 / 15 / 7 / 29 / 28). (b) **The sample is notices, not names.** F1 … F4's 73 tag and spot-delisting rows come from 28 articles in 27 weeks — a tag notice names up to seven perpetuals at one instant. (c) **The perpetual's own delisting is a different trade and is left described:** settled 1.6 … 7.9 days after its notice, flat bars in the archive after it (a bar count cannot see the settlement), 15 rows of 2024 without a date in the title. (d) **The lists are FROZEN** — `ft2/notices_f14.csv` (119 rows, md5 aa140c9e…) and `ft2/notices_f5.csv` (106, 9e950052…). (e) **The Data line was needed and is done** (DN1's "no fetch" was wrong): 38 monthly 5m files on 26 names from the archive, the slice re-ingested whole. The coarse fingerprint reads six names as "changed" (CTK, DENT, LEVER, REEF, SXP, ZEC — each gained whole months INSIDE its old extent; 692 names identical); the finer check written for exactly this case (`krlist.rowcheck`, R78's) passes on all six: every old row present, the largest difference 0.0 (`output/notices/rowcheck.json`). F1 … F4's windows are complete on 119 of 119 rows; F5's on 30 of 106 and NOT fetched — a confirmation's Data line. (f) **The cost rows:** an own row within 7 days on 48 of the 72 cells; 24 cells on 19 names take R28's 46.
+- **R113 is DRAFTED in §8 on these counts — NOT registered.** 72 cells (tag 41, spot delisting 31), the trimmed mean at 1 and 3 days, the sign negative, F5's 80 rows the confirmation. Two things in it are his to accept or strike, said plainly: (i) F3+F4's notice rows are read as exploration — a departure from the folds' rule, without which there is no sample (F1+F2: 20 cells on 10 notices); (ii) its own arithmetic expects NOT DETECTABLE unless the drift is some 3 % a day.
+
+**Needed from Vadim (fluxtrader2):** his word on R113's text — "register R113" (the heading is marked, committed; then the code and its planted tests, committed; then the read once on the work VM, about fifteen minutes; the same session), an edit to the text, or "park it". Recommendation: register it as drafted — the lists are frozen, the bars are in, the read is one short session and closes the exchange's-announcement line by a number whichever way it falls.
 
 **Decision DM (2026-12-08) — the brainstorm Vadim asked for ("DM", after "Fluxtrader2, what's next?"): everything owed before April is written (HANDOFF 2026-12-06); what research line runs until the April session? The record swept first (2026-12-08, read-only: decisions DK, DE and DH whole, §7's rows, §9's 18 sources, DATA.md's tables, R109's block and its Licenses line, R108's AMENDMENT line; thirty candidate terms grepped through PLAN, DATA and `ft2/` — the hit counts in the text, PLAN / DATA / `ft2` files). Nothing run on any bar, nothing fetched, no VM, nothing registered. — WRITTEN 2026-12-08 — DECIDED 2026-12-08 ≈ 21:00 UTC (the 9th on his clock), Vadim's "Go as recommended": DM1 (R111 DRAFTED in §8, his word on its text awaited) and DM2 (the weekday audit — the block's end).**
 
@@ -18452,6 +18460,132 @@ Described, no gate: **by session** — 00–08 UTC IC +0.0174, gross +3.8; 08–
                 written into F7's block in the April session. Anything else → parked in §7. NO variant on these cells: no other
                 threshold, window, hold, latency, side or universe cut.
  Code:          to write after the word: `ft2 tradfi wkread` beside the audit (`weekday_cells` is its feature); its planted tests.
+```
+
+### R113 — DRAFT 2026-12-08, NOT REGISTERED (decision DN1; the text for Vadim's word — no code of this read exists and no bar after a notice has been joined to a label): the exchange's own WARNING on a name — the Monitoring Tag extended to its token, or the token's spot delisting — the name's perpetual SOLD at the first 5m bar closing after the notice, held 1 and 3 days against the screener's members, on the FROZEN rows of F1 … F4, the GATE ON THE 10 % TRIMMED MEAN, the sign fixed NEGATIVE in advance
+
+```
+Question:      In plain words: Binance publishes, to the millisecond, that a token is on its way out — first the Monitoring Tag ("may be
+               delisted"), then the spot delisting itself. The token's perpetual goes on trading (months, at the median) and anyone can
+               sell it. The price falls in the minute the notice appears; that minute nobody with our latency gets. The question is what
+               is LEFT: sold 5 … 10 minutes after the notice, does the name keep falling behind its peers over the next day and the next
+               three — by more than a doubled taker round trip? The sign is FIXED NEGATIVE (a sold position earns −y; the gate reads
+               M_trim ≤ −B). The mirror — a bounce after the first fall, the squeeze of those who sold late — is read by the "opposite
+               sign" rule and licenses nothing. The record closed this line only by count on the members (AT3: 24 events in all folds)
+               and by an unread sentence outside them (BU: "the move is at the release minute"); this read replaces the sentence by a
+               number. A ceiling audit (Principle 2): no model, no book, no signal — a trimmed population mean per hold.
+Hindsight:     said before the read. (a) No price of any of these rows has been read for this question: the audit (`ft2 notices`,
+               2026-12-08) read titles, release times, bar COUNTS and the cost rows. (b) The event line's history is known and against
+               it: six event kinds read, R80 cleared on F1+F2 at −107 (u −3.2) and the confirmations stand at 0 of 5. (c) DK (clxxii)'s
+               counts were wrong high and are corrected by the audit: its "monitoring" rows mixed the tags EXTENDED with the tags and
+               Seed Tags REMOVED (good news for a name); on F1 … F4 the tags extended to a name with a live perpetual are 42, not 68.
+               (d) The folds: see "Folds read" — F3+F4's rows are read here as exploration, a departure said in advance.
+Events:        `ft2/notices_f14.csv` as FROZEN 2026-12-08 (md5 aa140c9ec3d133fbe3fb76835a6d2f64, 119 rows; the rule in `ft2/notices.py`
+               and DATA.md `notices`: t0 = the article's release time; kind `tag` = the names a title lists after "Extend the Monitoring
+               Tag to [Include]", up to its "Remove …" clause; `spot_delist` = "Binance Will Delist A, B on <date>"; `perp_delist` = the
+               perpetual's own delisting; the token's USDT perpetual listed in the release's month and ≥ 30 days old; one cell a name
+               per 7 days over all kinds; t0 in F1 … F4). THE GATE'S CELLS are the `tag` and `spot_delist` rows: **73 rows — tag 42,
+               spot delisting 31; 28 notices (12 tag notices of 1 … 7 names, 16 delisting notices of 1 … 3) in 27 calendar weeks,
+               2023-08-15 → 2025-12-03; 51 names; 23 of the 31 delisted names had been tagged before; members of the block at t0: 1
+               (MOVE 2025-05-07).** One row is named out now: ZECUSDT 2024-01-04 (tag) is one of the twelve — a DESCRIBED row, never a
+               cell (R71's rule). **72 cells — tag 41, spot delisting 31; F1 3, F2 17, F3 26, F4 26; 50 names** at both holds. The 46
+               `perp_delist` rows are NOT cells (see "Described"). The list is the event: nothing is added, dropped or re-dated here.
+Entry:         t0 as frozen (to the millisecond; 20 of the 28 notices within a minute after an hour or half-hour, 7 more than a minute off
+               the 5-minute grid). The decision bar is
+               the FIRST 5m bar that closes strictly after t0 — the bar closing at floor(t0, 5 min) + 5 min; the position is entered at
+               the close one bar later (the harness's latency): 5 … 10 minutes after the notice. One entry in the family.
+Eligible:      a cell whose decision bar and entry bar hold a finite close and whose 3-day exit bar is before 2026-01-01 00:00 UTC (F4's
+               end; the last cell's exit is 2025-12-06) — the same cells at both holds. The market is loaded with its end at 2026-01-01:
+               nothing of F5 can be read. The audit's count: 72 of 72 (the bars of the two days before t0 and of the 3-day span ≥ 95 %
+               on every row, after the audit's fetch of 38 monthly files on 26 names). Dropped cells counted by reason; any drop voids.
+Holds:         two, the family: 288 and 864 bars (1 and 3 days). No contract of a cell is settled inside its 3 days (the audit: no
+               perpetual's delisting of the same contract is dated within the hold on any of the 72).
+Label:         R80's, unchanged: per cell and hold, bps of the position's size at entry, by `horizon.labels`: a = what a long earns before
+               trading costs — exit ÷ entry − 1, minus the funding it pays; b = the mean of the same number, same two bars, over the
+               members of the screener's block that holds t — `ft2/screen_members.csv` on F1+F2's days, `ft2/screen_members_f34.csv` on
+               F3+F4's (every frozen row has a block) — with both prices, the name itself left out; y = a − b. A sold position earns −y.
+Statistic:     THE GATE ON THE 10 % TRIMMED MEAN (R77's, `fundevent.bootstrap_trimmed`): M_trim,H = the mean of y over the cells with the
+               k largest and the k smallest left out, k = round(0.05 × n) = 4 on 72. Its noise: R28's moving-block bootstrap over
+               calendar weeks (Monday 00:00 UTC, by t; a week with no cell stays in the sequence), blocks of 6 consecutive weeks,
+               circular, 10,000 draws, seed 113 — each draw's statistic the trimmed mean of the y of the cells in its weeks (k from that
+               draw's n). se_trim,H = the sd of the draws; u_trim,H = M_trim,H ÷ se_trim,H; the family-wise p two-sided over the TWO
+               holds as R70's. A notice's several names share one instant and one week: the week block carries that dependence — the
+               sample is 27 weeks with a notice, not 72 independent cells. Beside, deciding nothing: the plain mean, its bootstrap se
+               and u, the median, the share below zero, M without the four largest y and without the four smallest.
+Bar:           R70's: B = the mean over the cells of B_i, the NAME'S OWN doubled taker round trip on its entry day — B_i = 2 × 2 × (5 bps
+               fee + `taker_leg`[entry day, name]) from `backtest.load_costs` (`cost_daily_wide.parquet`, every row the regression
+               proxy `proxy_wide_cy1` — a cost fitted on the twelve, measured about twice too high on the wide names (CX1): the bar is
+               on the dear side); a name without a row on its entry day takes its last row within 7 days before; none: R28's 46 for
+               that cell, counted. The audit's count: an own row on 48 of the 72 cells; 24 cells on 19 names never in a member block
+               take 46 (ALPACA, ALPHA, ANT, BADGER, BTS, CHESS, COMBO, CVX, DENT, FLM, IDEX, LEVER, MDT, NULS, PERP, REEF, SNT, SRM,
+               STPT). The own-day round trip of the rows of both lists that have one is 40 bps at the median (q10 17, q90 83). The gate uses B at both holds.
+Rows read      the VALIDITY-OF-MECHANISM rows, read FIRST and before the family, no gate: (a) THE RELEASE MOVE — y from the close of the
+first:         last 5m bar closing at or before t0 to the entry bar: what the notice did in the 5 … 10 minutes nobody here trades; its
+               median, mean, quantiles, by kind. (b) THE RUN-UP — y over t0 − 24 h → that same last bar before t0 (a leak, or a slide
+               that brought the notice). If the median release move is above −100 bps, the notice is not an event for the perpetual and
+               NOT DETECTABLE is the likely word whatever the sign — recorded beside the verdict; the gate is unchanged by it.
+Validity:      read first, or the run is void:
+               (1) no fetch is made for this read: the archive slice's fingerprint per name (`krlist.fingerprint`) saved before the run
+               and identical after; the md5 of the frozen list, the two member files and `cost_daily_wide.parquet` equal before and
+               after in the chain's log;
+               (2) the frozen list's md5 is as registered and holds 119 rows; `notices.events()` re-derives every frozen row's t0,
+               symbol and kind from `data/binance_events.parquet` (a frozen row the rule no longer gives is a void);
+               (3) exactly ZECUSDT 2024-01-04 described — 72 cells, tag 41 and spot delisting 31; any other drop a void;
+               (4) every cell has a close on ≥ 95 % of the 5m bars from t to its 3-day exit, and y exists for every cell at both holds;
+               (5) b is the mean of ≥ 40 members for every cell at both holds and on both rows read first;
+               (6) the module's a equals `horizon.labels` at the same cells to 1e-9 on the real market, every cell, both holds; the
+               bootstrap's M_trim equals `listing.trimmed` (k = 4) on the run's own y to 1e-9;
+               (7) known-at: every cell's decision bar closes strictly after its frozen t0; the planted tests green.
+Described:     decides nothing. Per hold: TAG against SPOT DELISTING (the same trimmed statistic, se, u — the two are a mild and a hard
+               notice and may differ in sign; neither alone is a gate); a delisted name tagged before against one not; F1+F2 against
+               F3+F4 and per calendar half-year; per notice (the 28 instants' means, the count below zero); the median, the share below
+               zero, the quantiles; a and b apart, the funding's part of a; the money of a SOLD position — the mean of −y, the same with
+               each loss capped at the position's size, the largest single loss, the cells with y > +5,000; each position through the
+               harness as a taker, sold, on the name's own legs and with them doubled; the five best and the five worst cells at 3 days;
+               ZECUSDT's row with every number the cells have. Reference rows, no verdict: the same holds with the entry a day later;
+               y against BTCUSDT instead of the members; a alone. THE PERPETUAL'S OWN DELISTING, described at 1 day only: the 29 of the
+               46 `perp_delist` rows whose title dates the settlement and whose 1-day exit is before that day begins (16 notices) — the
+               same label and trimmed statistic, never a gate: the contract is settled 1.6 … 7.9 days after its notice (q10 … q90), the
+               archive holds flat bars after it, 15 rows of 2024 carry no date in the title, and the leverage and the funding cap change
+               with the notice — a different trade. Counts recorded, not priced: F5's frozen 106 rows (`ft2/notices_f5.csv`, md5
+               9e95005206ab9e55360ed8ea44400c2d: tag 50, spot delisting 30, perpetual's delisting 26; 20 tag and delisting notices).
+Folds read:    F1 … F4 — and this is a DEPARTURE, said before the read: F3 and F4 are confirmation folds for every question asked of
+               the members' candles; here their notice rows are read as EXPLORATION, because F1+F2 alone hold 20 cells on 10 notices —
+               no read at all. What is read is new: a non-member name's bars in the three days after a notice (one cell of 72 a member
+               at t0), joined to a label for no earlier question; the members' bars beside them serve as the benchmark only. What this
+               spends: F3+F4's notice rows as a confirmation set, for good. The confirmation is F5's (80 tag and spot-delisting rows on
+               20 notices — larger than this sample), UNTOUCHED: the market ends at 2026-01-01. Nothing of F6 (it begins 2026-09-17; no
+               frozen row is later than 2026-09-04 and none of F5's is read).
+Gate:          validity PASS, then per hold, the sign NEGATIVE, ON THE TRIMMED STATISTIC:
+               CLEARS at H if M_trim,H ≤ −B AND |u_trim,H| ≥ 2 AND the family-wise p ≤ 0.05 AND the trimmed mean of F1+F2's cells < 0
+               AND of F3+F4's < 0 (k from each half's n: 1 on 20, 3 on 52). If both holds clear, the candidate is the one with the larger
+               |u_trim|. A candidate on the folds that showed it: it licenses no trade.
+               CLEARS WITH THE OPPOSITE SIGN at H if M_trim,H ≥ +B with the same conditions mirrored: recorded, licensing nothing.
+               CLOSED if at both holds |M_trim,H| + 1.96·se_trim,H < B. NOT DETECTABLE otherwise, with its MDE (2.8·se_trim,H).
+Expectation:   written before the read. Prior of CLEARS about one in eight; the likeliest word NOT DETECTABLE. The arithmetic, an
+               ESTIMATE: R80's se_trim was 34 bps at 1 day on 91 quiet cells in 67 weeks; names under a delisting notice move several
+               times more and these 72 cells sit in 27 weeks, so se_trim ≈ 100 … 150 at 1 day and about double at 3 — an MDE of
+               300 … 400 bps at a day against a bar of roughly 70 … 90. The read can therefore see only a drift of some 3 % a day or more against
+               peers: possible after a delisting notice, unlikely after a tag. CLOSED is out of reach. If the release move is large and
+               the days after are flat, BU's sentence stands on a number; if the days after show a bounce, the "sell the notice" trade
+               is the wrong side.
+Licenses:      CLEARS → ONE confirmation read on F5's frozen `tag` and `spot_delist` rows at the clearing hold in R81's form (the gate
+               the trimmed mean against those names' own B, priced through the harness, the guard rows), after its Data line (the F5
+               windows' months: 29 of the 80 tag and spot-delisting rows have their bars today; the cost rows of the names without one) and its
+               registration written before any bar of an F5 row is read — Vadim's word on that text. Any other word → PARKED in §7,
+               and with it §9 #8's last unread kind is closed by a number. Whatever the verdict: NO variant on these rows — no other
+               entry bar, hold, benchmark, kind or subset as a gate, weighting, or side-specific re-read; the perpetual's own delisting
+               stays a described row.
+Code:          `ft2/noticeevent.py`, written AFTER this block is registered — R83's `govevent.py` with the event table swapped (0r
+               (vi)'s `Spec` pattern: the list, the kinds that name the gate's cells, the two member files by the fold of t, two gate
+               holds with R80's `family_verdict`, the release move in place of the INTO row, seed 113); `upgevent.entries`,
+               `bars_per_event`, `fp_paths` / `fingerprint` / `check`, `fundevent.bootstrap_trimmed`, `listing.label_at` / `excess` /
+               `trimmed` called unchanged. CLI `ft2 noticeevent fingerprint|run|check`; it refuses a second run. Planted tests
+               (`tests/test_p8_noticeevent.py`): the decision bar after a release off the 5-minute grid and the entry a bar later; a
+               planted fall after the notice found NEGATIVE while the planted release move stays out of y; the twelve's row described;
+               a `perp_delist` row never a cell and described at 1 day only where its settlement is dated after the exit; two notices'
+               names in one week resampled together; the label and trimmed identities. On the work VM `scripts/r113_chain.sh`
+               (fingerprint → run → check, the md5 before and after, the poweroff trap); ≈ 15 minutes.
 ```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
