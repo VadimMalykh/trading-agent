@@ -1519,6 +1519,22 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
+**Decision DO (2026-12-09) — R113 is IN: VALIDITY PASS, CLEARS at both holds on the trimmed gate (the candidate 3 d); a defect in the funding of 13 cells found after the read; what runs next? — WRITTEN 2026-12-09 ≈ 09:00 UTC, OPEN: Vadim's word.**
+
+The question in plain words: the exchange's warning notices are the first event kind in this record whose effect is an order of magnitude above its cost — a perpetual sold ten minutes after the Monitoring Tag or the spot-delisting notice went on to fall 9 % in a day and 13 % in three behind its peers (72 cells, 28 notices, F1 … F4). Three things stand beside that number and none of them is small: one cell (ALPACA) rose eightfold, so a seller without a stop keeps almost nothing at three days; the folds that carry it (F3+F4) were read as exploration; and 13 cells were priced without their funding. **Is this worth the one fold left for it (F5, 80 rows of 20 notices, untouched) — and in which form?**
+
+- **(cxci) What is known.** The read's numbers and the four reservations are in §8 "R113 — Result"; the funding defect and its size in the paragraph after it (the 59 clean cells read −994 / −1,432: the word does not hang on it). The licence R113 registered for this case is one confirmation on F5's frozen rows at the clearing hold in R81's form, after a Data line and a registration on Vadim's word. F5's rows: 29 of 80 have their bars, 36 their funding, 31 a cost row — the Data line is three label-free fetches on the work VM, about an hour.
+- **(cxcii) What is NOT known and no file here answers.** Whether a new short can be opened on such a contract in those minutes at anything like the proxy's cost (the exchange changes leverage tiers and the funding cap with the notice; the book thins); the proxy cost file is a regression fitted on the twelve. A confirmation on bars cannot settle this; only quotes at the notice can (the quote recorder runs since 2026-11-17, but its days are F6's and stay unread until April by R108's clause).
+- **DO1 — the confirmation to the letter of the licence.** The Data line, then R114 as drafted WITHOUT its money sentence: the trimmed mean at 3 days on F5's cells, R81's form, the money row described. One session. It answers "is the drift real"; it does not answer "does a seller keep it", and F5 is then spent for this kind.
+- **DO2 — the same read with ONE money sentence registered beside the gate (recommended).** R114 as drafted: (A) the trimmed gate, and (B) the sold unit with every cell in, costs doubled on the entry day, hedged, a stop at twice the entry price fixed now — KEEPS only if its plain mean is positive at u ≥ 2. The stop's level comes from R113's ALPACA row (hindsight on F1 … F4, said in the text; F5 has not seen it). Same session, the same Data line; it spends F5 once for both questions instead of leaving the second without a fold.
+- **DO3 — park the kind as it stands** (a clear on its own folds, unconfirmed). Not recommended: it is the largest effect the event line has shown, F5's rows exist and age no further, and April's session does not need the work VM before 2027-04-01.
+- **Beside DO1 or DO2 — "DO-f": the re-execution `funding` of R113.** The Data line fetches the 13 cells' missing `fundingRate` months anyway; R113 is then run again exactly as registered under that tag (PLAN §3's rule: named here first, logged beside the first read, which stays), so that the record's numbers — ALPACA's row and every plain mean — carry the funding they were registered with. Expected: the trimmed word unchanged, the plain means somewhat worse for a seller. Recommended with either.
+- Not proposed: any second look at R113's cells beyond that re-execution (its Licenses line); anything on F6's days; a forward recorder of notices before the confirmation is read (the design of a feed is the licence's last line, after CONFIRMED).
+
+**Recommendation: DO2 + DO-f.** Said plainly: my estimate is about even that the drift confirms and about one in four that the money sentence keeps it; the second number is the one that matters for a book, and asking it in the same read costs nothing but one registered line.
+
+**Needed from Vadim (fluxtrader2):** "DO2 + DO-f" (recommended: the Data line runs, the counts go into R114's text, the text is shown to him once more with its thresholds filled, then his "register R114" — no bar of an F5 row is read before that word), "DO1", "DO1 + DO-f", "DO3", or an edit to R114's draft (the two things in it most his to strike: the coin members as the benchmark, and the stop at 2.0 ×). Optional, from his own knowledge of the venue: whether Binance restricts opening shorts on a perpetual after its token's delisting notice.
+
 **Decision DN (2026-12-08) — after R111 (SEEN, UNDER COST by the letter; F1's alone; the book −11.0 a position): decision DM's first line is read and parked the day it was opened; what runs next until the April session? — WRITTEN 2026-12-08 ≈ 22:12 UTC — DECIDED 2026-12-08 ≈ 22:13 UTC: "go as recommeded" = DN1, the fee page first — the audit DONE, R113 DRAFTED in §8 and REGISTERED 2026-12-09 04:49 UTC; its code and read owed, the next session.**
 
 The question in plain words: DM offered three lines. The first is closed by its own read; the second left a registration draft whose own arithmetic expects "not detectable" (R112, prior one in ten); the third is the exchange's warning notices (DK2, prior one in eight). **Which of what is left is worth a session — and did R111 teach anything about where to look?**
@@ -18610,6 +18626,73 @@ Validity, line by line: (0) `FT2_COMMIT` 39ae92e, no earlier run; (1) PASS — t
 **Described, deciding nothing.** By kind: TAG −782 (se 221, u −3.5) / −1,201 (u −4.6) on 41 cells of 12 notices, the median −793 / −1,187; SPOT DELISTING −1,119 (se 527, u −2.1) / −1,430 (se 2,000, u −0.7) on 31 of 16, the median −1,235 / −1,168 — the mild notice is the steadier of the two, the hard one carries the squeeze. A delisted name tagged before (23) −1,072 / −1,444; not tagged before (8) −1,196 / −1,381. a and b apart: the median a −937 / −968, the median b +4 / +147 — the name's own fall, not the peers' rise. Reference rows, no verdict: the entry a day later trimmed −272 / −336 (median −289 / −314) — the drift goes on past the first day at a third of the size; against BTC −957 / −1,260; a alone −868 / −1,065. The release move against the drift: correlation −0.18 / −0.15. The hour of t: 03 … 09 UTC on all 72, 07 on 26. ZECUSDT 2024-01-04 (the twelve's, described): −604 / −625, its release move −45. **The perpetual's own delisting** (described at 1 day, never a gate): 29 of the 46 rows, 16 notices — trimmed −633 (se 693, u −0.9), the median −749, 66 % below zero, the release move's median +155: no word. Counts recorded, not priced: F5's frozen 106 rows untouched.
 
 **What it licenses (the registration's Licenses line, CLEARS):** ONE confirmation read on F5's frozen `tag` and `spot_delist` rows (80 rows of 20 notices, 2026-01-02 → 2026-09-04) at the clearing hold in R81's form, after its Data line and its registration written before any bar of an F5 row is read — Vadim's word on that text: **decision DO** (P8), with **R114 DRAFTED** below, NOT registered. No variant on R113's rows: no other entry bar, hold, benchmark, kind or subset as a gate, no weighting, no side-specific re-read; the perpetual's own delisting stays a described row. §9 #8's last unread kind is read; it is not closed.
+
+**R113 — a DEFECT in the label's funding, found AFTER the read (2026-12-09 ≈ 08:35 UTC; a label-free count on the work VM — funding settlements per cell window in `funding_archive`, no rate and no price read; the VM stopped 08:40, TERMINATED).** `backtest.load_costs` takes a name's funding from `funding_archive` and a name with no row in a window pays zero — silently; the registration's validity list has no line for it and validity (6) cannot see it (both sides of the identity read the same table). **13 of the 72 cells have NO funding settlement in their three days** (the months the notices' kline fetch added on 2026-12-08 came without their `fundingRate` files): BTS 2023-11-27, BAL and CVX 2024-07-01, ALPACA / BADGER / COMBO / NULS / STPT 2025-03-04, COMBO 2025-03-21, **ALPACA 2025-04-24**, MDT 2025-06-05, IDEX 2025-07-07, CHESS 2025-12-01 (F1 1, F2 2, F3 7, F4 3; tag 10, spot delisting 3). On those 13 y is the price move alone; the other 59 carry 9 … 18 settlements. **What it does to the result, from the run's own saved cells:** the 59 cells whose y is the registered label read trimmed **−994 at 1 d and −1,432 at 3 d** (k 3; the median −917 / −1,284; 75 % / 76 % below zero; F1+F2's 17 cells −476 / −640, F3+F4's 42 −1,207 / −1,767) — more negative than the 72, not less; the 13 are the weaker cells (y_1d −2,444 … +499 and ALPACA's +14,911). So the word does not hang on the defect, and by the letter of the registered validity the run is PASS. What the defect leaves wrong: the 13 cells' numbers — a name under such a notice usually has the shorts paying, which makes a sold position's true result on them WORSE than printed, ALPACA's above all (its funding ran at the cap through the squeeze) — and with them every plain mean and the money rows. **Not repaired here:** the fix is a Data line (the missing `fundingRate` months, label-free) and a re-execution under a tag the plan names (§3), which `noticeevent.run` refuses and only Vadim's word opens — decision DO. The same hole is in the F5 rows (44 of the 80 tag and spot-delisting rows have no settlement in their window today) and is closed by the confirmation's Data line and a validity line of its own (R114's draft, validity (8)). Said for the record, not chased: the earlier event reads on non-member names (R80 … R85) fetched klines and cost rows by the same route and may carry the same hole; their words were under-the-bar or not-detectable on quiet names where a day's funding is a few bps.
+
+### R114 — DRAFT 2026-12-09, NOT REGISTERED (decision DO; no bar of an F5 row has been read, no file fetched, no code written): the confirmation read of R113's candidate on the FROZEN F5 notice rows — the perpetual SOLD at the first 5m bar closing after the Monitoring Tag or the spot-delisting notice of its token, held THREE DAYS against the F5 block's coin members, the GATE ON THE 10 % TRIMMED MEAN of that hold alone, the sign fixed NEGATIVE — R81's form, once; with ONE money sentence beside it (decision DO2; struck under DO1)
+
+```
+Question:      R113 (2026-12-09) CLEARED on F1 … F4: sold 5 … 10 minutes after the notice, the name fell a further 9 % behind its peers in a
+               day and 13 % in three at the trimmed mean (u −4.5 / −5.5), F3+F4 carrying it; one cell of 72 rose eightfold. Two questions,
+               one read: (A) does the three-day drift hold on the fold that has not been read for it; (B) does a seller KEEP it once every
+               cell is in, costs are paid and a squeeze is cut by a stop fixed now? (B) is hindsight-generated on R113's ALPACA row and is
+               said so; it decides nothing of (A).
+Events:        `ft2/notices_f5.csv` as FROZEN 2026-12-08 (md5 9e95005206ab9e55360ed8ea44400c2d, 106 rows; the rule of R113's list). THE
+               GATE'S CELLS are its `tag` and `spot_delist` rows: 80 rows — tag 50, spot delisting 30; 20 notices (11 tag, 9 delisting);
+               58 names; 2026-01-02 → 2026-09-04; none of the twelve; members of the block at t0: 2. The 26 `perp_delist` rows are never
+               cells (described at 1 day where `notices.cells` allows). The list is the event: nothing is added, dropped or re-dated.
+Entry:         R113's, unchanged: the decision bar is the first 5m bar closing strictly after t0; entered at the close one bar later.
+Eligible:      a finite close at the decision and entry bars, the 3-day exit before 2026-09-15 00:00 UTC (F5's end; the last cell's exit
+               is 2026-09-07). The market ends at 2026-09-15: nothing of F6 (from 2026-09-17) can be read. The expected count is written
+               here AFTER the Data line's audit and before the registration; any drop beyond the named ones voids.
+Hold:          ONE gate hold, 864 bars (3 days — R113's candidate, the larger |u_trim|). The 1-day row is DESCRIBED.
+Label:         R113's: a = what a long earns before trading costs minus the funding it pays; b = the mean of the same over the COIN members
+               of the F5 block that holds t (`ft2/screen_members_f5_coins.csv` — the contracts the exchange types PERPETUAL: 60 … 29 a
+               block; the full member file mixes in the stock and commodity contracts listed in 2026, which are not these names' peers),
+               the name itself left out; y = a − b. Beside, described: y against the full members, against BTC, a alone.
+Statistic:     THE GATE ON THE 10 % TRIMMED MEAN of y at 3 days: k = round(0.05 × n) = 4 on 80; R28's moving-block bootstrap over calendar
+               weeks, 6-week circular blocks, 10,000 draws, seed 114; se_trim, u_trim. One hold: no family-wise p.
+Bar:           R113's: B = the mean over the cells of B_i = 2 × the name's own taker round trip on its entry day, after the Data line's
+               cost merge; the 7-day fallback; none: R28's 46, counted.
+Gate (A):      validity PASS, then CONFIRMED if M_trim,3d ≤ −B AND |u_trim| ≥ 2 AND the trimmed mean of the cells of F5's first ten notices
+               < 0 AND of its last ten < 0 (the fold condition's stand-in on one fold; the split is by the frozen list's order in time).
+               NOT CONFIRMED otherwise — "under the bar" when |M_trim| + 1.96 se_trim < B, "the opposite sign" when the mirror holds.
+Money (B):     [DO2 — struck under DO1, where this row is described and decides nothing] THE SOLD UNIT through the harness
+               (`listing.sold_trades`), EVERY cell in, nothing trimmed: the entry day's legs × 2 the name's cost row, every other leg × 1;
+               hedged with the block's coin members bought one unit spread equally; closed at the next bar after the first 5m close at or
+               above 2.0 × the entry price (the stop — R29's mechanism; the level is "the position's size", fixed here), else at 3 days;
+               the funding as settled. H = own + hedge per cell. KEEPS if the mean H > 0 AND its u ≥ 2 on the same week-block bootstrap
+               of the plain mean; DOES NOT KEEP otherwise. The heavy reading (× 4 / × 2), the same without the stop, and the count and
+               size of the stopped cells beside.
+Rows read      R113's two, no gate: the release move and the run-up, by kind.
+first:
+Validity:      R113's (1) … (7) on F5's market, with: (0) the guard — `backtest._guard(("F5",), "R114")` and the row (R114, F5) appended
+               to the ledger BEFORE the market is loaded; (5) b the mean of ≥ 25 coin members (the blocks hold 60 … 29); (6) the money
+               row's gross + funding of an unstopped unit = −a_3d to 1e-9; **(8) NEW — every cell's 3-day window holds funding
+               settlements in `funding_archive` (≥ 9; the count per cell printed) or the run is void** — R113's defect, closed.
+Described:     decides nothing: R113's tables on F5's cells (tag against spot delisting, tagged before, per notice, per calendar quarter,
+               the distribution, the money of −y, the reference rows); the perpetual's own delisting at 1 day.
+Folds read:    F5, once, for this question; the ledger row. Nothing of F6: no frozen row is later than 2026-09-04.
+Expectation:   written before the read, an ESTIMATE. (A): about even. For it — an effect ten times the bar at |u| above 4, the recent
+               half-years the strongest, a mechanism everyone can name (holders sell what is being removed). Against it — the event
+               line's confirmations stand at 0 of 5, F1+F2 alone would not have cleared, and se_trim on 80 cells of 20 notices is likely
+               200 … 300: a true drift of F1+F2's size (−470) reads NOT CONFIRMED. (B): about one in four — one squeeze in 80 cells
+               costs the stop's 100 % plus the slippage past it, and 30 of the 80 are delistings.
+Licenses:      (A) CONFIRMED and (B) KEEPS → the kind is a candidate for a forward book: its design (the notice feed's latency on the
+               serve host, the order's size against the book in those minutes, the stop) is a decision of its own; nothing is traded.
+               (A) CONFIRMED, (B) not → the drift is real and not kept by this unit: PARKED in §7 with the stopped cells described; no
+               second stop level, entry or hold on F5's rows. (A) NOT CONFIRMED → the kind is CLOSED on F1 … F5 (§7), §9 #8 with it.
+               Whatever the words: no variant on F5's rows; F6's notices are R108's days and stay unread until its session.
+Data line:     BEFORE the registration, label-free, on Vadim's word (decision DO): (i) `ft2 notices bars --fetch --tags f5` — the monthly
+               5m klines of the 51 tag / spot-delisting rows without bars (and the perpetual-delisting rows'), the slice re-ingested under
+               the fingerprint, `krlist.rowcheck` on any hole fill; (ii) the `fundingRate` months of every F5 row's name over its window
+               (44 of 80 have none) AND of R113's 13 cells, ingested into `funding_archive` (every old row kept, counted before and
+               after); (iii) `costwide --symbols` for the F5 names without a cost row, merged by `scripts/costwide_merge.py` (the overlap
+               identical); (iv) `ft2 notices audit` again — the cells, the settlements per window, the cost rows: the counts this text's
+               thresholds are then written from.
+Code:          `ft2/noticeevent.py` gains a `Spec` (R113's path byte for byte through `spec_r113()`; R114's: the F5 list, the coin members,
+               one gate hold, the guard, the money row with the stop, validity (8)); planted tests for each; `scripts/r114_chain.sh`.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
