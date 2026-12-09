@@ -42,9 +42,10 @@ df -h --output=avail . | tail -1
 cp -n data/funding_archive.parquet data/funding_archive_before_do.parquet || true
 echo "$(date -u +%H:%M:%S) the funding table as the first read had it: $(sums data/funding_archive_before_do.parquet)"
 step dofund_before python -u -m ft2 notices funding
-cp output/notices/funding.csv output/notices/funding_before.csv; cp output/notices/funding.json output/notices/funding_before.json
+# (cp -n: a relaunch that skips the step must not write the later count over the earlier one — it did on 2026-12-09's relaunch; the VM's copy was put back from the laptop's)
+cp -n output/notices/funding.csv output/notices/funding_before.csv; cp -n output/notices/funding.json output/notices/funding_before.json
 step dofund_fetch  python -u -m ft2 notices funding --fetch --tags f14 f5
-cp output/notices/funding.csv output/notices/funding_after.csv; cp output/notices/funding.json output/notices/funding_after.json
+cp -n output/notices/funding.csv output/notices/funding_after.csv; cp -n output/notices/funding.json output/notices/funding_after.json
 echo "$(date -u +%H:%M:%S) tables after phase 1 (bars and cost as before, the funding changed): $(sums "$TABLES")"
 
 # ---- phase 2: R113, the re-execution `funding` ----
