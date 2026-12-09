@@ -1,5 +1,5 @@
 """P8, decision DN1 — the exchange's own WARNING NOTICES on a name whose perpetual already trades, as a per-name event: the source audit.
-`ft2 notices events|bars|audit`. Label-free: titles, release times, the archive's bar COUNTS and the cost rows — no price of any name is
+`ft2 notices events|bars|funding|audit`. Label-free: titles, release times, the archive's bar COUNTS and the cost rows — no price of any name is
 read here (the slice is opened for `symbol` and `open_time` alone).
 
 kinds      `tag`          the Monitoring Tag EXTENDED to the token — the names a title lists after "Extend the Monitoring Tag to [Include]",
@@ -20,6 +20,10 @@ bars       per frozen row the 5m bars the slice holds on [t0 − 2 d (floored to
            begins; a tag or a spot delisting whose contract is settled inside the hold is COUNTED (`settles_3d`), not dropped.
            `--fetch`: the missing (name, month) files of the lists in `--tags` from the archive, the slice re-ingested whole under
            `krlist`'s fingerprint (R28's route).
+funding    (decision DO, 2026-12-09) per frozen row the funding SETTLEMENTS `funding_archive` holds between the entry and each hold's exit
+           (stamps only): a name without a row pays zero funding silently in the harness — R113's defect on 13 cells. `--fetch`: the
+           monthly `fundingRate` files of the rows' windows for the lists in `--tags`, every settlement the table lacks added (a hole
+           inside a name's old extent too), every old row kept to the digit, nothing stamped at or after F5's end.
 audit      the counts a registration needs before its thresholds are written: by kind × fold, the notices (release instants) behind them,
            members, the twelve, the hour, the bars, the cells by hold, the cost rows → output/notices/audit.md / .json.
 """
@@ -245,6 +249,98 @@ def bars(fetch: bool = False, fetch_tags: tuple[str, ...] = ("f14",)) -> dict:
     return rep
 
 
+# ---- the funding (decision DO: stamps counted, files fetched; no rate and no price read) -----------------------------------------------
+FUND_MIN, FUND_GAP_H = 9, 8.0 + 1 / 60             # a 3-day hold's settlements at one every 8 hours; the longest stretch allowed without one
+FUND_END = folds.bounds("F5", embargoed=False)[1]   # nothing stamped at or after F5's end comes into the table here (F6's days: R108's clause)
+
+
+def funding_cover(L: pd.DataFrame, stamps: dict) -> pd.DataFrame:
+    """Per frozen row: the settlements of the name in `stamps` (name → sorted ns) with entry < stamp ≤ exit at each hold — the entry is one
+    bar after the first 5m bar closing strictly after t0, as a registration's — and the longest stretch of the 3-day hold without one."""
+    out = []
+    for r in L.itertuples(index=False):
+        s = stamps.get(r.symbol, np.array([], dtype="int64"))
+        a = (r.t0.floor("5min") + 2 * BAR).value
+        row = {"symbol": r.symbol, "t0": r.t0, "kind": r.kind, "fold": r.fold, "list": r.list}
+        for h, d in HOLDS.items():
+            b = a + d.value
+            w = s[(s > a) & (s <= b)]
+            row[f"n_{h}"] = int(len(w))
+            row[f"gap_h_{h}"] = float(np.diff(np.concatenate([[a], w, [b]])).max() / 3.6e12)
+        row["ok_3d"] = bool(row["n_3d"] >= FUND_MIN and row["gap_h_3d"] <= FUND_GAP_H)
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def _stamps(f: pd.DataFrame, names) -> dict:
+    f = f[f["symbol"].isin(set(names))]
+    return {str(s): np.sort(pd.DatetimeIndex(g).as_unit("ns").asi8) for s, g in f.groupby("symbol")["ts"]}
+
+
+def funding(fetch: bool = False, fetch_tags: tuple[str, ...] = ("f14",)) -> dict:
+    """The frozen rows' funding settlements counted (stamps only); with `fetch` the monthly `fundingRate` files of every window
+    [t0 − 2 d, t0 + 4 d) of the rows of `fetch_tags` come from the archive and every settlement of those names that `funding_archive`
+    does not hold comes in — a hole inside a name's old extent too (next60data's rule) — except stamps at or after F5's end. Every old
+    row is kept to the digit, or nothing is written (exit 2)."""
+    from . import archive
+    L = frozen()
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = data.PROC / "funding_archive.parquet"
+    old = pd.read_parquet(path)
+    old["symbol"] = old["symbol"].astype(str)
+    old["ts"] = pd.to_datetime(old["ts"], utc=True)
+    names = sorted(set(L["symbol"]))
+    before = funding_cover(L, _stamps(old, names))
+    tab = lambda c: {f"{k[0]} {k[1]}": f"{int(g['ok_3d'].sum())} of {len(g)}" for k, g in c.groupby(["list", "kind"])}   # noqa: E731
+    rep = {"rows": int(len(L)), "table_rows_before": int(len(old)), "table_names_before": int(old["symbol"].nunique()), "ok_3d_before": tab(before), "fetch_tags": list(fetch_tags) if fetch else []}
+    out = old
+    if fetch:
+        need: dict[str, set] = {}
+        for r in L[L["list"].isin(fetch_tags)].itertuples(index=False):
+            a, b = (r.t0 + WINDOW[0]).floor("h"), r.t0 + WINDOW[1]
+            need.setdefault(r.symbol, set()).update(archive.months_between(a.date(), (b - BAR).date()))
+        fetched = {s: archive.fetch_monthly("fundingRate", s, months=sorted(m)) for s, m in sorted(need.items())}
+        rep["fetch_totals"] = {k: int(sum(v[k] for v in fetched.values())) for k in ("ok", "skip", "bad", "err", "missing")}
+        rep["fetch_missing_by_name"] = {s: v["missing"] for s, v in fetched.items() if v["missing"]}
+        have = {s: set(pd.DatetimeIndex(g).asi8) for s, g in old[old["symbol"].isin(need)].groupby("symbol")["ts"]}
+        parts, added, cut = [], {}, 0
+        for sym in sorted(need):
+            df = data._read_zips("fundingRate", sym)
+            if df.empty:
+                added[sym] = 0
+                continue
+            new = pd.DataFrame({"symbol": sym, "ts": pd.to_datetime(df["calc_time"], unit="ms", utc=True).dt.round("s"), "rate": df["last_funding_rate"].astype(float),
+                                "interval_h": df["funding_interval_hours"].astype("int16")})
+            new = new.sort_values("ts", kind="mergesort").drop_duplicates(["symbol", "ts"], keep="last")
+            new = new[~np.isin(pd.DatetimeIndex(new["ts"]).asi8, np.fromiter(have.get(sym, ()), dtype="int64"))]
+            cut += int((new["ts"] >= FUND_END).sum())
+            new = new[new["ts"] < FUND_END]
+            added[sym] = int(len(new))
+            if len(new):
+                parts.append(new)
+        out = pd.concat([old, *parts], ignore_index=True).sort_values(["symbol", "ts"], kind="mergesort").reset_index(drop=True)
+        assert not out.duplicated(["symbol", "ts"]).any()
+        chk = old.merge(out, on=["symbol", "ts"], how="left", suffixes=("_o", "_n"))
+        same = bool(len(chk) == len(old) and chk["rate_n"].notna().all() and np.array_equal(chk["rate_o"].to_numpy(), chk["rate_n"].to_numpy())
+                    and (chk["interval_h_o"].to_numpy() == chk["interval_h_n"].to_numpy()).all())
+        rep.update({"names_fetched": len(need), "rows_added": int(sum(added.values())), "names_gaining_rows": int(sum(v > 0 for v in added.values())),
+                    "stamps_at_or_after_F5s_end_left_out": cut, "table_rows_after": int(len(out)), "table_names_after": int(out["symbol"].nunique()), "old_rows_identical": same})
+        if not same or rep["fetch_totals"]["err"] or rep["fetch_totals"]["bad"]:
+            (OUT / "funding.json").write_text(json.dumps(rep, indent=1, default=str))
+            print(json.dumps(rep, indent=1, default=str))
+            raise SystemExit(2)
+        out = out.assign(symbol=out["symbol"].astype("category"))
+        out.to_parquet(path, index=False)
+        out["symbol"] = out["symbol"].astype(str)
+    cov = funding_cover(L, _stamps(out, names))
+    cov.to_csv(OUT / "funding.csv", index=False)
+    rep["ok_3d"] = tab(cov)
+    rep["short"] = [f"{r.symbol} {r.t0:%Y-%m-%d} {r.kind} ({r.list}) n {r.n_3d} gap {r.gap_h_3d:.1f}h" for r in cov[~cov["ok_3d"]].itertuples()]
+    (OUT / "funding.json").write_text(json.dumps(rep, indent=1, default=str))
+    print(json.dumps(rep, indent=1, default=str))
+    return rep
+
+
 # ---- the audit (counts and costs; no price of an event's name) -----------------------------------------------------------------
 def cells(L: pd.DataFrame, cov: pd.DataFrame) -> pd.DataFrame:
     """Per row and hold: the hold's exit inside its list's market (F1 … F4 ends at F4's end, F5 at F5's), the bars before t0 and the hold's
@@ -303,6 +399,12 @@ def audit(today: pd.Timestamp | None = None) -> str:
         E["effective"] = pd.to_datetime(E["effective"], utc=True, format="ISO8601")
         X["settles_3d"] = settles_inside(L, E, HOLDS["3d"]).to_numpy()
     X["cost_7d"] = cost_within(L).to_numpy()
+    try:                                                              # the settlements in each row's 3-day hold (stamps only; decision DO)
+        fa = pd.read_parquet(data.PROC / "funding_archive.parquet", columns=["symbol", "ts"])
+        fa["symbol"], fa["ts"] = fa["symbol"].astype(str), pd.to_datetime(fa["ts"], utc=True)
+        X["fund_3d"] = funding_cover(L, _stamps(fa, set(L["symbol"])))["ok_3d"].to_numpy()
+    except FileNotFoundError:
+        X["fund_3d"] = False
     X.to_csv(OUT / "cells.csv", index=False)
     tab = lambda g, col: g.groupby(["kind", col]).size().unstack(fill_value=0)   # noqa: E731
     by_kf = tab(L, "fold")
@@ -329,7 +431,8 @@ def audit(today: pd.Timestamp | None = None) -> str:
          "cell_instants": {h: {str(k): {str(c): int(v) for c, v in r.items()} for k, r in t.iterrows()} for h, t in cell_inst.items()},
          "perp_delist_effective_minus_t0_days_q10_50_90": q(eff), "perp_delist_rows_with_a_date": int(len(eff)),
          "gate_kinds": {str(k): {"cells_1d": int(g["cell_1d"].sum()), "cells_3d": int(g["cell_3d"].sum()), "settles_3d": int(g.get("settles_3d", pd.Series(False, index=g.index))[g["cell_3d"]].sum()),
-                                 "cost_7d": int(g["cost_7d"][g["cell_1d"]].sum())} for k, g in X.groupby(["list", "kind"])},
+                                 "cost_7d": int(g["cost_7d"][g["cell_1d"]].sum()),
+                                 "funding_3d": int(g["fund_3d"][g["cell_3d"]].sum()), "cost_7d_of_cells_3d": int(g["cost_7d"][g["cell_3d"]].sum())} for k, g in X.groupby(["list", "kind"])},
          "taker_rt_day0_bps_q10_50_90": q(rt.dropna()), "taker_rt_missing_day0": int(rt.isna().sum()) if len(rt) else int(len(L)),
          "taker_rt_day0_by_kind_median": {str(k): round(float(v), 1) for k, v in cr.assign(kind=L["kind"].to_numpy()).groupby("kind")["rt_day0"].median().items()} if len(cr) else {},
          "candidates": None if E is None else {"n": int(len(E)), "why": E["why"].value_counts().to_dict()},
@@ -343,7 +446,7 @@ def audit(today: pd.Timestamp | None = None) -> str:
           "## The hour of t0 (UTC)", hod.to_string(), "",
           "## Bars", f"the window [t0 − 2 d, t0 + 4 d) complete (≥ 95 %): {json.dumps(J['bars_window_complete'])}; the two days before t0 complete on {J['bars_before_complete']} of {len(L)}", "",
           *[x for h in HOLDS for x in (f"## Cells at {h} (the exit inside the list's market, the bars before t0 and the hold's span ≥ 95 %) — rows, then distinct instants", cell_tab[h].to_string(), cell_inst[h].to_string(), "")],
-          "## The settlement (a perpetual's delisting: the title's date − t0, days) and, per list × kind, the cells, those settled inside 3 d, those with a cost row within 7 d",
+          "## The settlement (a perpetual's delisting: the title's date − t0, days) and, per list × kind, the cells, those settled inside 3 d, those with a cost row within 7 d, those of the 3-day cells whose hold holds its funding settlements (≥ 9, no stretch over 8 h without one)",
           f"q10/50/90 {J['perp_delist_effective_minus_t0_days_q10_50_90']} on {len(eff)} rows with a date", json.dumps(J["gate_kinds"]), "",
           "## The cost rows — `costwide`'s taker round trip on t0's day (bps)", f"q10/50/90 {J['taker_rt_day0_bps_q10_50_90']}; by kind (median) {json.dumps(J['taker_rt_day0_by_kind_median'])}; missing on the day: {J['taker_rt_missing_day0']}", "",
           "## Candidates not eligible", "" if E is None else E[E["why"] != "eligible"].groupby(["kind", "why"]).size().to_string(), "", "## Known-at", J["known_at"]]
@@ -356,6 +459,8 @@ def main(action: str, fetch: bool = False, tags: tuple[str, ...] = ("f14",)) -> 
         events()
     elif action == "bars":
         bars(fetch=fetch, fetch_tags=tags)
+    elif action == "funding":
+        funding(fetch=fetch, fetch_tags=tags)
     elif action == "audit":
         print(audit())
     else:

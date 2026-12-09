@@ -29,6 +29,12 @@ validity   (0) FT2_COMMIT given, the read not made before; (1) the archive slice
 described  decides nothing: tag against spot delisting, a delisted name tagged before against one not, the halves and the half-years, per
            notice, the distribution, the money of a sold position, the harness rows, ZEC's row, the reference rows; THE PERPETUAL'S OWN
            DELISTING at 1 day only, on the rows `notices.cells` allows (the title dates the settlement, the 1-day exit before that day).
+re-run     THE RE-EXECUTION `funding` (PLAN §3's rule, §8 "R113 — the re-execution `funding`", decision DO-f; `run --tag funding`): the first
+           read priced 13 of its 72 cells without their funding — `funding_archive` held no settlement of those names in the hold, and a
+           name without a row pays zero silently. After the Data line (`ft2 notices funding --fetch`) the read is made again exactly as
+           registered into `output/listing/r113_funding/`, the first read's folder untouched, with validity (8): every cell holds ≥ 9
+           settlements between its entry and its 3-day exit with no stretch over 8 hours without one, and the name's own label `a`
+           differs from the first read's ONLY on cells whose settlements the table gained (the price part is the first read's to 1e-6).
 """
 from __future__ import annotations
 
@@ -42,7 +48,7 @@ import numpy as np
 import pandas as pd
 
 from . import backtest as bt
-from . import fundevent, horizon, krevent, krw, listing, notices, universe
+from . import data, fundevent, horizon, krevent, krw, listing, notices, universe
 from .ceiling import BAR
 from .upgevent import entries, label_pair
 
@@ -80,6 +86,13 @@ COUNTS = {"F5's frozen rows (`ft2/notices_f5.csv`, md5 9e95005206ab9e55360ed8ea4
           "F5's tag and spot-delisting notices": 20}
 DATE_COLS = ("t0", "ts_known", "release", "block", "perp_first", "effective")
 Q = [0.05, 0.25, 0.5, 0.75, 0.95]
+# the re-executions the plan names (§3's rule: written in §8 before the run, logged beside the first read, which stays); once per tag
+REEXECUTIONS = {"funding": "decision DO-f (2026-12-09): 13 of the first read's 72 cells had no funding settlement in `funding_archive` over their hold; the missing months fetched, the read made again as registered"}
+MIN_SETTLEMENTS = 9                                # 3 days at one settlement every 8 hours
+MAX_GAP_H = 8.0 + 1 / 60                           # no stretch of the hold longer than this without a settlement (a minute's slack on the stamps)
+FUNDING_TABLE = "funding_archive"
+FUNDING_BEFORE = "funding_archive_before_do"       # the table as the first read had it (the Data line's copy, `scripts/do_funding.sh`)
+A_TOL = 1e-6                                       # bps: the name's own label against the first read's where no settlement was gained
 
 
 def _days(h: int) -> str:
@@ -137,6 +150,62 @@ def perp_allowed(L: pd.DataFrame) -> np.ndarray:
     before that day begins (bar COUNTS and dates; no price)."""
     X = notices.cells(L, notices.coverage(L))
     return X[f"cell_{_days(PERP_HOLD)}"].to_numpy().astype(bool)
+
+
+# ---- the label's funding: the settlements each cell's hold holds (stamps only — no rate, no price) ----------------------------------------
+def funding_stamps(symbols, table: str = FUNDING_TABLE) -> dict:
+    """Per name: the sorted settlement stamps (ns) of data/<table>.parquet; a name without a row is absent."""
+    path = data.PROC / f"{table}.parquet"
+    if not path.exists():
+        raise FileNotFoundError(str(path))
+    f = pd.read_parquet(path, columns=["symbol", "ts"])
+    f["symbol"] = f["symbol"].astype(str)
+    f = f[f["symbol"].isin(set(symbols))]
+    return {s: np.sort(pd.DatetimeIndex(pd.to_datetime(g, utc=True)).as_unit("ns").asi8) for s, g in f.groupby("symbol")["ts"]}
+
+
+def settlement_cover(symbols, t, stamps: dict, hold: int = max(HOLDS), latency: int = bt.LATENCY) -> pd.DataFrame:
+    """Per cell (the name, its decision bar's close t): the settlements with entry < stamp ≤ exit — the ones the label's funding term sums
+    (`bt.load_costs` counts a settlement at the first bar closing at or after it) — and the longest stretch of the hold without one, hours."""
+    rows = []
+    for sym, tt in zip(symbols, pd.DatetimeIndex(t)):
+        a, b = (tt + latency * BAR).value, (tt + (latency + hold) * BAR).value
+        s = stamps.get(sym, np.array([], dtype="int64"))
+        w = s[(s > a) & (s <= b)]
+        rows.append({"n": int(len(w)), "gap_h": float(np.diff(np.concatenate([[a], w, [b]])).max() / 3.6e12)})
+    return pd.DataFrame(rows, columns=["n", "gap_h"])
+
+
+def funding_validity(E: pd.DataFrame, first_events: Path) -> tuple[dict, pd.DataFrame]:
+    """Validity (8) of the re-execution `funding`: every cell's hold holds its settlements now, and against the first read's saved cells
+    the name's own label differs only where the table gained a settlement inside the hold. Returns the validity entries and the per-cell
+    table (the first read's a and y beside this run's — written to disk only after validity passes)."""
+    syms, t = E["symbol"].tolist(), pd.DatetimeIndex(E["t"])
+    now = settlement_cover(syms, t, funding_stamps(syms))
+    try:
+        was = settlement_cover(syms, t, funding_stamps(syms, FUNDING_BEFORE))
+    except FileNotFoundError as e:
+        return {"8_status": "FAIL", "8_why": f"the table as the first read had it is not on disk: {e}"}, pd.DataFrame()
+    F = pd.read_csv(first_events)
+    F["t0"] = pd.to_datetime(F["t0"], utc=True, format="ISO8601")
+    cols = [c for h in HOLDS for c in (f"a_{_days(h)}", f"b_{_days(h)}", f"y_{_days(h)}")]
+    X = E[["symbol", "t0", "kind", "fold", *cols]].merge(F[["symbol", "t0", *cols]], on=["symbol", "t0"], how="left", suffixes=("", "_first"), validate="one_to_one")
+    X["n_before"], X["n_now"], X["gap_h_now"] = was["n"].to_numpy(), now["n"].to_numpy(), now["gap_h"].to_numpy()
+    X["gained"] = X["n_now"] > X["n_before"]
+    da = np.max(np.abs(np.column_stack([X[f"a_{_days(h)}"] - X[f"a_{_days(h)}_first"] for h in HOLDS])), axis=1)
+    db = np.max(np.abs(np.column_stack([X[f"b_{_days(h)}"] - X[f"b_{_days(h)}_first"] for h in HOLDS])), axis=1)
+    X["a_changed"], X["b_changed"] = da > A_TOL, db > A_TOL
+    matched = bool(len(F) == len(E) and X[[f"{c}_first" for c in cols]].notna().all().all())
+    short = X[(X["n_now"] < MIN_SETTLEMENTS) | (X["gap_h_now"] > MAX_GAP_H)]
+    stray = X[X["a_changed"] & ~X["gained"]]
+    V8 = {"8_min_settlements_in_the_hold": int(X["n_now"].min()) if len(X) else 0, "8_longest_stretch_without_one_h": float(X["gap_h_now"].max()) if len(X) else np.inf,
+          "8_cells_short_of_funding": [f"{r.symbol} {r.t0:%Y-%m-%d} n {r.n_now} gap {r.gap_h_now:.1f}h" for r in short.itertuples()],
+          "8_cells_that_gained_settlements": int(X["gained"].sum()), "8_cells_without_a_settlement_in_the_first_read": int((X["n_before"] == 0).sum()),
+          "8_first_reads_cells_matched": matched, "8_cells_whose_own_label_changed": int(X["a_changed"].sum()),
+          "8_own_label_changed_without_a_gained_settlement": [f"{r.symbol} {r.t0:%Y-%m-%d}" for r in stray.itertuples()],
+          "8_cells_whose_benchmark_changed": int(X["b_changed"].sum())}
+    V8["8_status"] = "PASS" if (matched and not len(short) and not len(stray)) else "FAIL"
+    return V8, X
 
 
 # ---- a population through the frame -------------------------------------------------------------------------------------------------
@@ -238,13 +307,20 @@ def _desc_row(group: str, v: np.ndarray, extra: dict | None = None) -> dict:
 
 
 # ---- the run ------------------------------------------------------------------------------------------------------------------------------
-def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
+def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) -> str:
     commit = os.environ.get("FT2_COMMIT", "")
     if not commit:
         raise SystemExit(f"{REG}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    first = OUT / name
+    if tag is not None:
+        if tag not in REEXECUTIONS:
+            raise SystemExit(f"{REG}: the plan names no re-execution `{tag}` (PLAN §3: written in §8 first) — the ones it names: {sorted(REEXECUTIONS)}")
+        if not ((first / "holds.csv").exists() and (first / "events.csv").exists()):
+            raise SystemExit(f"{REG}: a re-execution re-executes a read — {first / 'holds.csv'} is not on disk")
+        name = f"{name}_{tag}"
     out = OUT / name
     if (out / "holds.csv").exists() or (out / "meta.json").exists():
-        raise SystemExit(f"{REG} is READ — {out / 'holds.csv'} exists; it is read once")
+        raise SystemExit(f"{REG}{'/' + tag if tag else ''} is READ — {out / 'holds.csv'} exists; it is read once")
     out.mkdir(parents=True, exist_ok=True)
     fa, fb = tuple(HALVES)
     L_full = load_events(LIST)
@@ -257,7 +333,7 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
     V = {"0_commit": commit, "1_fingerprint_before": "saved" if fp_before.exists() else "MISSING", "1_fingerprint_after": "pending → `ft2 noticeevent check` after the run",
          "2_list_md5": list_md5, "2_list_md5_as_registered": list_md5 == LIST_MD5, "2_list_rows": int(len(L_full)), "2_gate_rows": int(len(L)),
          "2_kinds": L_full["kind"].value_counts().to_dict(), "2_rederived": red}
-    head = [f"# {TITLE}\n"]
+    head = [f"# {TITLE}{'' if tag is None else f' — THE RE-EXECUTION `{tag}` ({REEXECUTIONS[tag]}); the first read stays beside it in `{first}`'}\n"]
     pre_ok = V["1_fingerprint_before"] == "saved" and V["2_list_md5_as_registered"] and len(L_full) == LIST_ROWS and len(L) == GATE_ROWS and red.get("status") == "PASS"
     if not pre_ok:
         V["status"] = "FAIL"
@@ -312,7 +388,11 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
               "7_decision_within_5min_of_t0": bool(((t - pd.DatetimeIndex(E["t0"])) <= BAR).all()) if len(E) else False,
               "7_last_bar_at_or_before_t0": bool((pd.DatetimeIndex(E["t_last"]) <= pd.DatetimeIndex(E["t0"])).all()) if len(E) else False,
               "market": [str(M.index[0]), str(M.index[-1])], "market_end_is_F4s": bool(M.index[-1] <= end)})
-    V["status"] = "PASS" if (len(E) == CELLS and kind_cells == KIND_CELLS and V["3_described_as_registered"] and V["3_dropped_as_registered"] and blocks_ok
+    X8 = None
+    if tag == "funding":                                             # validity (8): the settlements in every cell's hold, and what changed against the first read
+        V8, X8 = funding_validity(E, first / "events.csv") if len(E) else ({"8_status": "FAIL", "8_why": "no cell"}, None)
+        V.update(V8)
+    V["status"] = "PASS" if (V.get("8_status", "PASS") == "PASS" and len(E) == CELLS and kind_cells == KIND_CELLS and V["3_described_as_registered"] and V["3_dropped_as_registered"] and blocks_ok
                              and V["4_cells_under_95pct_bars"] == 0 and min(V["4_label_share"].values()) == 1.0
                              and min(V["5_min_members"].values()) >= MIN_MEMBERS and V["5_min_members_release"] >= MIN_MEMBERS and V["5_min_members_runup"] >= MIN_MEMBERS
                              and max(max(v) for v in V["6_identity_max_abs_diff"].values()) <= 1e-9 and V["6_same_cells"]
@@ -357,6 +437,21 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
            fam.round(3).to_markdown(index=False), "\n", f"\n**Verdict: {verdict}{(' — the candidate hold ' + cand) if cand else ''}.** MDE (2.8 se_trim): {mde}.\n",
            f"\nn in {fa} {int(h1.sum())}, in {fb} {int(h2.sum())}; names {E['symbol'].nunique()}; tag {int((kinds == 'tag').sum())}, spot delisting {int((kinds == 'spot_delist').sum())}.\n"]
     (out / "noticeevent.md").write_text("\n".join(md))                # the read is on disk before anything is described
+    if X8 is not None:                                               # the re-execution against the first read — the same cells, what the funding changed
+        try:
+            X8.to_csv(out / "against_first.csv", index=False)
+            F1 = pd.read_csv(first / "holds.csv")
+            keep = ["hold", "n", "M_trim", "se_trim", "u_trim", "p_fw_trim", f"M_trim_{fa}", f"M_trim_{fb}", "B", "M", "se", "u", "median", "share_below_0", "verdict"]
+            both = pd.concat([F1[keep].assign(read="the first read"), fam[keep].assign(read=f"the re-execution `{tag}`")], ignore_index=True).sort_values(["hold", "read"], kind="mergesort")
+            ch = X8[X8["a_changed"]].sort_values("t0")
+            chc = ["symbol", "t0", "kind", "fold", "n_before", "n_now", *[c for h in HOLDS for c in (f"a_{_days(h)}_first", f"a_{_days(h)}", f"y_{_days(h)}_first", f"y_{_days(h)}")]]
+            md += [f"\n## Against the first read (`{first}`) — the same {len(E)} cells; what the funding changed\n", both[["read", *keep]].round(3).to_markdown(index=False), "\n",
+                   f"\nThe cells whose own label changed ({len(ch)}; every one gained settlements — validity (8)); the first read's a and y beside this run's, bps; a's change is the funding a long pays over the hold with its sign turned:\n",
+                   ch[chc].assign(t0=ch["t0"].dt.strftime("%Y-%m-%d")).round(1).to_markdown(index=False) if len(ch) else "none", "\n",
+                   f"\nThe benchmark changed on {int(X8['b_changed'].sum())} cells (a member whose own settlements the table gained); the largest change of b {float(np.nanmax(np.abs(np.column_stack([X8[f'b_{_days(h)}'] - X8[f'b_{_days(h)}_first'] for h in HOLDS])))):.3f} bps.\n"]
+        except Exception:                                            # noqa: BLE001 — a described table: the failure is written, the verdict above stands
+            md += ["\n## Against the first read — FAILED (the verdict above stands)\n", "\n```\n" + traceback.format_exc() + "\n```\n"]
+        (out / "noticeevent.md").write_text("\n".join(md))
 
     E.drop(columns=["title"]).to_csv(out / "events.csv", index=False)   # every cell's numbers on disk before anything is described
     try:
@@ -461,7 +556,7 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
                *perp_md]
     except Exception:                                                # noqa: BLE001 — a described row never costs the read: the failure is written, the verdict above stands
         md += ["\n## Described — FAILED after the read was written (the verdict above stands; every cell's numbers are in events.csv)\n", "\n```\n" + traceback.format_exc() + "\n```\n"]
-    (out / "meta.json").write_text(json.dumps({"registration": REG, "decision": DECISION, "commit": commit, "unit": bt.UNIT, "charged": bt.CHARGED, "holds": HOLDS, "bar": bar, "bar_mult": krevent.BAR_MULT, "bar_r28": krevent.BAR_R28,
+    (out / "meta.json").write_text(json.dumps({"registration": REG, "decision": DECISION, "reexecution": tag, "commit": commit, "unit": bt.UNIT, "charged": bt.CHARGED, "holds": HOLDS, "bar": bar, "bar_mult": krevent.BAR_MULT, "bar_r28": krevent.BAR_R28,
                                                 "block_weeks": BLOCK_WEEKS, "draws": DRAWS, "seed": SEED, "trim_frac": TRIM_FRAC, "frozen": int(len(L_full)), "gate_rows": int(len(L)), "cells": int(len(E)), "weeks": W,
                                                 "taker_bps": taker_bps, "list_md5": list_md5, "verdict": verdict, "candidate_hold": cand, "release_little": little, "halves": {k: list(v) for k, v in HALVES.items()},
                                                 "pad_days": PAD_DAYS, "market": [str(M.index[0]), str(M.index[-1])]}, indent=1))
@@ -470,16 +565,17 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
     return text
 
 
-def main(action: str, name: str | None = None) -> None:
+def main(action: str, name: str | None = None, tag: str | None = None) -> None:
+    fp_name = (name or NAME) + ("" if tag is None else f"_{tag}")     # a re-execution's fingerprint and check are its own
     if action == "fingerprint":
-        print(krevent.fingerprint(name or NAME))
+        print(krevent.fingerprint(fp_name))
     elif action == "run":
-        text = run(name or NAME)
+        text = run(name or NAME, tag=tag)
         print(text)
         if "**VOID" in text or '"status": "FAIL"' in text:
             sys.exit(2)
     elif action == "check":
-        r = krevent.check(name or NAME)
+        r = krevent.check(fp_name)
         if not r["pass"]:
             sys.exit(2)
     else:

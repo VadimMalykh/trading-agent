@@ -3,7 +3,9 @@ price: the names a title EXTENDS the Monitoring Tag to (and not the ones it remo
 perpetual younger than 30 days is a launch; a second notice on a name inside 7 days is a follow-up whatever its kind; F1 … F4 and F5 go to
 their own lists; a perpetual's delisting keeps its contract as written; a contract that stops trading inside a hold has no cell at that
 hold; the lists hold no price."""
+import numpy as np
 import pandas as pd
+import pytest
 
 from ft2 import data, notices, upgrades
 
@@ -86,3 +88,56 @@ def test_events_the_lists_and_the_cells(tmp_path, monkeypatch):
     assert bool(X.loc[("tag", "AAAUSDT"), "cell_3d"]) and bool(X.loc[("spot_delist", "BBBUSDT"), "cell_3d"]) and bool(X.loc[("tag", "BBBUSDT"), "cell_1d"])
     txt = notices.audit(today=ts("2026-12-08"))
     assert "5 eligible rows" in txt and (out / "audit.json").exists() and (out / "cells.csv").exists()
+
+
+def test_the_funding_step_counts_the_settlements_fills_a_hole_inside_a_names_extent_and_keeps_every_old_row(tmp_path, monkeypatch):
+    """Decision DO's Data line: a name without a settlement in a row's hold is COUNTED (it would pay zero funding silently); the fetch adds
+    every settlement the table lacks — a hole inside a name's old extent too — keeps every old row to the digit, leaves out anything stamped
+    at or after F5's end, fetches only the lists asked for, and writes nothing when a file fails."""
+    import hashlib
+    from ft2 import archive
+    _plant(tmp_path, monkeypatch)
+    notices.events()
+    out = tmp_path / "output" / "notices"
+    for tag in ("f14", "f5"):
+        (out / f"notices_{tag}.csv").rename(tmp_path / f"notices_{tag}.csv")
+    L = notices.frozen()
+    names14 = set(L[L["list"] == "f14"]["symbol"])
+    full = {s: pd.date_range("2023-12-01", "2026-12-01", freq="8h", tz="UTC") for s in set(L["symbol"])}
+    a = L[(L["kind"] == "tag") & (L["symbol"] == "AAAUSDT")].iloc[0]
+    hole = (full["AAAUSDT"] > a.t0 - pd.Timedelta(days=1)) & (full["AAAUSDT"] < a.t0 + pd.Timedelta(days=2))          # a hole INSIDE the name's extent, over its tag row's hold
+    old = pd.DataFrame({"symbol": "AAAUSDT", "ts": full["AAAUSDT"][~hole], "rate": 1e-4, "interval_h": np.int16(8)})   # every other name: no row at all
+    path = tmp_path / "data" / "funding_archive.parquet"
+    path.parent.mkdir(exist_ok=True)
+    old.to_parquet(path, index=False)
+    md5 = lambda: hashlib.md5(path.read_bytes()).hexdigest()  # noqa: E731
+    before = md5()
+    rep = notices.funding()                                                                                             # the count alone: nothing fetched, nothing written
+    cov = pd.read_csv(out / "funding.csv")
+    assert md5() == before and cov["ok_3d"].sum() == 1 and len(rep["short"]) == len(L) - 1 and "fetch_totals" not in rep            # AAA's June row sits outside the hole
+    row = cov[(cov["symbol"] == "AAAUSDT") & (cov["kind"] == "tag")].iloc[0]
+    assert row["n_3d"] == 3 and row["gap_h_3d"] > 40                                                                    # the hole takes two of the hold's three days
+    calls = []
+    counts = {"ok": 1, "skip": 0, "bad": 0, "err": 1, "missing": 0}
+    monkeypatch.setattr(archive, "fetch_monthly", lambda kind, sym, sub="", months=None, **k: (calls.append((kind, sym, tuple(months))), dict(counts))[1])
+    monkeypatch.setattr(data, "_read_zips", lambda kind, sym, pattern="*.zip", **k: pd.DataFrame({"calc_time": full[sym].as_unit("ms").asi8 + 1, "last_funding_rate": 2e-4, "funding_interval_hours": 8}))
+    with pytest.raises(SystemExit):                                                                                     # a file failed: void, the table as it was
+        notices.funding(fetch=True, fetch_tags=("f14",))
+    assert md5() == before
+    counts["err"] = 0
+    calls.clear()
+    rep = notices.funding(fetch=True, fetch_tags=("f14",))
+    assert {c[0] for c in calls} == {"fundingRate"} and {c[1] for c in calls} == names14 and ("fundingRate", "AAAUSDT", ("2024-01", "2024-06")) in calls   # the rows' window months only
+    T = pd.read_parquet(path)
+    T["symbol"] = T["symbol"].astype(str)
+    A = T[T["symbol"] == "AAAUSDT"].set_index("ts")["rate"]
+    assert rep["old_rows_identical"] and (A[full["AAAUSDT"][~hole]] == 1e-4).all()                                      # the zips say 2e-4 on those stamps: the old rows stand
+    filled = full["AAAUSDT"][hole]
+    assert len(filled) > 0 and (A[filled] == 2e-4).all() and (T["ts"].dt.microsecond == 0).all()                        # the hole filled, stamps to the second
+    others = T[T["symbol"] != "AAAUSDT"]
+    assert set(others["symbol"]) == names14 - {"AAAUSDT"} and (others["ts"] < notices.FUND_END).all() and rep["stamps_at_or_after_F5s_end_left_out"] > 0   # nothing of F6's days comes in
+    cov = pd.read_csv(out / "funding.csv")
+    assert cov[cov["symbol"].isin(names14)]["ok_3d"].all() and (cov[cov["ok_3d"]]["n_3d"] == 9).all() and (cov[cov["ok_3d"]]["gap_h_3d"] <= 8.0).all()
+    assert not {"rate", "close", "price"} & set(cov.columns)                                                            # the count holds no rate and no price
+    txt = notices.audit(today=ts("2026-12-09"))
+    assert "funding_3d" in txt

@@ -281,3 +281,65 @@ def test_a_changed_list_or_rule_voids_before_the_market_is_loaded_an_unexpected_
     with pytest.raises(SystemExit) as ex:
         noticeevent.main("check", "t113")
     assert ex.value.code == 2
+
+
+def _fund(M, zero=(), double=()):
+    """`_costs` with a name's funding absent (the table holds no settlement of it) or doubled."""
+    import dataclasses
+    n, k = M.close.shape
+    rate = np.where(np.arange(n)[:, None] % 96 == 0, 0.5, 0.0) * np.ones((1, k))
+    for s in zero:
+        rate[:, list(M.columns).index(s)] = 0.0
+    for s in double:
+        rate[:, list(M.columns).index(s)] *= 2
+    return dataclasses.replace(_costs(M), fundcum=np.cumsum(rate, axis=0), fundval=np.cumsum(rate * M.close.to_numpy(), axis=0))
+
+
+def test_the_reexecution_funding_is_void_while_a_cell_lacks_its_settlements_and_changes_only_the_cells_that_gained_them(tmp_path, monkeypatch):
+    """Decision DO-f: the first read priced a cell without its funding (no settlement of the name in the table). The re-execution is made
+    only under the tag the plan names and only after a first read; it is VOID while any cell's hold lacks its settlements, VOID when a
+    cell's own label moved without a gained settlement (something other than the funding changed), and otherwise reads the same cells
+    into its own folder — the first read's untouched — with the gained cell's label lower by exactly the funding a long pays."""
+    M = _market()
+    hole, full = _fund(M, zero=("EV2USDT",)), _fund(M)
+    L, today, starts, out = _plant(tmp_path, monkeypatch, M, hole)
+    stamps = {s: M.index[::96].as_unit("ns").asi8 for s in M.columns}                                           # `_costs` settles every 96th bar: one every 8 hours
+    table = {"now": {s: v for s, v in stamps.items() if s != "EV2USDT"}}
+    monkeypatch.setattr(noticeevent, "funding_stamps", lambda symbols, table_name=noticeevent.FUNDING_TABLE: {s: v for s, v in (table["now"] if table_name == noticeevent.FUNDING_TABLE else {s: v for s, v in stamps.items() if s != "EV2USDT"}).items() if s in set(symbols)})
+    with pytest.raises(SystemExit, match="re-executes a read"):                                                 # nothing to re-execute yet
+        noticeevent.run("t113", tag="funding")
+    assert "**Verdict:" in noticeevent.run("t113")                                                              # the first read, EV2's cell priced without funding
+    first_md5 = {f: hashlib.md5((out / f).read_bytes()).hexdigest() for f in ("holds.csv", "events.csv", "noticeevent.md", "meta.json")}
+    with pytest.raises(SystemExit, match="names no re-execution"):
+        noticeevent.run("t113", tag="again")
+    out2 = out.parent / "t113_funding"
+    n_before = len(starts)
+    text = noticeevent.run("t113", tag="funding")                                                               # no fingerprint of its own yet: void before the market is loaded
+    assert "**VOID" in text and "BEFORE the market was loaded" in text and len(starts) == n_before
+    krevent.fp_paths("t113_funding")[0].write_text("symbol,rows\n")
+    text = noticeevent.run("t113", tag="funding")                                                               # the table still lacks EV2's settlements: void, no y
+    V = json.loads((out2 / "validity.json").read_text())
+    assert "**VOID" in text and V["8_status"] == "FAIL" and V["8_cells_short_of_funding"] == ["EV2USDT " + f"{N1:%Y-%m-%d}" + " n 0 gap 72.0h"] and not (out2 / "holds.csv").exists()
+    table["now"] = stamps                                                                                       # the Data line ran: the table holds EV2's settlements …
+    monkeypatch.setattr(bt, "load_costs", lambda index, cols, end, cost_mult=1.0, close=None: _fund(M, double=("EV3USDT",)))
+    text = noticeevent.run("t113", tag="funding")                                                               # … but EV3's label moved with no settlement gained: not the funding alone — void
+    V = json.loads((out2 / "validity.json").read_text())
+    assert "**VOID" in text and V["8_status"] == "FAIL" and V["8_own_label_changed_without_a_gained_settlement"] == [f"EV3USDT {N1:%Y-%m-%d}"] and not (out2 / "holds.csv").exists()
+    monkeypatch.setattr(bt, "load_costs", lambda index, cols, end, cost_mult=1.0, close=None: full)
+    text = noticeevent.run("t113", tag="funding")
+    V = json.loads((out2 / "validity.json").read_text())
+    assert "**Verdict:" in text and "THE RE-EXECUTION `funding`" in text and "## Against the first read" in text and V["status"] == "PASS" and V["8_status"] == "PASS"
+    assert V["8_min_settlements_in_the_hold"] == 9 and V["8_cells_that_gained_settlements"] == 1 and V["8_cells_without_a_settlement_in_the_first_read"] == 1
+    assert V["8_cells_whose_own_label_changed"] == 1 and V["8_cells_whose_benchmark_changed"] == 0 and V["8_first_reads_cells_matched"]
+    X = pd.read_csv(out2 / "against_first.csv")
+    x = X[X["a_changed"]].iloc[0]
+    assert x["symbol"] == "EV2USDT" and x["n_before"] == 0 and x["n_now"] == 9
+    close, j, i = M.close.to_numpy(), M.columns.get_loc("EV2USDT"), M.index.get_loc(upgevent.decision_close(N1)) + bt.LATENCY
+    paid = (full.fundval[i + 864, j] - full.fundval[i, j]) / close[i, j]                                        # what a long pays over the three days, bps of the size at entry
+    assert paid > 0 and x["a_3d"] - x["a_3d_first"] == pytest.approx(-paid, abs=1e-6) and x["y_3d"] - x["y_3d_first"] == pytest.approx(-paid, abs=1e-6)
+    others = X[~X["a_changed"]]
+    assert len(others) == 8 and np.allclose(others["y_3d"], others["y_3d_first"], atol=1e-9) and np.allclose(others["y_1d"], others["y_1d_first"], atol=1e-9)
+    assert first_md5 == {f: hashlib.md5((out / f).read_bytes()).hexdigest() for f in first_md5}                 # the first read stays as it was
+    assert json.loads((out2 / "meta.json").read_text())["reexecution"] == "funding" and json.loads((out / "meta.json").read_text())["reexecution"] is None
+    with pytest.raises(SystemExit, match="read once"):                                                          # once per tag
+        noticeevent.run("t113", tag="funding")
