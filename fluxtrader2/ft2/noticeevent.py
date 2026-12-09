@@ -1,0 +1,486 @@
+"""P8, R113 — the exchange's own WARNING on a name whose perpetual trades (the Monitoring Tag extended to its token, or the token's spot
+delisting): the perpetual SOLD at the first 5m bar closing after the notice, held 1 and 3 days against the screener's members — does it
+keep falling behind its peers? `ft2 noticeevent fingerprint|run|check` (PLAN §8 R113 is the registration, decision DN1; this file is its
+code and changes nothing of it — R83's `govevent.py` with the event table swapped).
+
+events     the FROZEN `ft2/notices_f14.csv` (decision DN1's audit, DATA.md `notices`; md5 as registered, 119 rows): symbol, kind, t0 = the
+           article's release (= ts_known), fold, block, twelve, prior_tag, effective. THE GATE'S CELLS are the `tag` and `spot_delist`
+           rows (73); ZECUSDT 2024-01-04 is one of the twelve — described, never a cell: 72 cells. The `perp_delist` rows are NEVER cells.
+entry      the decision bar is the FIRST 5m bar that closes strictly after t0 (the bar closing at floor(t0, 5 min) + 5 min); the position is
+           entered one bar later (the harness's latency) — 5 … 10 minutes after the notice.
+market     ONE market, F1's start (less a pad for the run-up row) → F4's end (2026-01-01): nothing of F5 can be read. The benchmark's
+           members are those of the block that holds t — `ft2/screen_members.csv` on F1+F2's days, `ft2/screen_members_f34.csv` on
+           F3+F4's (the two files' blocks laid end to end; validity (3) checks each row's block against the frozen list's `block`).
+label      R80's: a = what a long earns before trading costs with the funding it pays (`listing.label_at` = `horizon.labels`' number);
+           b = the mean over the block's members, the name itself left out (`listing.excess`); y = a − b. A sold position earns −y.
+statistic  THE GATE ON THE 10 % TRIMMED MEAN (R77's, `fundevent.bootstrap_trimmed`: k = round(0.05 n) out at each end — 4 on 72; blocks of 6
+           calendar weeks, 10,000 draws, seed 113), the family-wise p two-sided over the TWO holds (288 and 864 bars); the fold condition is
+           F1+F2's cells against F3+F4's (k 1 on 20, 3 on 52). The plain mean and its bootstrap beside, deciding nothing. The sign NEGATIVE.
+bar        R70's: B = the mean over the cells of B_i = 2 × the name's own taker round trip on its entry day (`krevent.bars_per_event`; the
+           7-day fallback, else R28's 46, counted).
+rows read  first, no gate: THE RELEASE MOVE (y from the close of the last 5m bar closing at or before t0 to the entry bar — the 5 … 10
+first      minutes nobody here trades) and THE RUN-UP (y over t0 − 24 h → that same last bar before t0).
+validity   (0) FT2_COMMIT given, the read not made before; (1) the archive slice's fingerprint before (`fingerprint`) and after (`check`);
+           (2) the list's md5 and 119 rows, every row re-derived by `notices.events()` — checked BEFORE the market is loaded; (3) exactly
+           ZECUSDT 2024-01-04 described, 72 cells (tag 41, spot delisting 31), no other drop, every row's block the frozen one; (4) bars
+           ≥ 95 % from t to the 3-day exit and y on every cell at both holds; (5) members ≥ 40 at both holds and on both rows read first;
+           (6) the label identity with `horizon.labels` and the harness, the trimmed identity with `listing.trimmed`; (7) every decision
+           bar closes strictly after its t0 (and within 5 minutes of it).
+described  decides nothing: tag against spot delisting, a delisted name tagged before against one not, the halves and the half-years, per
+           notice, the distribution, the money of a sold position, the harness rows, ZEC's row, the reference rows; THE PERPETUAL'S OWN
+           DELISTING at 1 day only, on the rows `notices.cells` allows (the title dates the settlement, the 1-day exit before that day).
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import backtest as bt
+from . import fundevent, horizon, krevent, krw, listing, notices, universe
+from .ceiling import BAR
+from .upgevent import entries, label_pair
+
+NAME = "r113"
+REG = "R113"
+DECISION = "DN1"
+TITLE = "R113 — the exchange's warning notice on a name (Monitoring Tag extended / the token's spot delisting): the perpetual sold at the first bar after the notice, 1 and 3 days against the members (`ft2 noticeevent run`)"
+OUT = listing.OUT                                  # output/listing
+LIST = notices.LISTS["f14"]
+LIST_MD5 = "aa140c9ec3d133fbe3fb76835a6d2f64"      # as frozen 2026-12-08 (commit 390f20b) and registered (PLAN §8 R113)
+LIST_ROWS = 119
+GATE_KINDS = ("tag", "spot_delist")                # the gate's cells; the mild notice and the hard one
+OTHER_KIND = "perp_delist"                         # never a cell: described at 1 day on the rows `notices.cells` allows
+GATE_ROWS = 73
+CELLS = 72
+KIND_CELLS = {"tag": 41, "spot_delist": 31}
+FOLDS = ("F1", "F4")                               # ONE market: F1's start → F4's end
+HALVES = {"F1+F2": ("F1", "F2"), "F3+F4": ("F3", "F4")}   # the fold condition's two halves
+MEMBER_FILES = (None, universe.F34_MEMBERS_CSV)    # F1+F2's blocks (`universe.MEMBERS_CSV`), then F3+F4's
+HOLDS = (288, 864)                                 # 1 and 3 days — the family
+PERP_HOLD = 288                                    # the perpetual's own delisting: described at 1 day only
+LATE = 288                                         # reference row: the entry a day later
+RUNUP = 288                                        # the run-up row: t0 − 24 h → the last bar closing at or before t0
+TAKER_BPS = 5.0
+BLOCK_WEEKS, DRAWS, SEED = 6, 10_000, 113
+TRIM_FRAC = fundevent.TRIM_FRAC                    # the 10 % trimmed mean: 5 % out at each end
+MIN_MEMBERS, MIN_BARS = 40, 0.95
+PAD_DAYS = 2                                       # the market from F1's start minus this (the run-up row of an early notice; the first cell is 2023-08-15)
+DESCRIBED = tuple(krw.TWELVE)                      # the twelve's rows are described, never cells
+EXPECTED_DESCRIBED = {("ZECUSDT", "2024-01-04 07:00:09.013000+00:00")}
+EXPECTED_DROPPED: set = set()                      # any drop voids
+RELEASE_LITTLE = -100.0                            # the median release move above this: the notice is not an event for the perpetual (recorded beside the verdict)
+BTC = "BTCUSDT"
+COUNTS = {"F5's frozen rows (`ft2/notices_f5.csv`, md5 9e95005206ab9e55360ed8ea44400c2d; untouched here)": 106, "of them tag": 50, "spot delisting": 30, "the perpetual's delisting": 26,
+          "F5's tag and spot-delisting notices": 20}
+DATE_COLS = ("t0", "ts_known", "release", "block", "perp_first", "effective")
+Q = [0.05, 0.25, 0.5, 0.75, 0.95]
+
+
+def _days(h: int) -> str:
+    return f"{h // 288}d"
+
+
+# ---- the frozen events ----------------------------------------------------------------------------------------------------------
+def load_events(path: Path | str | None = None) -> pd.DataFrame:
+    L = pd.read_csv(path or LIST)
+    for c in DATE_COLS:
+        L[c] = pd.to_datetime(L[c], utc=True, format="ISO8601")
+    for c in ("member_at_t0", "twelve", "prior_tag"):
+        L[c] = L[c].astype(bool)
+    L["list"] = "f14"                                # `notices.cells`' key to the market's end (F4's)
+    return L
+
+
+def members() -> pd.DataFrame:
+    """The two member files' blocks laid end to end: `listing.member_mask` takes the last block begun at or before t, so a t in F1+F2
+    reads `screen_members.csv` and a t in F3+F4 `screen_members_f34.csv`. No block may be in both."""
+    parts = [universe.members(p)[["block", "symbol"]] for p in MEMBER_FILES]
+    shared = set(parts[0]["block"]) & set(parts[1]["block"])
+    assert not shared, f"noticeevent: a member block in both files: {sorted(shared)}"
+    return pd.concat(parts, ignore_index=True)
+
+
+def block_at(mem: pd.DataFrame, t) -> pd.DatetimeIndex:
+    starts = pd.DatetimeIndex(sorted(mem["block"].unique()))
+    return starts[np.clip(starts.searchsorted(pd.DatetimeIndex(t), side="right") - 1, 0, None)]
+
+
+def rederived(L: pd.DataFrame) -> dict:
+    """Validity (2): every frozen row's t0, symbol and kind are what `notices.events`' rule gives from `binance_events.parquet` today."""
+    try:
+        E = notices.events(write=False)
+    except Exception as e:                                         # noqa: BLE001 — recorded, and the validity fails
+        return {"status": "MISSING", "why": str(e)[:200]}
+    E = E[E["symbol"].notna()].copy()
+    E["_el"] = (E["why"] != "eligible").astype(int)
+    E = E.sort_values("_el").drop_duplicates(["kind", "id", "symbol"]).set_index(["kind", "id", "symbol"])
+    bad = []
+    for r in L.itertuples(index=False):
+        k = (r.kind, int(r.id), r.symbol)
+        if k not in E.index:
+            bad.append({"kind": r.kind, "id": int(r.id), "symbol": r.symbol, "why": "not a candidate today"})
+        elif pd.Timestamp(E.loc[k, "t0"]) != r.t0:
+            bad.append({"kind": r.kind, "id": int(r.id), "symbol": r.symbol, "why": "t0 differs", "frozen": str(r.t0), "today": str(E.loc[k, "t0"])})
+        elif E.loc[k, "why"] != "eligible":
+            bad.append({"kind": r.kind, "id": int(r.id), "symbol": r.symbol, "why": f"not eligible today: {E.loc[k, 'why']}"})
+    return {"status": "PASS" if not bad else "FAIL", "rows": int(len(L)), "bad": bad}
+
+
+def perp_allowed(L: pd.DataFrame) -> np.ndarray:
+    """Per frozen row: `notices.cells`' 1-day cell — for a perpetual's delisting, the title dates the settlement and the 1-day exit is
+    before that day begins (bar COUNTS and dates; no price)."""
+    X = notices.cells(L, notices.coverage(L))
+    return X[f"cell_{_days(PERP_HOLD)}"].to_numpy().astype(bool)
+
+
+# ---- a population through the frame -------------------------------------------------------------------------------------------------
+def population(M: bt.Market, C: bt.Costs, mem: pd.DataFrame, L: pd.DataFrame, end: pd.Timestamp, first_block: pd.Timestamp, taker_bps: float,
+               holds: tuple[int, ...] = HOLDS) -> dict:
+    """The entries, the labels at `holds`, the release move, the run-up, the reference rows and the bars for the rows of one population."""
+    longest = max(holds)
+    E_all = entries(M, L, end, first_block, longest=longest, described=DESCRIBED)
+    E_all["why"] = E_all["why"].str.replace("the 7-day exit", f"the {_days(longest)} exit", regex=False)
+    E_all["eligible"] = E_all["why"] == ""
+    E = E_all[E_all["eligible"]].reset_index(drop=True)
+    close, fv = M.close.to_numpy(), C.fundval
+    rows, own = E["row"].to_numpy(), M.columns.get_indexer(E["symbol"])
+    t = pd.DatetimeIndex(E["t"])
+    mask, mask_late = listing.member_mask(mem, M.columns, t), listing.member_mask(mem, M.columns, t + LATE * BAR)
+    btc = np.full(len(E), M.columns.get_loc(BTC))
+    A, B, NB, Y, YL, YB = ({} for _ in range(6))
+    for h in holds:
+        lab = listing.label_at(close, fv, rows, h)
+        A[h], B[h], NB[h] = listing.excess(lab, own, mask)
+        Y[h] = A[h] - B[h]
+        al, bl, _ = listing.excess(listing.label_at(close, fv, rows + LATE, h), own, mask_late)
+        YL[h], YB[h] = al - bl, A[h] - lab[np.arange(len(E)), btc]
+    last = rows - 1                                                  # the last 5m bar closing at or before t0 (the decision bar closes at floor(t0, 5 min) + 5 min)
+    rel = listing.excess(label_pair(close, fv, last, rows + bt.LATENCY), own, mask)          # the release move: that bar's close → the entry bar's
+    ru = listing.excess(label_pair(close, fv, last - RUNUP, last), own, mask)                # the run-up: t0 − 24 h → that same bar
+    bars = krevent.bars_per_event(C, own, t, taker_bps)
+    for h in holds:
+        d = _days(h)
+        E[f"a_{d}"], E[f"b_{d}"], E[f"n_b_{d}"], E[f"y_{d}"], E[f"y_late_{d}"], E[f"y_btc_{d}"] = A[h], B[h], NB[h], Y[h], YL[h], YB[h]
+    E["release_a"], E["release_b"], E["release_y"] = rel[0], rel[1], rel[0] - rel[1]
+    E["runup_a"], E["runup_b"], E["runup_y"] = ru[0], ru[1], ru[0] - ru[1]
+    E["t_last"] = M.index[np.clip(last, 0, None)] if len(E) else pd.DatetimeIndex([], tz="UTC")
+    E["block_at_t"] = block_at(mem, t) if len(E) else pd.DatetimeIndex([], tz="UTC")
+    E = pd.concat([E, bars], axis=1)
+    return {"E_all": E_all, "E": E, "A": A, "B": B, "NB": NB, "Y": Y, "YL": YL, "YB": YB, "rel": rel, "ru": ru, "rows": rows, "own": own, "t": t, "mask": mask}
+
+
+# ---- the gate: the trimmed statistic over the family of two holds ---------------------------------------------------------------
+def family(Y: dict, t: pd.DatetimeIndex, h1: np.ndarray, h2: np.ndarray, bar: float, seed: int | None = None, holds: tuple[int, ...] = HOLDS,
+           halves: tuple[str, str] = tuple(HALVES)) -> pd.DataFrame:
+    """Per hold the trimmed statistic with its block bootstrap over calendar weeks (the gate: the family-wise p two-sided over `holds`,
+    R70's) and the plain mean with R28's beside; the fold columns are the two halves' trimmed means (k from each half's n)."""
+    fa, fb = halves
+    wk, W = listing.weeks(t)
+    Ymat = np.column_stack([Y[h] for h in holds])
+    seed = SEED if seed is None else seed
+    bs = listing.bootstrap(Ymat, wk, W, block=BLOCK_WEEKS, draws=DRAWS, seed=seed)
+    bt_ = fundevent.bootstrap_trimmed(Ymat, wk, W, TRIM_FRAC, block=BLOCK_WEEKS, draws=DRAWS, seed=seed)
+    fam = []
+    for k, h in enumerate(holds):
+        y = Y[h]
+        v = y[np.isfinite(y)]
+        kk = int(bt_["k"][k])
+        n1, n2 = int(np.isfinite(y[h1]).sum()), int(np.isfinite(y[h2]).sum())
+        r = {"hold": _days(h), "n": int(bs["n"][k]), "k_trim": kk, "M_trim": float(bt_["m"][k]), "se_trim": float(bt_["se"][k]), "u_trim": float(bt_["u"][k]), "p_fw_trim": float(bt_["p_fw"]),
+             "MDE_trim": 2.8 * float(bt_["se"][k]), f"M_trim_{fa}": listing.trimmed(y[h1], fundevent.k_trim(n1)) if n1 else np.nan, f"M_trim_{fb}": listing.trimmed(y[h2], fundevent.k_trim(n2)) if n2 else np.nan,
+             f"n_{fa}": n1, f"n_{fb}": n2, "B": bar, "M": float(bs["m"][k]), "se": float(bs["se"][k]), "u": float(bs["u"][k]), "p_fw": float(bs["p_fw"]), "MDE": 2.8 * float(bs["se"][k]),
+             "se_week": float(bs["se_week"][k]), "se_plain": float(bs["se_plain"][k]), f"M_{fa}": float(np.nanmean(y[h1])) if n1 else np.nan, f"M_{fb}": float(np.nanmean(y[h2])) if n2 else np.nan,
+             "median": float(np.median(v)) if len(v) else np.nan, "share_below_0": float((v < 0).mean()) if len(v) else np.nan,
+             "M_without_k_largest": float(np.sort(v)[:-kk].mean()) if len(v) > kk > 0 else np.nan, "M_without_k_smallest": float(np.sort(v)[kk:].mean()) if len(v) > kk > 0 else np.nan,
+             "trim_identity": abs(float(bt_["m"][k]) - listing.trimmed(y, kk)), "draws_kept": int(bt_["draws"]), "weeks": W}
+        r["verdict"] = krevent.hold_verdict(r["M_trim"], r["se_trim"], r["u_trim"], r["p_fw_trim"], r[f"M_trim_{fa}"], r[f"M_trim_{fb}"], r["M_trim"], bar)
+        fam.append(r)
+    return pd.DataFrame(fam)
+
+
+def family_verdict(fam: pd.DataFrame) -> tuple[str, str | None]:
+    """R80's: CLEARS on the clearing hold with the larger |u_trim|; the opposite sign recorded as such; CLOSED only when both holds'
+    intervals lie inside ±B; NOT DETECTABLE otherwise."""
+    return krevent.family_verdict(fam.assign(u=fam["u_trim"]))
+
+
+def _stat_rows(E: pd.DataFrame, Y: dict, t: pd.DatetimeIndex, mask: np.ndarray, split: str, group: str, holds: tuple[int, ...] = HOLDS) -> list[dict]:
+    """A described sub-population per hold: the same trimmed statistic, its se and u from the same bootstrap on the sub-population's own weeks."""
+    out = []
+    tt = t[mask]
+    for h in holds:
+        y = Y[h][mask]
+        v = y[np.isfinite(y)]
+        r = {"split": split, "group": group, "hold": _days(h), "n": int(len(v)), "notices": int(E.loc[mask, "id"].nunique()), "M_trim": listing.trimmed(v, fundevent.k_trim(len(v))) if len(v) > 2 else np.nan,
+             "se_trim": np.nan, "u_trim": np.nan, "M": float(v.mean()) if len(v) else np.nan, "median": float(np.median(v)) if len(v) else np.nan, "share_below_0": float((v < 0).mean()) if len(v) else np.nan,
+             "se_plain": float(v.std(ddof=1) / np.sqrt(len(v))) if len(v) > 1 else np.nan}
+        if len(v) > 4 and tt.floor("D").nunique() > 1:
+            wk, W = listing.weeks(tt)
+            b = fundevent.bootstrap_trimmed(y[:, None], wk, W, TRIM_FRAC, block=BLOCK_WEEKS, draws=DRAWS, seed=SEED)
+            if b["draws"] > 1 and np.isfinite(b["se"][0]) and b["se"][0] > 1e-9 and len(set(wk[np.isfinite(y)])) >= 3:
+                r["se_trim"], r["u_trim"] = float(b["se"][0]), float(b["u"][0])
+        out.append(r)
+    return out
+
+
+def _desc_row(group: str, v: np.ndarray, extra: dict | None = None) -> dict:
+    v = v[np.isfinite(v)]
+    r = {"group": group, "n": int(len(v)), "median": float(np.median(v)) if len(v) else np.nan, "mean": float(v.mean()) if len(v) else np.nan,
+         **{f"q{int(x * 100):02d}": float(np.quantile(v, x)) if len(v) else np.nan for x in Q}, "share_below_0": float((v < 0).mean()) if len(v) else np.nan,
+         "share_le_minus_100": float((v <= RELEASE_LITTLE).mean()) if len(v) else np.nan}
+    return {**r, **(extra or {})}
+
+
+# ---- the run ------------------------------------------------------------------------------------------------------------------------------
+def run(name: str = NAME, taker_bps: float = TAKER_BPS) -> str:
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    out = OUT / name
+    if (out / "holds.csv").exists() or (out / "meta.json").exists():
+        raise SystemExit(f"{REG} is READ — {out / 'holds.csv'} exists; it is read once")
+    out.mkdir(parents=True, exist_ok=True)
+    fa, fb = tuple(HALVES)
+    L_full = load_events(LIST)
+    list_md5 = krevent.md5(LIST)
+    L = L_full[L_full["kind"].isin(GATE_KINDS)].reset_index(drop=True)
+    fp_before, _ = krevent.fp_paths(name)
+
+    # validity (0) … (2): the list and its rule, BEFORE the market is loaded — a failure here reads no price
+    red = rederived(L_full)
+    V = {"0_commit": commit, "1_fingerprint_before": "saved" if fp_before.exists() else "MISSING", "1_fingerprint_after": "pending → `ft2 noticeevent check` after the run",
+         "2_list_md5": list_md5, "2_list_md5_as_registered": list_md5 == LIST_MD5, "2_list_rows": int(len(L_full)), "2_gate_rows": int(len(L)),
+         "2_kinds": L_full["kind"].value_counts().to_dict(), "2_rederived": red}
+    head = [f"# {TITLE}\n"]
+    pre_ok = V["1_fingerprint_before"] == "saved" and V["2_list_md5_as_registered"] and len(L_full) == LIST_ROWS and len(L) == GATE_ROWS and red.get("status") == "PASS"
+    if not pre_ok:
+        V["status"] = "FAIL"
+        md = head + [f"\n## Validity: FAIL — BEFORE the market was loaded: no price of any name was read (commit {commit})\n", "\n```\n" + json.dumps(V, indent=1, default=str) + "\n```\n",
+                     "\n**VOID — the list or its rule is not as registered; the market was not loaded and nothing is computed.**\n"]
+        (out / "validity.json").write_text(json.dumps(V, indent=1, default=str))
+        (out / "noticeevent.md").write_text("\n".join(md))
+        return "\n".join(md)
+
+    a0, end = listing.window(FOLDS)
+    mem = members()
+    first_block = mem["block"].min()
+    syms = list(dict.fromkeys([*L_full["symbol"], *sorted(set(mem["symbol"])), BTC]))
+    M = bt.market(syms, end, a0 - pd.Timedelta(days=PAD_DAYS))
+    assert M.index[-1] <= end, "a bar that closes after F4's end was loaded"
+    C = bt.load_costs(M.index, M.columns, end, close=M.close)
+    close = M.close.to_numpy()
+    P = population(M, C, mem, L, end, first_block, taker_bps)
+    E_all, E, A, NB, Y = P["E_all"], P["E"], P["A"], P["NB"], P["Y"]
+    rows, own, t = P["rows"], P["own"], P["t"]
+    rel_y, ru_y = (P["rel"][0] - P["rel"][1]), (P["ru"][0] - P["ru"][1])
+    bar = float(E["B_i"].mean()) if len(E) else np.nan
+
+    # validity (3) … (7), read first
+    span = [float(np.isfinite(close[r:r + bt.LATENCY + max(HOLDS) + 1, c]).mean()) for r, c in zip(rows, own)]
+    ident = {}
+    for h in HOLDS:
+        full = horizon.labels(M, C, h, bt.LATENCY)[1].to_numpy()
+        f = listing._priced(M, C, E.rename(columns={"symbol": "contract"}), h, 1, taker_bps)
+        ident[h] = (float(np.nanmax(np.abs(full[rows, own] - A[h]))) if len(E) else np.inf, float(np.nanmax(np.abs((f["gross_bps"] + f["funding_bps"]).to_numpy() - A[h]))) if len(E) else np.inf,
+                    bool((np.isfinite(full[rows, own]) == np.isfinite(A[h])).all()))
+        del full
+    D = E_all[E_all["described"]]
+    desc_set = {(r.symbol, str(r.t0)) for r in D.itertuples(index=False)}
+    drop = E_all[~E_all["eligible"] & ~E_all["described"]]
+    drop_set = {(r.symbol, str(r.t0)) for r in drop.itertuples(index=False)}
+    kind_cells = E["kind"].value_counts().to_dict()
+    blocks_ok = bool((pd.DatetimeIndex(E["block_at_t"]) == pd.DatetimeIndex(E["block"])).all()) if len(E) else False
+    V.update({"3_gate_rows": int(len(L)), "3_cells": int(len(E)), "3_cells_by_kind": kind_cells, "3_cells_by_fold": E["fold"].value_counts().sort_index().to_dict(), "3_names": int(E["symbol"].nunique()),
+              "3_notices": int(E["id"].nunique()), "3_described": sorted(desc_set), "3_described_as_registered": desc_set == EXPECTED_DESCRIBED,
+              "3_dropped": {f"{s} {t0}": w for s, t0, w in zip(drop["symbol"], drop["t0"].astype(str), drop["why"])}, "3_dropped_as_registered": drop_set == EXPECTED_DROPPED,
+              "3_block_is_the_frozen_block": blocks_ok,
+              "3_B_source": E["B_source"].value_counts().to_dict(), "3_own_cost_cells": int((E["B_source"] != "R28's 46").sum()) if len(E) else 0,
+              "3_at_46": sorted(E[E["B_source"] == "R28's 46"]["symbol"].unique().tolist()) if len(E) else [],
+              "4_min_share_of_bars": float(min(span)) if span else 0.0, "4_cells_under_95pct_bars": int(sum(s < MIN_BARS for s in span)),
+              "4_label_share": {_days(h): float(np.isfinite(Y[h]).mean()) if len(E) else 0.0 for h in HOLDS},
+              "5_min_members": {_days(h): int(NB[h].min()) if len(E) else 0 for h in HOLDS},
+              "5_min_members_release": int(P["rel"][2].min()) if len(E) else 0, "5_min_members_runup": int(P["ru"][2].min()) if len(E) else 0,
+              "5_rows_read_first_with_a_number": {"release": int(np.isfinite(rel_y).sum()), "runup": int(np.isfinite(ru_y).sum())},
+              "6_identity_max_abs_diff": {_days(h): ident[h][:2] for h in HOLDS}, "6_same_cells": all(ident[h][2] for h in HOLDS),
+              "7_decision_after_t0": bool((t > pd.DatetimeIndex(E["t0"])).all()) if len(E) else False,
+              "7_decision_within_5min_of_t0": bool(((t - pd.DatetimeIndex(E["t0"])) <= BAR).all()) if len(E) else False,
+              "7_last_bar_at_or_before_t0": bool((pd.DatetimeIndex(E["t_last"]) <= pd.DatetimeIndex(E["t0"])).all()) if len(E) else False,
+              "market": [str(M.index[0]), str(M.index[-1])], "market_end_is_F4s": bool(M.index[-1] <= end)})
+    V["status"] = "PASS" if (len(E) == CELLS and kind_cells == KIND_CELLS and V["3_described_as_registered"] and V["3_dropped_as_registered"] and blocks_ok
+                             and V["4_cells_under_95pct_bars"] == 0 and min(V["4_label_share"].values()) == 1.0
+                             and min(V["5_min_members"].values()) >= MIN_MEMBERS and V["5_min_members_release"] >= MIN_MEMBERS and V["5_min_members_runup"] >= MIN_MEMBERS
+                             and max(max(v) for v in V["6_identity_max_abs_diff"].values()) <= 1e-9 and V["6_same_cells"]
+                             and V["7_decision_after_t0"] and V["7_decision_within_5min_of_t0"] and V["7_last_bar_at_or_before_t0"] and V["market_end_is_F4s"]) else "FAIL"
+    E_all.drop(columns=["title"]).to_csv(out / "events_all.csv", index=False)
+    md = head + [f"generated {pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC · commit {commit} · unit {bt.UNIT}, charged on {bt.CHARGED} · market {M.index[0]:%Y-%m-%d} → {M.index[-1]:%Y-%m-%d %H:%M}, {len(M.columns)} names · the list `{LIST.name}` md5 {list_md5}, the gate's kinds {list(GATE_KINDS)} ({len(L)} rows)\n",
+                 f"\n## Validity: {V['status']} (the fingerprint after the run is `ft2 noticeevent check`'s)\n", "\n```\n" + json.dumps(V, indent=1, default=str) + "\n```\n",
+                 "\nRows by what became of them:\n", E_all["why"].replace("", "cell").value_counts().rename("rows").to_frame().to_markdown(), "\n"]
+    if V["status"] != "PASS":
+        md += ["\n**VOID — the validity rows and the family are not computed; no y of any cell is printed.**\n"]
+        (out / "validity.json").write_text(json.dumps(V, indent=1, default=str))
+        (out / "noticeevent.md").write_text("\n".join(md))
+        return "\n".join(md)
+    h1, h2 = E["fold"].isin(HALVES[fa]).to_numpy(), E["fold"].isin(HALVES[fb]).to_numpy()
+    fam = family(Y, t, h1, h2, bar)
+    verdict, cand = family_verdict(fam)
+    V["6_trimmed_identity_max"] = float(fam["trim_identity"].max())
+    V["6_k_trim"] = fam["k_trim"].tolist()
+    if V["6_trimmed_identity_max"] > 1e-9:
+        verdict, cand, V["status"] = "VOID", None, "FAIL"
+    (out / "validity.json").write_text(json.dumps(V, indent=1, default=str))
+
+    # the validity-of-mechanism rows — read first, no gate
+    kinds = E["kind"].to_numpy()
+    vrows = [_desc_row("RELEASE MOVE: all", rel_y, {"median_a": float(np.nanmedian(E["release_a"])), "median_b": float(np.nanmedian(E["release_b"]))}),
+             _desc_row("run-up t0 − 24 h: all", ru_y, {"median_a": float(np.nanmedian(E["runup_a"])), "median_b": float(np.nanmedian(E["runup_b"]))})]
+    for k in GATE_KINDS:
+        vrows.append(_desc_row(f"RELEASE MOVE: {k}", rel_y[kinds == k]))
+        vrows.append(_desc_row(f"run-up: {k}", ru_y[kinds == k]))
+    vr = pd.DataFrame(vrows)
+    vr.to_csv(out / "release.csv", index=False)
+    little = bool(vr.loc[0, "median"] > RELEASE_LITTLE)
+    md += ["\n## The validity-of-mechanism rows — THE RELEASE MOVE (the last 5m bar closing at or before t0 → the entry bar) and THE RUN-UP (t0 − 24 h → that same bar), against the members; read first, decides nothing\n",
+           vr.round(1).to_markdown(index=False), "\n",
+           f"\n{'The median release move is above −100 bps: by the registration the notice is not an event for the perpetual and NOT DETECTABLE is the likely word whatever the sign.' if little else 'The median release move is at or below −100 bps: the notice moves the perpetual in the minutes nobody here trades.'}\n"]
+
+    # the family
+    W = int(fam["weeks"].iloc[0])
+    fam.to_csv(out / "holds.csv", index=False)
+    mde = ", ".join(f"{r.hold} {r.MDE_trim:.0f}" for r in fam.itertuples())
+    md += [f"\n## The family — y = a − b, bps of the position; {len(E)} cells of {E['id'].nunique()} notices in {W} weeks ({int(pd.Series(listing.weeks(t)[0]).nunique())} with a cell); B {bar:.1f} (the mean of the names' own doubled round trips; own row on {V['3_own_cost_cells']} cells, R28's 46 on {len(E) - V['3_own_cost_cells']}); {DRAWS:,} draws of {BLOCK_WEEKS}-week blocks, seed {SEED}; the sign NEGATIVE; THE GATE ON THE 10 % TRIMMED MEAN (k = {fam['k_trim'].tolist()} out at each end; CLEARS at H if M_trim ≤ −B, |u_trim| ≥ 2, the family-wise p ≤ 0.05, {fa}'s and {fb}'s trimmed means < 0; CLOSED if at both holds |M_trim| + 1.96 se_trim < B; the plain mean, the median, the share below zero and M without the k largest / smallest beside, deciding nothing)\n",
+           fam.round(3).to_markdown(index=False), "\n", f"\n**Verdict: {verdict}{(' — the candidate hold ' + cand) if cand else ''}.** MDE (2.8 se_trim): {mde}.\n",
+           f"\nn in {fa} {int(h1.sum())}, in {fb} {int(h2.sum())}; names {E['symbol'].nunique()}; tag {int((kinds == 'tag').sum())}, spot delisting {int((kinds == 'spot_delist').sum())}.\n"]
+    (out / "noticeevent.md").write_text("\n".join(md))                # the read is on disk before anything is described
+
+    E.drop(columns=["title"]).to_csv(out / "events.csv", index=False)   # every cell's numbers on disk before anything is described
+    try:
+        # described — decides nothing
+        desc, sold, ref, net = [], [], [], []
+        C2 = bt.load_costs(M.index, M.columns, end, cost_mult=2.0, close=M.close)
+        Ec = E.rename(columns={"symbol": "contract"})
+        for h in HOLDS:
+            y, d = Y[h], _days(h)
+            v = y[np.isfinite(y)]
+            fl = listing._priced(M, C, Ec, h, 1, taker_bps)
+            desc.append({"hold": d, "median": np.median(v), "share_below_0": (v < 0).mean(), **{f"q{int(x * 100):02d}": np.quantile(v, x) for x in Q}, "min": v.min(), "max": v.max(),
+                         "mean_a": np.nanmean(A[h]), "mean_b": np.nanmean(P["B"][h]), "median_a": np.nanmedian(A[h]), "median_b": np.nanmedian(P["B"][h]), "funding_part_of_a": float(np.nanmean(fl["funding_bps"]))})
+            sold.append({"hold": d, "mean_sold": -v.mean(), "trimmed_sold": -listing.trimmed(v, fundevent.k_trim(len(v))), "mean_sold_loss_capped_at_size": np.maximum(-v, -1e4).mean(), "largest_single_loss": float(v.max()),
+                         "cells_y_over_5000": int((v > 5000).sum()), "share_y_over_5000": float((v > 5000).mean())})
+            ref.append({"hold": d, "M_entry_a_day_later": float(np.nanmean(P["YL"][h])), "M_trim_entry_a_day_later": listing.trimmed(P["YL"][h], fundevent.k_trim(int(np.isfinite(P["YL"][h]).sum()))),
+                        "median_entry_a_day_later": float(np.nanmedian(P["YL"][h])), "M_against_BTC": float(np.nanmean(P["YB"][h])), "M_trim_against_BTC": listing.trimmed(P["YB"][h], fundevent.k_trim(int(np.isfinite(P["YB"][h]).sum()))),
+                        "median_against_BTC": float(np.nanmedian(P["YB"][h])), "M_a_alone": float(np.nanmean(A[h])), "M_trim_a_alone": listing.trimmed(A[h], fundevent.k_trim(int(np.isfinite(A[h]).sum()))), "median_a_alone": float(np.nanmedian(A[h]))})
+            for mult, CC in ((1, C), (2, C2)):
+                f = listing._priced(M, CC, Ec, h, -1, taker_bps)
+                net.append({"hold": d, "side": "sold", "cost": f"×{mult}", "n_priced": int(f["net_bps"].notna().sum()), "gross": f["gross_bps"].mean(), "fee": f["fee_bps"].mean(), "spread_impact": f["other_cost_bps"].mean(),
+                            "funding": f["funding_bps"].mean(), "net": f["net_bps"].mean(), "net_median": f["net_bps"].median()})
+        ycols = [f"y_{_days(h)}" for h in HOLDS]
+        half = np.where(h1, fa, fb)
+        hy = (t.year.astype(str) + "H" + np.where(t.month <= 6, "1", "2")).to_numpy()
+        spot = kinds == "spot_delist"
+        prior = E["prior_tag"].to_numpy().astype(bool)
+        srows = []
+        for k in GATE_KINDS:
+            srows += _stat_rows(E, Y, t, kinds == k, "kind", k)
+        srows += _stat_rows(E, Y, t, spot & prior, "spot delisting", "tagged before") + _stat_rows(E, Y, t, spot & ~prior, "spot delisting", "not tagged before")
+        for g in (fa, fb):
+            srows += _stat_rows(E, Y, t, half == g, "half", g)
+        for g in sorted(set(hy)):
+            srows += _stat_rows(E, Y, t, hy == g, "half-year", g)
+        splits = pd.DataFrame(srows)
+        splits.to_csv(out / "splits.csv", index=False)
+        per = E.groupby("id").agg(t0=("t0", "first"), kind=("kind", "first"), names=("symbol", "size"), release_y=("release_y", "mean"), **{c: (c, "mean") for c in ycols}).sort_values("t0").reset_index()
+        per.to_csv(out / "notices.csv", index=False)
+        per_sum = {d: {"notices": int(per[c].notna().sum()), "below_0": int((per[c] < 0).sum()), "mean_of_notice_means": float(per[c].mean()), "median_of_notice_means": float(per[c].median())} for d, c in zip([_days(h) for h in HOLDS], ycols)}
+        last_h = _days(max(HOLDS))
+        ext = pd.concat([E.nsmallest(5, f"y_{last_h}"), E.nlargest(5, f"y_{last_h}")])[["symbol", "t", "kind", "prior_tag", "release_y", "runup_y", *ycols]].round(0)
+        hours = t.hour.value_counts().sort_index().rename("cells").to_frame()
+        bdist = {"B": bar, "B_i_min": float(E["B_i"].min()), "B_i_median": float(E["B_i"].median()), "B_i_q90": float(E["B_i"].quantile(0.9)), "B_i_max": float(E["B_i"].max()), "R28_constant": krevent.BAR_R28,
+                 **{f"source: {k}": int(v) for k, v in E["B_source"].value_counts().items()}, "cost file": "cost_daily_wide.parquet — every wide row the regression proxy `proxy_wide_cy1`"}
+        corr = {_days(h): float(pd.Series(rel_y).corr(pd.Series(Y[h]))) for h in HOLDS}
+        # the twelve's row (ZECUSDT 2024-01-04): every number the cells have, no gate
+        drow = None
+        if len(D):
+            Ld = L[[(s, str(x)) in desc_set for s, x in zip(L["symbol"], L["t0"])]].reset_index(drop=True)
+            Pd = population(M, C, mem, Ld, end, first_block, taker_bps)
+            Ed = Pd["E_all"][Pd["E_all"]["described"]].reset_index(drop=True)
+            if len(Ed):
+                rd, od = Ed["row"].to_numpy(), M.columns.get_indexer(Ed["symbol"])
+                md_mask = listing.member_mask(mem, M.columns, pd.DatetimeIndex(Ed["t"]))
+                drow = Ed[["symbol", "t0", "t", "kind"]].copy()
+                for h in HOLDS:
+                    ad, bd, _ = listing.excess(listing.label_at(close, C.fundval, rd, h), od, md_mask)
+                    drow[f"y_{_days(h)}"] = ad - bd
+                rl = listing.excess(label_pair(close, C.fundval, rd - 1, rd + bt.LATENCY), od, md_mask)
+                rr = listing.excess(label_pair(close, C.fundval, rd - 1 - RUNUP, rd - 1), od, md_mask)
+                drow["release_y"], drow["runup_y"], drow["B_i"] = rl[0] - rl[1], rr[0] - rr[1], krevent.bars_per_event(C, od, pd.DatetimeIndex(Ed["t"]), taker_bps)["B_i"].to_numpy()
+                drow.to_csv(out / "described_rows.csv", index=False)
+        # the perpetual's own delisting — described at 1 day only, on the rows `notices.cells` allows; never a gate
+        perp_md = []
+        Lp_all = L_full[L_full["kind"] == OTHER_KIND]
+        try:
+            allowed = perp_allowed(L_full)[(L_full["kind"] == OTHER_KIND).to_numpy()]
+            why_perp = None
+        except Exception as e:                                           # noqa: BLE001 — a described row: its absence is said, the read stands
+            allowed, why_perp = np.zeros(len(Lp_all), dtype=bool), str(e)[:200]
+        Lp = Lp_all[allowed].reset_index(drop=True)
+        if len(Lp):
+            Pp = population(M, C, mem, Lp, end, first_block, taker_bps, holds=(PERP_HOLD,))
+            Ep, yp = Pp["E"], Pp["Y"][PERP_HOLD]
+            po = out / OTHER_KIND
+            po.mkdir(exist_ok=True)
+            Pp["E_all"].drop(columns=["title"]).to_csv(po / "events_all.csv", index=False)
+            Ep.drop(columns=["title"]).to_csv(po / "events.csv", index=False)
+            prow = _stat_rows(Ep, Pp["Y"], Pp["t"], np.ones(len(Ep), dtype=bool), OTHER_KIND, "the rows with a dated settlement after the 1-day exit", holds=(PERP_HOLD,)) if len(Ep) else []
+            pr = pd.DataFrame(prow)
+            pr.to_csv(po / "holds.csv", index=False)
+            ry = Ep["release_y"].to_numpy() if len(Ep) else np.array([])
+            perp_md = [f"\n## THE PERPETUAL'S OWN DELISTING — described at {_days(PERP_HOLD)} only, never a gate: {len(Lp)} of the {len(Lp_all)} `{OTHER_KIND}` rows have a title that dates the settlement and a {_days(PERP_HOLD)} exit before that day begins; {len(Ep)} with a label ({Ep['id'].nunique() if len(Ep) else 0} notices; rows out: {Pp['E_all'][~Pp['E_all']['eligible']]['why'].value_counts().to_dict()}); B {float(Ep['B_i'].mean()) if len(Ep) else float('nan'):.1f}\n",
+                       pr.round(1).to_markdown(index=False) if len(pr) else "no row", "\n",
+                       f"\nthe release move's median {float(np.nanmedian(ry)) if len(ry) else float('nan'):.1f}, the run-up's {float(np.nanmedian(Ep['runup_y'])) if len(Ep) else float('nan'):.1f}; y's median {float(np.nanmedian(yp)) if len(Ep) else float('nan'):.1f}, the share below zero {float((yp[np.isfinite(yp)] < 0).mean()) if np.isfinite(yp).any() else float('nan'):.2f}\n"]
+        else:
+            perp_md = [f"\n## THE PERPETUAL'S OWN DELISTING — no described row ({'the count of rows failed: ' + why_perp if why_perp else 'no row allowed by `notices.cells`'})\n"]
+        md += ["\n## Described — decides nothing\n",
+               "\nTAG against SPOT DELISTING; a delisted name tagged before against one not; the halves; the calendar half-years — the same trimmed statistic with its se and u (the sub-population's own weeks), the plain mean, the median:\n", splits.round(1).to_markdown(index=False), "\n",
+               f"\nPer notice (`notices.csv`: the {len(per)} instants' means): {json.dumps(per_sum, default=float)}\n", "\n" + per.round(0).to_markdown(index=False) + "\n",
+               "\nThe distribution of y, and a and b apart:\n", pd.DataFrame(desc).round(1).to_markdown(index=False), "\n",
+               "\nThe money of a SOLD position (−y; the trimmed beside; a loss capped at the position's size is a different rule, shown beside; a stop is not written in):\n", pd.DataFrame(sold).round(3).to_markdown(index=False), "\n",
+               f"\nEach position through the harness as a taker, SOLD (fee {taker_bps} bps a leg, the name's own legs from `cost_daily_wide` — the proxy `proxy_wide_cy1` — and with them doubled; no benchmark):\n", pd.DataFrame(net).round(1).to_markdown(index=False), "\n",
+               f"\nThe five smallest and the five largest y at {last_h}:\n", ext.to_markdown(index=False), "\n",
+               "\nThe hour of t (UTC):\n", hours.to_markdown(), "\n",
+               "\nThe release move against the drift (the correlation of release_y with y per hold; a fact, not a rule):\n", "\n```\n" + json.dumps(corr, indent=1) + "\n```\n",
+               "\nThe bar: B_i's distribution and its sources:\n", "\n```\n" + json.dumps(bdist, indent=1) + "\n```\n",
+               "\nThe described row (the twelve's — ZECUSDT 2024-01-04; every number the cells have, no gate):\n", "none" if drow is None else drow.round(1).to_markdown(index=False), "\n",
+               "\nCounts recorded, not priced:\n", "\n```\n" + json.dumps(COUNTS, indent=1, default=str) + "\n```\n",
+               "\n## Reference rows — no verdict (the entry a day later; against BTC; a alone)\n", pd.DataFrame(ref).round(1).to_markdown(index=False), "\n",
+               *perp_md]
+    except Exception:                                                # noqa: BLE001 — a described row never costs the read: the failure is written, the verdict above stands
+        md += ["\n## Described — FAILED after the read was written (the verdict above stands; every cell's numbers are in events.csv)\n", "\n```\n" + traceback.format_exc() + "\n```\n"]
+    (out / "meta.json").write_text(json.dumps({"registration": REG, "decision": DECISION, "commit": commit, "unit": bt.UNIT, "charged": bt.CHARGED, "holds": HOLDS, "bar": bar, "bar_mult": krevent.BAR_MULT, "bar_r28": krevent.BAR_R28,
+                                                "block_weeks": BLOCK_WEEKS, "draws": DRAWS, "seed": SEED, "trim_frac": TRIM_FRAC, "frozen": int(len(L_full)), "gate_rows": int(len(L)), "cells": int(len(E)), "weeks": W,
+                                                "taker_bps": taker_bps, "list_md5": list_md5, "verdict": verdict, "candidate_hold": cand, "release_little": little, "halves": {k: list(v) for k, v in HALVES.items()},
+                                                "pad_days": PAD_DAYS, "market": [str(M.index[0]), str(M.index[-1])]}, indent=1))
+    text = "\n".join(md)
+    (out / "noticeevent.md").write_text(text)
+    return text
+
+
+def main(action: str, name: str | None = None) -> None:
+    if action == "fingerprint":
+        print(krevent.fingerprint(name or NAME))
+    elif action == "run":
+        text = run(name or NAME)
+        print(text)
+        if "**VOID" in text or '"status": "FAIL"' in text:
+            sys.exit(2)
+    elif action == "check":
+        r = krevent.check(name or NAME)
+        if not r["pass"]:
+            sys.exit(2)
+    else:
+        sys.exit(f"noticeevent: unknown action {action}")
