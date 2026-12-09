@@ -3,6 +3,8 @@ price: the names a title EXTENDS the Monitoring Tag to (and not the ones it remo
 perpetual younger than 30 days is a launch; a second notice on a name inside 7 days is a follow-up whatever its kind; F1 … F4 and F5 go to
 their own lists; a perpetual's delisting keeps its contract as written; a contract that stops trading inside a hold has no cell at that
 hold; the lists hold no price."""
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -141,3 +143,32 @@ def test_the_funding_step_counts_the_settlements_fills_a_hole_inside_a_names_ext
     assert not {"rate", "close", "price"} & set(cov.columns)                                                            # the count holds no rate and no price
     txt = notices.audit(today=ts("2026-12-09"))
     assert "funding_3d" in txt
+
+
+def test_a_row_on_a_contract_that_did_not_trade_before_its_notice_is_counted_dead(tmp_path, monkeypatch):
+    """The archive keeps flat, volume-less bars after a contract is settled: a frozen row on such a contract has every bar it needs and
+    no market. `activity` counts the bars that TRADED in the 24 hours before t0 (volume only, nothing after t0); under half is dead."""
+    _plant(tmp_path, monkeypatch)
+    notices.events()
+    out = tmp_path / "output" / "notices"
+    for tag in ("f14", "f5"):
+        (out / f"notices_{tag}.csv").rename(tmp_path / f"notices_{tag}.csv")
+    path = tmp_path / "data" / "candles_5m_archive.parquet"
+    b = pd.read_parquet(path)
+    b["symbol"] = b["symbol"].astype(str)
+    b.loc[(b["symbol"] == "BBBUSDT") & (b["open_time"] >= ts("2024-01-01")) & (b["open_time"] < ts("2024-02-01")), "volume"] = 0.0          # BBB: settled before its January notice — flat, no trade
+    t0 = ts("2024-01-04 07:00:00.250")
+    thin = (b["symbol"] == "AAAUSDT") & (b["open_time"] >= t0.floor("5min") - pd.Timedelta(hours=24)) & (b["open_time"] < t0.floor("5min"))
+    b.loc[thin & (b["open_time"].dt.minute % 10 == 0), "volume"] = 0.0                                                                      # AAA: thin — every other bar trades (144 of 288): alive
+    b.loc[(b["symbol"] == "AAAUSDT") & (b["open_time"] >= t0.floor("5min")), "volume"] = 0.0                                               # nothing after t0 is looked at
+    b["symbol"] = b["symbol"].astype("category")
+    b.to_parquet(path, index=False)
+    L = notices.frozen()
+    A = notices.activity(L).set_index(["kind", "symbol", "list"])
+    assert A.loc[("tag", "AAAUSDT", "f14"), "traded_24h_before"] == 144 and bool(A.loc[("tag", "AAAUSDT", "f14"), "live"])
+    assert A.loc[("spot_delist", "BBBUSDT", "f14"), "traded_24h_before"] == 0 and not A.loc[("spot_delist", "BBBUSDT", "f14"), "live"] and A.loc[("spot_delist", "BBBUSDT", "f14"), "bars_24h_before"] == 288
+    assert bool(A.loc[("tag", "BBBUSDT", "f5"), "live"]) and A.loc[("tag", "BBBUSDT", "f5"), "traded_24h_before"] == 288                   # the same name, alive at its 2026 notice
+    txt = notices.audit(today=ts("2026-12-09"))
+    J = json.loads((out / "audit.json").read_text())
+    assert "BBBUSDT 2024-01-08 spot_delist (f14) traded 0" in J["dead_rows"] and not any("tag (f" in r for r in J["dead_rows"]) and "Alive at the notice?" in txt
+    assert J["gate_kinds"]["('f14', 'spot_delist')"]["live_of_cells_3d"] == 0 and J["gate_kinds"]["('f14', 'tag')"]["live_of_cells_3d"] == 1

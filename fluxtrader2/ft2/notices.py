@@ -1,6 +1,6 @@
 """P8, decision DN1 — the exchange's own WARNING NOTICES on a name whose perpetual already trades, as a per-name event: the source audit.
-`ft2 notices events|bars|funding|audit`. Label-free: titles, release times, the archive's bar COUNTS and the cost rows — no price of any name is
-read here (the slice is opened for `symbol` and `open_time` alone).
+`ft2 notices events|bars|funding|audit`. Label-free: titles, release times, the archive's bar COUNTS, the traded volume BEFORE t0 and the
+cost rows — no price of any name is read here (the slice is opened for `symbol`, `open_time` and, in `activity`, `volume`).
 
 kinds      `tag`          the Monitoring Tag EXTENDED to the token — the names a title lists after "Extend the Monitoring Tag to [Include]",
                           up to its "Remove …" clause or its date (a removal of a tag and every Seed Tag line are NOT events here);
@@ -249,6 +249,36 @@ def bars(fetch: bool = False, fetch_tags: tuple[str, ...] = ("f14",)) -> dict:
     return rep
 
 
+# ---- the activity before t0 (2026-12-09: is the contract alive at its notice? volume before t0 only — no price, nothing after t0) -------
+LIVE_BARS, LIVE_MIN = 288, 144                     # the 24 hours before t0; a row is LIVE when at least half of those 5m bars traded
+
+
+def activity(L: pd.DataFrame) -> pd.DataFrame:
+    """Per frozen row: of the 288 5m bars that closed at or before t0, how many the slice holds and how many TRADED (volume > 0). The
+    archive keeps FLAT, volume-less bars — and sometimes funding rows at the default rate — long after a contract is settled, and
+    `um_first_month`'s last month counts those files, so a frozen row can sit on a contract that was dead at its notice (found
+    2026-12-09: seven of R113's 72 cells). Volume BEFORE t0 only."""
+    syms = sorted(set(L["symbol"]))
+    cols = ["symbol", "open_time", "volume"]
+    have = pd.DataFrame(columns=cols)
+    if (data.PROC / f"{up.SLICE}.parquet").exists() or (data.PROC / up.SLICE).is_dir():
+        have = data.load(up.SLICE, columns=cols, symbols=syms)
+        have["open_time"] = up._utc(have["open_time"])
+    by = {}
+    for sym, g in have.groupby("symbol", observed=True):
+        g = g.sort_values("open_time")
+        by[str(sym)] = (g["open_time"].dt.tz_convert("UTC").dt.tz_localize(None).to_numpy().astype("datetime64[ns]"), np.concatenate([[0], np.cumsum(g["volume"].to_numpy() > 0)]))
+    out = []
+    for r in L.itertuples(index=False):
+        t, cum = by.get(r.symbol, (np.array([], dtype="datetime64[ns]"), np.array([0])))
+        b = np.datetime64(r.t0.floor("5min").tz_convert("UTC").tz_localize(None), "ns")          # a bar opened before floor(t0) has closed at or before t0
+        i0, i1 = np.searchsorted(t, b - np.timedelta64(LIVE_BARS * 5, "m")), np.searchsorted(t, b)
+        out.append({"symbol": r.symbol, "t0": r.t0, "kind": r.kind, "fold": r.fold, "list": r.list, "bars_24h_before": int(i1 - i0), "traded_24h_before": int(cum[i1] - cum[i0])})
+    A = pd.DataFrame(out)
+    A["live"] = A["traded_24h_before"] >= LIVE_MIN
+    return A
+
+
 # ---- the funding (decision DO: stamps counted, files fetched; no rate and no price read) -----------------------------------------------
 FUND_MIN, FUND_GAP_H = 9, 8.0 + 1 / 60             # a 3-day hold's settlements at one every 8 hours; the longest stretch allowed without one
 FUND_END = folds.bounds("F5", embargoed=False)[1]   # nothing stamped at or after F5's end comes into the table here (F6's days: R108's clause)
@@ -399,6 +429,9 @@ def audit(today: pd.Timestamp | None = None) -> str:
         E["effective"] = pd.to_datetime(E["effective"], utc=True, format="ISO8601")
         X["settles_3d"] = settles_inside(L, E, HOLDS["3d"]).to_numpy()
     X["cost_7d"] = cost_within(L).to_numpy()
+    act = activity(L)
+    act.to_csv(OUT / "activity.csv", index=False)
+    X["traded_24h_before"], X["live"] = act["traded_24h_before"].to_numpy(), act["live"].to_numpy()
     try:                                                              # the settlements in each row's 3-day hold (stamps only; decision DO)
         fa = pd.read_parquet(data.PROC / "funding_archive.parquet", columns=["symbol", "ts"])
         fa["symbol"], fa["ts"] = fa["symbol"].astype(str), pd.to_datetime(fa["ts"], utc=True)
@@ -432,9 +465,15 @@ def audit(today: pd.Timestamp | None = None) -> str:
          "perp_delist_effective_minus_t0_days_q10_50_90": q(eff), "perp_delist_rows_with_a_date": int(len(eff)),
          "gate_kinds": {str(k): {"cells_1d": int(g["cell_1d"].sum()), "cells_3d": int(g["cell_3d"].sum()), "settles_3d": int(g.get("settles_3d", pd.Series(False, index=g.index))[g["cell_3d"]].sum()),
                                  "cost_7d": int(g["cost_7d"][g["cell_1d"]].sum()),
-                                 "funding_3d": int(g["fund_3d"][g["cell_3d"]].sum()), "cost_7d_of_cells_3d": int(g["cost_7d"][g["cell_3d"]].sum())} for k, g in X.groupby(["list", "kind"])},
+                                 "funding_3d": int(g["fund_3d"][g["cell_3d"]].sum()), "cost_7d_of_cells_3d": int(g["cost_7d"][g["cell_3d"]].sum()),
+                                 "live_of_cells_3d": int(g["live"][g["cell_3d"]].sum()), "live_with_funding_of_cells_3d": int((g["live"] & g["fund_3d"])[g["cell_3d"]].sum()),
+                                 "live_with_funding_and_cost_of_cells_3d": int((g["live"] & g["fund_3d"] & g["cost_7d"])[g["cell_3d"]].sum()),
+                                 "notices_of_live_with_funding_cells_3d": int(g["id"][g["cell_3d"] & g["live"] & g["fund_3d"]].nunique())} for k, g in X.groupby(["list", "kind"])},
          "taker_rt_day0_bps_q10_50_90": q(rt.dropna()), "taker_rt_missing_day0": int(rt.isna().sum()) if len(rt) else int(len(L)),
          "taker_rt_day0_by_kind_median": {str(k): round(float(v), 1) for k, v in cr.assign(kind=L["kind"].to_numpy()).groupby("kind")["rt_day0"].median().items()} if len(cr) else {},
+         "live_rule": f"at least {LIVE_MIN} of the {LIVE_BARS} 5m bars that closed at or before t0 traded (volume > 0)",
+         "traded_24h_before_distribution": {str(k): int(v) for k, v in pd.cut(X["traded_24h_before"], [-1, 0, 71, 143, 215, 287, 288]).value_counts().sort_index().items()},
+         "dead_rows": [f"{r.symbol} {r.t0:%Y-%m-%d} {r.kind} ({r.list}) traded {r.traded_24h_before}" for r in X[~X["live"]].itertuples()],
          "candidates": None if E is None else {"n": int(len(E)), "why": E["why"].value_counts().to_dict()},
          "known_at": "t0 = the article's releaseDate (the notice IS the event); a registration's decision bar is the first 5m bar closing strictly after t0; nothing here reads a price"}
     (OUT / "audit.json").write_text(json.dumps(J, indent=1, default=str))
@@ -448,6 +487,8 @@ def audit(today: pd.Timestamp | None = None) -> str:
           *[x for h in HOLDS for x in (f"## Cells at {h} (the exit inside the list's market, the bars before t0 and the hold's span ≥ 95 %) — rows, then distinct instants", cell_tab[h].to_string(), cell_inst[h].to_string(), "")],
           "## The settlement (a perpetual's delisting: the title's date − t0, days) and, per list × kind, the cells, those settled inside 3 d, those with a cost row within 7 d, those of the 3-day cells whose hold holds its funding settlements (≥ 9, no stretch over 8 h without one)",
           f"q10/50/90 {J['perp_delist_effective_minus_t0_days_q10_50_90']} on {len(eff)} rows with a date", json.dumps(J["gate_kinds"]), "",
+          f"## Alive at the notice? — {J['live_rule']}; the bars that traded in the 24 h before t0, rows by bucket", json.dumps(J["traded_24h_before_distribution"]),
+          f"dead rows ({len(J['dead_rows'])}): " + "; ".join(J["dead_rows"]), "",
           "## The cost rows — `costwide`'s taker round trip on t0's day (bps)", f"q10/50/90 {J['taker_rt_day0_bps_q10_50_90']}; by kind (median) {json.dumps(J['taker_rt_day0_by_kind_median'])}; missing on the day: {J['taker_rt_missing_day0']}", "",
           "## Candidates not eligible", "" if E is None else E[E["why"] != "eligible"].groupby(["kind", "why"]).size().to_string(), "", "## Known-at", J["known_at"]]
     (OUT / "audit.md").write_text("\n".join(md))

@@ -48,6 +48,9 @@ cp output/notices/funding.csv output/notices/funding_after.csv; cp output/notice
 echo "$(date -u +%H:%M:%S) tables after phase 1 (bars and cost as before, the funding changed): $(sums "$TABLES")"
 
 # ---- phase 2: R113, the re-execution `funding` ----
+# DO_SKIP_REEXEC=1 skips this phase: only after the re-execution has been run and recorded (a VOID at validity (8) included — a cell whose
+# funding the archive does not hold cannot pass it by running again), so that phase 3 can run. The void is the record's, not skipped over.
+if [[ -z "${DO_SKIP_REEXEC:-}" ]]; then
 step r113f_fingerprint python -m ft2 noticeevent fingerprint --tag funding
 if cmp -s output/listing/r113_fingerprint_before.csv output/listing/r113_funding_fingerprint_before.csv; then
   echo "$(date -u +%H:%M:%S) the archive slice's fingerprint is the first read's, byte for byte"
@@ -59,6 +62,9 @@ step r113f_check python -m ft2 noticeevent check --tag funding
 echo "$(date -u +%H:%M:%S) lists after phase 2:  $(sums "$LISTS")"
 echo "$(date -u +%H:%M:%S) tables after phase 2: $(sums "$TABLES")"
 echo "$(date -u +%H:%M:%S) R113_FUNDING_DONE"
+else
+  echo "$(date -u +%H:%M:%S) phase 2 skipped (DO_SKIP_REEXEC): the re-execution's outcome is in output/logs/r113f_run.log and output/listing/r113_funding/"
+fi
 
 # ---- phase 3: F5's Data line ----
 step dof5_bars python -u -m ft2 notices bars --fetch --tags f5 || echo "$(date -u +%H:%M:%S) dof5_bars exited non-zero (the extent fingerprint, if it is that) → the row check decides"
