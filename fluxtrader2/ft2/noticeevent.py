@@ -35,6 +35,14 @@ re-run     THE RE-EXECUTION `funding` (PLAN §3's rule, §8 "R113 — the re-exe
            registered into `output/listing/r113_funding/`, the first read's folder untouched, with validity (8): every cell holds ≥ 9
            settlements between its entry and its 3-day exit with no stretch over 8 hours without one, and the name's own label `a`
            differs from the first read's ONLY on cells whose settlements the table gained (the price part is the first read's to 1e-6).
+           It ran VOID at (8): IDEXUSDT 2025-07-07 holds no settlement — the contract was dead at its notice, as were six other cells.
+           THE RE-EXECUTION `live` (§8 "R113 — the re-execution `live`", decision DP1; `run --tag live`): the seven rows on contracts that
+           did not trade in the 24 hours before their notice are NAMED OUT of the gate's cells (`LIVE_OUT`; 72 → 65 cells, tag 36, spot
+           delisting 29), the list's file untouched, everything else as registered, into `output/listing/r113_live/`. Validity (9), BEFORE
+           the market is loaded: `notices.activity`'s rows that did not trade are EXACTLY the seven named. Validity (8) on the 65: the
+           settlements as above, every cell among the first read's saved cells and the first read's cells not in this run exactly the
+           seven, the own label changed only where settlements were gained; the benchmark's and the bar's changes recorded beside. It
+           tests nothing — the cell set is changed after the cells were seen: it corrects the record's numbers.
 """
 from __future__ import annotations
 
@@ -87,7 +95,12 @@ COUNTS = {"F5's frozen rows (`ft2/notices_f5.csv`, md5 9e95005206ab9e55360ed8ea4
 DATE_COLS = ("t0", "ts_known", "release", "block", "perp_first", "effective")
 Q = [0.05, 0.25, 0.5, 0.75, 0.95]
 # the re-executions the plan names (§3's rule: written in §8 before the run, logged beside the first read, which stays); once per tag
-REEXECUTIONS = {"funding": "decision DO-f (2026-12-09): 13 of the first read's 72 cells had no funding settlement in `funding_archive` over their hold; the missing months fetched, the read made again as registered"}
+REEXECUTIONS = {"funding": "decision DO-f (2026-12-09): 13 of the first read's 72 cells had no funding settlement in `funding_archive` over their hold; the missing months fetched, the read made again as registered",
+                "live": "decision DP1 (2026-12-09): seven of the first read's 72 cells sat on contracts that did not trade in the 24 hours before their notice; the seven named out, the read made again on the 65 with every cell's funding in — it corrects the record and tests nothing"}
+# the re-execution `live`: the rows NAMED OUT of the gate's cells (the name, the UTC day of its notice) — the contracts `notices.activity` counted dead on 2026-12-09 (PLAN §8)
+LIVE_OUT = (("SRMUSDT", "2023-08-15"), ("BTSUSDT", "2023-11-27"), ("CVXUSDT", "2024-07-01"), ("SNTUSDT", "2024-07-01"), ("STPTUSDT", "2025-03-04"), ("MDTUSDT", "2025-06-05"), ("IDEXUSDT", "2025-07-07"))
+LIVE_CELLS = 65
+LIVE_KIND_CELLS = {"tag": 36, "spot_delist": 29}
 MIN_SETTLEMENTS = 9                                # 3 days at one settlement every 8 hours
 MAX_GAP_H = 8.0 + 1 / 60                           # no stretch of the hold longer than this without a settlement (a minute's slack on the stamps)
 FUNDING_TABLE = "funding_archive"
@@ -152,6 +165,31 @@ def perp_allowed(L: pd.DataFrame) -> np.ndarray:
     return X[f"cell_{_days(PERP_HOLD)}"].to_numpy().astype(bool)
 
 
+# ---- the re-execution `live`: the rows named out, and validity (9) (volume before t0 only — no price, nothing after t0) -----------------------
+def _keys(symbols, t0) -> list[str]:
+    return [f"{s} {pd.Timestamp(t):%Y-%m-%d}" for s, t in zip(symbols, t0)]
+
+
+def live_validity(L: pd.DataFrame) -> tuple[dict, np.ndarray]:
+    """Validity (9) of the re-execution `live`, on the gate's rows BEFORE the market is loaded: each named row is in the list exactly once,
+    and the rows `notices.activity` counts as not trading in the 24 hours before t0 are EXACTLY the named ones — a named row that traded
+    or another row that did not voids the run. Returns the validity entries and the mask of the rows named out."""
+    named = sorted(f"{s} {d}" for s, d in LIVE_OUT)
+    keys = _keys(L["symbol"], L["t0"])
+    out = np.array([k in set(named) for k in keys], dtype=bool)
+    V9 = {"9_named_out": named, "9_named_rows_found": sorted(k for k in keys if k in set(named)), "9_live_rule": f"at least {notices.LIVE_MIN} of the {notices.LIVE_BARS} 5m bars that closed at or before t0 traded"}
+    try:
+        A = notices.activity(L)
+    except Exception as e:                                         # noqa: BLE001 — recorded, and the validity fails
+        return {**V9, "9_status": "FAIL", "9_why": str(e)[:200]}, out
+    live = A["live"].to_numpy().astype(bool)
+    V9["9_rows_that_did_not_trade"] = sorted(k for k, a in zip(_keys(A["symbol"], A["t0"]), live) if not a)
+    V9["9_rows_counted"] = int(len(A))
+    V9["9_min_traded_bars_among_the_rows_kept"] = int(A["traded_24h_before"].to_numpy()[~out].min()) if (~out).any() else 0
+    V9["9_status"] = "PASS" if (len(A) == len(L) and V9["9_named_rows_found"] == named and V9["9_rows_that_did_not_trade"] == named) else "FAIL"
+    return V9, out
+
+
 # ---- the label's funding: the settlements each cell's hold holds (stamps only — no rate, no price) ----------------------------------------
 def funding_stamps(symbols, table: str = FUNDING_TABLE) -> dict:
     """Per name: the sorted settlement stamps (ns) of data/<table>.parquet; a name without a row is absent."""
@@ -176,10 +214,11 @@ def settlement_cover(symbols, t, stamps: dict, hold: int = max(HOLDS), latency: 
     return pd.DataFrame(rows, columns=["n", "gap_h"])
 
 
-def funding_validity(E: pd.DataFrame, first_events: Path) -> tuple[dict, pd.DataFrame]:
-    """Validity (8) of the re-execution `funding`: every cell's hold holds its settlements now, and against the first read's saved cells
-    the name's own label differs only where the table gained a settlement inside the hold. Returns the validity entries and the per-cell
-    table (the first read's a and y beside this run's — written to disk only after validity passes)."""
+def funding_validity(E: pd.DataFrame, first_events: Path, named_out: tuple = ()) -> tuple[dict, pd.DataFrame]:
+    """Validity (8) of a re-execution: every cell's hold holds its settlements now, every cell is among the first read's saved cells and
+    the first read's cells not in this run are exactly `named_out` (none for `funding`, the seven dead rows for `live`), and the name's
+    own label differs from the first read's only where the table gained a settlement inside the hold. Returns the validity entries and
+    the per-cell table (the first read's a and y beside this run's — written to disk only after validity passes)."""
     syms, t = E["symbol"].tolist(), pd.DatetimeIndex(E["t"])
     now = settlement_cover(syms, t, funding_stamps(syms))
     try:
@@ -189,21 +228,23 @@ def funding_validity(E: pd.DataFrame, first_events: Path) -> tuple[dict, pd.Data
     F = pd.read_csv(first_events)
     F["t0"] = pd.to_datetime(F["t0"], utc=True, format="ISO8601")
     cols = [c for h in HOLDS for c in (f"a_{_days(h)}", f"b_{_days(h)}", f"y_{_days(h)}")]
-    X = E[["symbol", "t0", "kind", "fold", *cols]].merge(F[["symbol", "t0", *cols]], on=["symbol", "t0"], how="left", suffixes=("", "_first"), validate="one_to_one")
+    X = E[["symbol", "t0", "kind", "fold", *cols, "B_i"]].merge(F[["symbol", "t0", *cols, "B_i"]], on=["symbol", "t0"], how="left", suffixes=("", "_first"), validate="one_to_one")
     X["n_before"], X["n_now"], X["gap_h_now"] = was["n"].to_numpy(), now["n"].to_numpy(), now["gap_h"].to_numpy()
     X["gained"] = X["n_now"] > X["n_before"]
     da = np.max(np.abs(np.column_stack([X[f"a_{_days(h)}"] - X[f"a_{_days(h)}_first"] for h in HOLDS])), axis=1)
     db = np.max(np.abs(np.column_stack([X[f"b_{_days(h)}"] - X[f"b_{_days(h)}_first"] for h in HOLDS])), axis=1)
     X["a_changed"], X["b_changed"] = da > A_TOL, db > A_TOL
-    matched = bool(len(F) == len(E) and X[[f"{c}_first" for c in cols]].notna().all().all())
+    X["bar_changed"] = ~((X["B_i"] - X["B_i_first"]).abs() <= A_TOL)
+    left = sorted(set(_keys(F["symbol"], F["t0"])) - set(_keys(E["symbol"], E["t0"])))                 # the first read's cells this run does not hold
+    matched = bool(len(F) - len(E) == len(named_out) and left == sorted(f"{s} {d}" for s, d in named_out) and X[[f"{c}_first" for c in cols]].notna().all().all())
     short = X[(X["n_now"] < MIN_SETTLEMENTS) | (X["gap_h_now"] > MAX_GAP_H)]
     stray = X[X["a_changed"] & ~X["gained"]]
     V8 = {"8_min_settlements_in_the_hold": int(X["n_now"].min()) if len(X) else 0, "8_longest_stretch_without_one_h": float(X["gap_h_now"].max()) if len(X) else np.inf,
           "8_cells_short_of_funding": [f"{r.symbol} {r.t0:%Y-%m-%d} n {r.n_now} gap {r.gap_h_now:.1f}h" for r in short.itertuples()],
           "8_cells_that_gained_settlements": int(X["gained"].sum()), "8_cells_without_a_settlement_in_the_first_read": int((X["n_before"] == 0).sum()),
-          "8_first_reads_cells_matched": matched, "8_cells_whose_own_label_changed": int(X["a_changed"].sum()),
+          "8_first_reads_cells_matched": matched, "8_first_reads_cells_not_in_this_run": left, "8_cells_whose_own_label_changed": int(X["a_changed"].sum()),
           "8_own_label_changed_without_a_gained_settlement": [f"{r.symbol} {r.t0:%Y-%m-%d}" for r in stray.itertuples()],
-          "8_cells_whose_benchmark_changed": int(X["b_changed"].sum())}
+          "8_cells_whose_benchmark_changed": int(X["b_changed"].sum()), "8_cells_whose_own_bar_changed": int(X["bar_changed"].sum())}
     V8["8_status"] = "PASS" if (matched and not len(short) and not len(stray)) else "FAIL"
     return V8, X
 
@@ -335,10 +376,19 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) 
          "2_kinds": L_full["kind"].value_counts().to_dict(), "2_rederived": red}
     head = [f"# {TITLE}{'' if tag is None else f' — THE RE-EXECUTION `{tag}` ({REEXECUTIONS[tag]}); the first read stays beside it in `{first}`'}\n"]
     pre_ok = V["1_fingerprint_before"] == "saved" and V["2_list_md5_as_registered"] and len(L_full) == LIST_ROWS and len(L) == GATE_ROWS and red.get("status") == "PASS"
+    cells_n, kind_n, named_out, Lc = CELLS, KIND_CELLS, (), L
+    if tag == "live":                                                # the gate's cells are the registered rows less the seven named; validity (9) before any price
+        cells_n, kind_n, named_out = LIVE_CELLS, LIVE_KIND_CELLS, tuple(LIVE_OUT)
+        if pre_ok:
+            V9, out_mask = live_validity(L)
+            V.update(V9)
+            pre_ok = V9["9_status"] == "PASS"
+            Lc = L[~out_mask].reset_index(drop=True)
+            head.append(f"\nNamed out of the gate's cells before the market's rows were made ({int(out_mask.sum())} of the {len(L)} tag and spot-delisting rows; validity (9) — the contracts that did not trade in the 24 hours before their notice): {', '.join(V9['9_named_out'])}.\n")
     if not pre_ok:
         V["status"] = "FAIL"
         md = head + [f"\n## Validity: FAIL — BEFORE the market was loaded: no price of any name was read (commit {commit})\n", "\n```\n" + json.dumps(V, indent=1, default=str) + "\n```\n",
-                     "\n**VOID — the list or its rule is not as registered; the market was not loaded and nothing is computed.**\n"]
+                     f"\n**VOID — the list or its rule is not as registered{' (or the rows that did not trade before their notice are not the ones named — validity (9))' if tag == 'live' else ''}; the market was not loaded and nothing is computed.**\n"]
         (out / "validity.json").write_text(json.dumps(V, indent=1, default=str))
         (out / "noticeevent.md").write_text("\n".join(md))
         return "\n".join(md)
@@ -351,7 +401,7 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) 
     assert M.index[-1] <= end, "a bar that closes after F4's end was loaded"
     C = bt.load_costs(M.index, M.columns, end, close=M.close)
     close = M.close.to_numpy()
-    P = population(M, C, mem, L, end, first_block, taker_bps)
+    P = population(M, C, mem, Lc, end, first_block, taker_bps)
     E_all, E, A, NB, Y = P["E_all"], P["E"], P["A"], P["NB"], P["Y"]
     rows, own, t = P["rows"], P["own"], P["t"]
     rel_y, ru_y = (P["rel"][0] - P["rel"][1]), (P["ru"][0] - P["ru"][1])
@@ -372,7 +422,7 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) 
     drop_set = {(r.symbol, str(r.t0)) for r in drop.itertuples(index=False)}
     kind_cells = E["kind"].value_counts().to_dict()
     blocks_ok = bool((pd.DatetimeIndex(E["block_at_t"]) == pd.DatetimeIndex(E["block"])).all()) if len(E) else False
-    V.update({"3_gate_rows": int(len(L)), "3_cells": int(len(E)), "3_cells_by_kind": kind_cells, "3_cells_by_fold": E["fold"].value_counts().sort_index().to_dict(), "3_names": int(E["symbol"].nunique()),
+    V.update({"3_gate_rows": int(len(L)), "3_rows_named_out": int(len(L) - len(Lc)), "3_cells": int(len(E)), "3_cells_by_kind": kind_cells, "3_cells_by_fold": E["fold"].value_counts().sort_index().to_dict(), "3_names": int(E["symbol"].nunique()),
               "3_notices": int(E["id"].nunique()), "3_described": sorted(desc_set), "3_described_as_registered": desc_set == EXPECTED_DESCRIBED,
               "3_dropped": {f"{s} {t0}": w for s, t0, w in zip(drop["symbol"], drop["t0"].astype(str), drop["why"])}, "3_dropped_as_registered": drop_set == EXPECTED_DROPPED,
               "3_block_is_the_frozen_block": blocks_ok,
@@ -389,10 +439,10 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) 
               "7_last_bar_at_or_before_t0": bool((pd.DatetimeIndex(E["t_last"]) <= pd.DatetimeIndex(E["t0"])).all()) if len(E) else False,
               "market": [str(M.index[0]), str(M.index[-1])], "market_end_is_F4s": bool(M.index[-1] <= end)})
     X8 = None
-    if tag == "funding":                                             # validity (8): the settlements in every cell's hold, and what changed against the first read
-        V8, X8 = funding_validity(E, first / "events.csv") if len(E) else ({"8_status": "FAIL", "8_why": "no cell"}, None)
+    if tag is not None:                                              # validity (8): the settlements in every cell's hold, and what changed against the first read
+        V8, X8 = funding_validity(E, first / "events.csv", named_out) if len(E) else ({"8_status": "FAIL", "8_why": "no cell"}, None)
         V.update(V8)
-    V["status"] = "PASS" if (V.get("8_status", "PASS") == "PASS" and len(E) == CELLS and kind_cells == KIND_CELLS and V["3_described_as_registered"] and V["3_dropped_as_registered"] and blocks_ok
+    V["status"] = "PASS" if (V.get("8_status", "PASS") == "PASS" and V.get("9_status", "PASS") == "PASS" and len(E) == cells_n and kind_cells == kind_n and V["3_described_as_registered"] and V["3_dropped_as_registered"] and blocks_ok
                              and V["4_cells_under_95pct_bars"] == 0 and min(V["4_label_share"].values()) == 1.0
                              and min(V["5_min_members"].values()) >= MIN_MEMBERS and V["5_min_members_release"] >= MIN_MEMBERS and V["5_min_members_runup"] >= MIN_MEMBERS
                              and max(max(v) for v in V["6_identity_max_abs_diff"].values()) <= 1e-9 and V["6_same_cells"]
@@ -443,11 +493,22 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) 
             F1 = pd.read_csv(first / "holds.csv")
             keep = ["hold", "n", "M_trim", "se_trim", "u_trim", "p_fw_trim", f"M_trim_{fa}", f"M_trim_{fb}", "B", "M", "se", "u", "median", "share_below_0", "verdict"]
             both = pd.concat([F1[keep].assign(read="the first read"), fam[keep].assign(read=f"the re-execution `{tag}`")], ignore_index=True).sort_values(["hold", "read"], kind="mergesort")
+            n_first = int(F1["n"].iloc[0])
+            what = f"the same {len(E)} cells; what the funding changed" if n_first == len(E) else f"the first read's {n_first} cells against this run's {len(E)} (the {n_first - len(E)} named out are not cells here); what naming them out and the funding changed"
+            on_same = []
+            for h in HOLDS:                                          # the first read's saved numbers on THIS run's cells: arithmetic, no bootstrap — what the funding alone changed
+                d = _days(h)
+                y0, y1 = X8[f"y_{d}_first"].to_numpy(), X8[f"y_{d}"].to_numpy()
+                kk = fundevent.k_trim(len(y1))
+                on_same.append({"hold": d, "n": len(y1), "k_trim": kk, "M_trim_first_read": listing.trimmed(y0, kk), "M_trim_now": listing.trimmed(y1, kk), "M_first_read": float(np.mean(y0)), "M_now": float(np.mean(y1)),
+                                "median_first_read": float(np.median(y0)), "median_now": float(np.median(y1)), "largest_change_of_y": float(np.max(np.abs(y1 - y0)))})
             ch = X8[X8["a_changed"]].sort_values("t0")
             chc = ["symbol", "t0", "kind", "fold", "n_before", "n_now", *[c for h in HOLDS for c in (f"a_{_days(h)}_first", f"a_{_days(h)}", f"y_{_days(h)}_first", f"y_{_days(h)}")]]
-            md += [f"\n## Against the first read (`{first}`) — the same {len(E)} cells; what the funding changed\n", both[["read", *keep]].round(3).to_markdown(index=False), "\n",
+            md += [f"\n## Against the first read (`{first}`) — {what}\n", both[["read", *keep]].round(3).to_markdown(index=False), "\n",
+                   f"\nThe first read's saved y on this run's {len(E)} cells beside this run's (arithmetic on the saved cells, no bootstrap — the funding's part alone):\n", pd.DataFrame(on_same).round(1).to_markdown(index=False), "\n",
                    f"\nThe cells whose own label changed ({len(ch)}; every one gained settlements — validity (8)); the first read's a and y beside this run's, bps; a's change is the funding a long pays over the hold with its sign turned:\n",
                    ch[chc].assign(t0=ch["t0"].dt.strftime("%Y-%m-%d")).round(1).to_markdown(index=False) if len(ch) else "none", "\n",
+                   f"\nThe own bar B_i changed on {int(X8['bar_changed'].sum())} cells against the first read's (the cost file has gained rows since).\n",
                    f"\nThe benchmark changed on {int(X8['b_changed'].sum())} cells (a member whose own settlements the table gained); the largest change of b {float(np.nanmax(np.abs(np.column_stack([X8[f'b_{_days(h)}'] - X8[f'b_{_days(h)}_first'] for h in HOLDS])))):.3f} bps.\n"]
         except Exception:                                            # noqa: BLE001 — a described table: the failure is written, the verdict above stands
             md += ["\n## Against the first read — FAILED (the verdict above stands)\n", "\n```\n" + traceback.format_exc() + "\n```\n"]
@@ -558,7 +619,7 @@ def run(name: str = NAME, taker_bps: float = TAKER_BPS, tag: str | None = None) 
         md += ["\n## Described — FAILED after the read was written (the verdict above stands; every cell's numbers are in events.csv)\n", "\n```\n" + traceback.format_exc() + "\n```\n"]
     (out / "meta.json").write_text(json.dumps({"registration": REG, "decision": DECISION, "reexecution": tag, "commit": commit, "unit": bt.UNIT, "charged": bt.CHARGED, "holds": HOLDS, "bar": bar, "bar_mult": krevent.BAR_MULT, "bar_r28": krevent.BAR_R28,
                                                 "block_weeks": BLOCK_WEEKS, "draws": DRAWS, "seed": SEED, "trim_frac": TRIM_FRAC, "frozen": int(len(L_full)), "gate_rows": int(len(L)), "cells": int(len(E)), "weeks": W,
-                                                "taker_bps": taker_bps, "list_md5": list_md5, "verdict": verdict, "candidate_hold": cand, "release_little": little, "halves": {k: list(v) for k, v in HALVES.items()},
+                                                "named_out": [f"{s} {d}" for s, d in named_out], "taker_bps": taker_bps, "list_md5": list_md5, "verdict": verdict, "candidate_hold": cand, "release_little": little, "halves": {k: list(v) for k, v in HALVES.items()},
                                                 "pad_days": PAD_DAYS, "market": [str(M.index[0]), str(M.index[-1])]}, indent=1))
     text = "\n".join(md)
     (out / "noticeevent.md").write_text(text)

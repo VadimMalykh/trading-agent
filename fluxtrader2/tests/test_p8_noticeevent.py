@@ -343,3 +343,78 @@ def test_the_reexecution_funding_is_void_while_a_cell_lacks_its_settlements_and_
     assert json.loads((out2 / "meta.json").read_text())["reexecution"] == "funding" and json.loads((out / "meta.json").read_text())["reexecution"] is None
     with pytest.raises(SystemExit, match="read once"):                                                          # once per tag
         noticeevent.run("t113", tag="funding")
+
+
+def test_the_reexecution_live_names_the_dead_rows_out_and_is_void_unless_the_rows_that_did_not_trade_are_exactly_the_named(tmp_path, monkeypatch):
+    """Decision DP1: a cell of the first read sat on a contract that was not trading at its notice. The re-execution `live` names that row
+    out of the gate's cells; it is VOID before the market is loaded while the rows the activity count finds dead are not EXACTLY the named
+    ones (another dead row, the named row alive, a named row the list does not hold), VOID with no y while a kept cell lacks its
+    settlements, and otherwise reads the kept cells into its own folder — the first read's untouched — every kept cell's numbers the
+    first read's but for the funding gained."""
+    M = _market()
+    hole, full = _fund(M, zero=("EV2USDT",)), _fund(M)
+    L, today, starts, out = _plant(tmp_path, monkeypatch, M, hole)
+    stamps = {s: M.index[::96].as_unit("ns").asi8 for s in M.columns}
+    table = {"now": {s: v for s, v in stamps.items() if s != "EV2USDT"}}
+    monkeypatch.setattr(noticeevent, "funding_stamps", lambda symbols, table_name=noticeevent.FUNDING_TABLE: {s: v for s, v in (table["now"] if table_name == noticeevent.FUNDING_TABLE else {s: v for s, v in stamps.items() if s != "EV2USDT"}).items() if s in set(symbols)})
+    named = ("EV5USDT", f"{N2:%Y-%m-%d}")
+    key = " ".join(named)
+    monkeypatch.setattr(noticeevent, "LIVE_OUT", (named,))
+    monkeypatch.setattr(noticeevent, "LIVE_CELLS", 8)
+    monkeypatch.setattr(noticeevent, "LIVE_KIND_CELLS", {"tag": 5, "spot_delist": 3})
+    dead, counted = {"now": {"EV5USDT"}}, []
+
+    def activity(Lg):
+        counted.append(len(Lg))
+        A = Lg[["symbol", "t0", "kind", "fold", "list"]].reset_index(drop=True)
+        A["bars_24h_before"], A["traded_24h_before"] = 288, np.where(A["symbol"].isin(dead["now"]), 0, 288)
+        return A.assign(live=A["traded_24h_before"] >= notices.LIVE_MIN)
+    monkeypatch.setattr(notices, "activity", activity)
+    assert "**Verdict:" in noticeevent.run("t113")                                                              # the first read: nine cells, EV5's among them
+    first_md5 = {f: hashlib.md5((out / f).read_bytes()).hexdigest() for f in ("holds.csv", "events.csv", "noticeevent.md", "meta.json")}
+    assert counted == [] and "EV5USDT" in set(pd.read_csv(out / "events.csv")["symbol"])                          # the first read counts no activity
+    out2, n0 = out.parent / "t113_live", len(starts)
+    text = noticeevent.run("t113", tag="live")                                                                  # no fingerprint of its own: void before the market, (9) not reached
+    assert "**VOID" in text and "BEFORE the market was loaded" in text and len(starts) == n0 and counted == []
+    krevent.fp_paths("t113_live")[0].write_text("symbol,rows\n")
+    dead["now"] = {"EV5USDT", "EV7USDT"}                                                                        # another row did not trade: void, no price read
+    text = noticeevent.run("t113", tag="live")
+    V = json.loads((out2 / "validity.json").read_text())
+    assert "**VOID" in text and "validity (9)" in text and V["9_status"] == "FAIL" and len(V["9_rows_that_did_not_trade"]) == 2 and len(starts) == n0 and counted == [10]   # the ten gate rows, ZEC's among them
+    dead["now"] = set()                                                                                         # the named row traded: void
+    assert "**VOID" in noticeevent.run("t113", tag="live") and json.loads((out2 / "validity.json").read_text())["9_rows_that_did_not_trade"] == [] and len(starts) == n0
+    dead["now"] = {"EV5USDT"}
+    monkeypatch.setattr(noticeevent, "LIVE_OUT", (named, ("EV9USDT", "2023-06-16")))                            # a named row the list does not hold: void
+    V = (noticeevent.run("t113", tag="live"), json.loads((out2 / "validity.json").read_text()))[1]
+    assert V["status"] == "FAIL" and V["9_status"] == "FAIL" and V["9_named_rows_found"] == [key] and len(starts) == n0
+    monkeypatch.setattr(noticeevent, "LIVE_OUT", (named,))
+    text = noticeevent.run("t113", tag="live")                                                                  # (9) passes; EV2's cell still lacks its settlements: void at (8), no y
+    V = json.loads((out2 / "validity.json").read_text())
+    assert "**VOID" in text and "no y of any cell is printed" in text and V["9_status"] == "PASS" and V["8_status"] == "FAIL" and V["3_cells"] == 8 and len(starts) == n0 + 1
+    assert V["8_cells_short_of_funding"] == ["EV2USDT " + f"{N1:%Y-%m-%d}" + " n 0 gap 72.0h"] and not (out2 / "holds.csv").exists() and not (out2 / "events.csv").exists()
+    table["now"] = stamps
+    monkeypatch.setattr(bt, "load_costs", lambda index, cols, end, cost_mult=1.0, close=None: full)
+    monkeypatch.setattr(noticeevent, "LIVE_CELLS", 9)                                                           # the count the plan wrote is the count read, or void
+    assert "**VOID" in noticeevent.run("t113", tag="live") and not (out2 / "holds.csv").exists()
+    monkeypatch.setattr(noticeevent, "LIVE_CELLS", 8)
+    text = noticeevent.run("t113", tag="live")
+    V = json.loads((out2 / "validity.json").read_text())
+    assert "**Verdict:" in text and "THE RE-EXECUTION `live`" in text and "Named out of the gate's cells" in text and "the first read's 9 cells against this run's 8" in text
+    assert V["status"] == "PASS" and V["9_status"] == "PASS" and V["8_status"] == "PASS" and V["9_named_out"] == [key] == V["9_rows_that_did_not_trade"] == V["8_first_reads_cells_not_in_this_run"]
+    assert V["2_gate_rows"] == 10 and V["3_rows_named_out"] == 1 and V["3_cells"] == 8 and V["3_cells_by_kind"] == {"tag": 5, "spot_delist": 3} and V["3_described_as_registered"] and V["9_min_traded_bars_among_the_rows_kept"] == 288
+    assert V["8_cells_that_gained_settlements"] == 1 and V["8_cells_whose_own_label_changed"] == 1 and V["8_cells_whose_benchmark_changed"] == 0 and V["8_cells_whose_own_bar_changed"] == 0 and V["8_first_reads_cells_matched"]
+    E, F = pd.read_csv(out2 / "events.csv"), pd.read_csv(out / "events.csv")
+    assert len(E) == 8 and "EV5USDT" not in set(E["symbol"]) and "EV5USDT" not in set(pd.read_csv(out2 / "events_all.csv")["symbol"]) and (pd.read_csv(out2 / "holds.csv")["n"] == 8).all()
+    X = pd.read_csv(out2 / "against_first.csv")
+    x = X[X["a_changed"]].iloc[0]
+    close, j, i = M.close.to_numpy(), M.columns.get_loc("EV2USDT"), M.index.get_loc(upgevent.decision_close(N1)) + bt.LATENCY
+    paid = (full.fundval[i + 864, j] - full.fundval[i, j]) / close[i, j]
+    assert x["symbol"] == "EV2USDT" and paid > 0 and x["y_3d"] - x["y_3d_first"] == pytest.approx(-paid, abs=1e-6)
+    same = E.merge(F, on=["symbol", "t0"], suffixes=("", "_first"))
+    same = same[same["symbol"] != "EV2USDT"]
+    assert len(same) == 7 and np.allclose(same["y_1d"], same["y_1d_first"], atol=1e-9) and np.allclose(same["y_3d"], same["y_3d_first"], atol=1e-9) and np.allclose(same["B_i"], same["B_i_first"])
+    meta = json.loads((out2 / "meta.json").read_text())
+    assert meta["reexecution"] == "live" and meta["named_out"] == [key] and meta["cells"] == 8 and meta["seed"] == 113 and json.loads((out / "meta.json").read_text())["named_out"] == []
+    assert first_md5 == {f: hashlib.md5((out / f).read_bytes()).hexdigest() for f in first_md5}                 # the first read stays as it was
+    with pytest.raises(SystemExit, match="read once"):                                                          # once per tag
+        noticeevent.run("t113", tag="live")
