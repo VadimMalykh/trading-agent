@@ -373,6 +373,11 @@ def cmd_histbook(args):
     histbook.main(args.action)
 
 
+def cmd_trainspan(args):
+    from . import trainspan
+    trainspan.main(args.action)
+
+
 def cmd_histmaker(args):
     from . import histmaker
     histmaker.main(args.action, args.sample, args.workers)
@@ -802,6 +807,10 @@ def main(argv=None):
     hb = sub.add_parser("histbook", help="R101: R99's frozen one-day short book read once on the members' history (PRE, F3+F4, F5's coins), taker, the pooled gate — "
                                          "score (F3+F4's forecast of the frozen file, validity 2) → read (validity, the three books, the gate, the ledger) → describe (see ft2/histbook.py)")
     hb.add_argument("action", choices=["score", "read", "describe"])
+    tsp = sub.add_parser("trainspan", help="R115: R99's frozen one-day short book read once on the training span (F1+F2's members) through the pre-history-only fit of the frozen recipe "
+                                           "(R105's W1 of B0, fitted again and checked identical), taker, pooled with R101's three printed rows — read (validity, the ledger row, the book, "
+                                           "the three words) → describe; FT2_COMMIT=<the commit's id> (see ft2/trainspan.py)")
+    tsp.add_argument("action", choices=["read", "describe"])
     hm = sub.add_parser("histmaker", help="R107: R101's saved positions resting instead of crossing, the paired difference per position under R93's four fill rules, read once — "
                                           "precheck (md5, the arithmetic; no trade file) → fetch (the legs' fates per sample → data/r107_tape/) → read (validity on all three, the sentence, the ledger, "
                                           "the described rows → output/histmaker/r107/; see ft2/histmaker.py)")
@@ -972,7 +981,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":
