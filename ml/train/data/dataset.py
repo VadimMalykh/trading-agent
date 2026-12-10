@@ -11,6 +11,8 @@ import torch
 from torch.utils.data import Dataset
 
 from config import (
+    BASKET_MIN_MEMBERS,
+    BASKET_NAME,
     CANDLE_INTERVAL,
     FEATURE_DIM,
     FLAT_THRESHOLD,
@@ -38,6 +40,7 @@ from data.features import (
     market_context_inputs,
     make_labels,
     make_labels_and_returns,
+    labels_from_return,
     labels_from_z,
     volnorm_z,
 )
@@ -791,6 +794,187 @@ def embargo_train_indices(
         return tr_idx
     val_start = int(times[va_idx].min())
     return tr_idx[times[tr_idx] < val_start - int(embargo_ns)]
+
+
+def split_at_ns(split_at: str) -> int:
+    """SPLIT_AT (ISO-8601; a naive stamp is UTC) -> epoch nanoseconds."""
+    ts = pd.Timestamp(split_at)
+    ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+    return int(ts.value)
+
+
+def split_at_indices(times: np.ndarray, at_ns: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Train = samples strictly before `at_ns`, validation = samples at or after it (X28).
+
+    A split by timestamp: unlike the sample-count fraction it cannot cut inside one
+    timestamp, and it puts the boundary at the same bar on series with different counts."""
+    order = np.argsort(times, kind="mergesort")
+    t_sorted = times[order]
+    return (
+        order[t_sorted < at_ns].astype(np.int64),
+        order[t_sorted >= at_ns].astype(np.int64),
+    )
+
+
+def _fmt_ns(ns: int) -> str:
+    return pd.Timestamp(int(ns), tz="UTC").strftime("%Y-%m-%d %H:%M")
+
+
+def build_basket_bundle(
+    bundle: M2IndexBundle,
+    split_ns: Optional[int] = None,
+    min_members: int = BASKET_MIN_MEMBERS,
+    name: str = BASKET_NAME,
+) -> M2IndexBundle:
+    """X28 (NEXT_TRAINING_PLAN §2): the per-pair bundle -> ONE series, the equal-weight basket.
+
+    Call AFTER the per-pair train-only normalisation has been applied to `bundle` in place:
+    the basket's value of a column at a bar is the mean of the members' z-scored values.
+    The caller then z-scores the basket once more (fit_norm_from_bundle /
+    apply_norm_to_bundle on the returned bundle with the basket's own train samples).
+
+    - Member at bar t: a pair with a feature row at t. Fewer than `min_members` members ->
+      t is not a basket bar (dropped from the series; counted).
+    - Inputs: for every column the same rule, the mean over the members.
+    - Forward return per horizon: the mean of the members' own forward returns; the label
+      is the unchanged fixed band on it (`labels_from_return`, the per-pair rule). A bar
+      where any member lacks a forward return at any horizon is not a sample.
+    - A sample is `seq_len` consecutive basket bars before row t, labelled at t — the
+      per-pair convention (feats[t - seq_len : t], label at t), so the lazy dataset is reused.
+    - `close` is a rebalanced equal-weight index (the cumulated mean of the members' one-bar
+      log returns): read by eval's momentum baseline only, in no label and no verdict.
+
+    Prints the one `Basket:` line (members, bars dropped, train / val counts, class shares).
+    """
+    series = bundle.series
+    keys = list(bundle.horizon_keys)
+    if not series:
+        raise SystemExit("BASKET: no pair series to average")
+    if LABEL_MODE != "fixed":
+        raise SystemExit(f"BASKET needs LABEL_MODE=fixed (the unchanged band), got {LABEL_MODE!r}")
+    if bundle.meta.get("require_book") or bundle.meta.get("ablated_features"):
+        raise SystemExit("BASKET is not defined with require_book / ablate_book")
+    for ser in series:
+        if ser.times.size > 1 and not np.all(np.diff(ser.times) > 0):
+            raise SystemExit(f"BASKET: {ser.pair} bar times are not strictly increasing")
+
+    grid = np.unique(np.concatenate([ser.times for ser in series]))
+    g, f_dim = int(grid.shape[0]), int(series[0].feats.shape[1])
+    fsum = np.zeros((g, f_dim), dtype=np.float64)
+    n_mem = np.zeros(g, dtype=np.int32)
+    rsum = {k: np.zeros(g, dtype=np.float64) for k in keys}
+    lacks = np.zeros(g, dtype=bool)
+    lr_sum = np.zeros(g, dtype=np.float64)
+    book_sum = np.zeros(g, dtype=np.int32)
+    for ser in series:
+        pos = np.searchsorted(grid, ser.times)          # exact: grid is the union of the times
+        fsum[pos] += ser.feats
+        n_mem[pos] += 1
+        has_all = np.ones(ser.times.shape[0], dtype=bool)
+        for k in keys:
+            has_all &= ser.labels[k] >= 0               # -1 <=> no forward return (fixed mode)
+            rsum[k][pos] += ser.returns[k].astype(np.float64)
+        lacks[pos] |= ~has_all
+        if ser.close is not None and ser.close.shape[0] > 1:
+            lr = np.zeros(ser.close.shape[0], dtype=np.float64)
+            lr[1:] = np.diff(np.log(np.maximum(ser.close, 1e-300)))
+            lr_sum[pos] += lr
+        if ser.book_present is not None:
+            book_sum[pos] += ser.book_present.astype(np.int32)
+
+    keep = n_mem >= int(min_members)
+    n_kept = n_mem[keep].astype(np.float64)
+    times = grid[keep]
+    t_len = int(times.shape[0])
+    feats = np.ascontiguousarray((fsum[keep] / n_kept[:, None]).astype(np.float32))
+    del fsum
+    lacks_k = lacks[keep]
+    thresholds = bundle.meta.get("flat_thresholds") or {}
+    labels: Dict[str, np.ndarray] = {}
+    returns: Dict[str, np.ndarray] = {}
+    for k in keys:
+        r = rsum[k][keep] / n_kept
+        r[lacks_k] = np.nan
+        th = float(thresholds.get(k, FLAT_THRESHOLD_PER_HORIZON.get(int(k), FLAT_THRESHOLD)))
+        labels[k] = labels_from_return(pd.Series(r), th).to_numpy(dtype=np.int64)
+        returns[k] = np.nan_to_num(r).astype(np.float32)
+    close = 100.0 * np.exp(np.cumsum(lr_sum[keep] / n_kept))
+    basket = PairSeries(
+        pair=name,
+        feats=feats,
+        labels=labels,
+        times=times,
+        returns=returns,
+        close=close,
+        book_present=book_sum[keep] == n_mem[keep],
+    )
+
+    valid = ~lacks_k
+    valid[: bundle.seq_len] = False
+    idx = np.nonzero(valid)[0]
+    n = int(idx.shape[0])
+    s_times = times[idx]
+    s_mem = n_mem[keep][idx]
+
+    def _count(m: np.ndarray) -> Dict[int, int]:
+        u, c = np.unique(s_mem[m], return_counts=True)
+        return {int(a): int(b) for a, b in zip(u, c)}
+
+    first_at = {}
+    for level in np.unique(n_mem[keep]):
+        first_at[int(level)] = _fmt_ns(times[np.argmax(n_mem[keep] == level)])
+    tr_m = s_times < split_ns if split_ns is not None else np.ones(n, dtype=bool)
+    va_m = ~tr_m
+
+    def _shares(m: np.ndarray) -> str:
+        out = []
+        for k in keys:
+            y = labels[k][idx[m]]
+            c = np.bincount(y, minlength=3).astype(np.float64)
+            c = c / max(c.sum(), 1.0)
+            out.append(f"{k}m {c[0]:.3f}/{c[1]:.3f}/{c[2]:.3f}")
+        return " ".join(out)
+
+    info = {
+        "name": name,
+        "members": [ser.pair for ser in series],
+        "min_members": int(min_members),
+        "weighting": "equal",
+        "n_bars": t_len,
+        "bars_dropped_under_min": int((~keep).sum()),
+        "first_bar_with_n_members": first_at,
+        "train_samples": int(tr_m.sum()),
+        "val_samples": int(va_m.sum()),
+        "train_members_per_sample": _count(tr_m),
+        "val_members_per_sample": _count(va_m),
+        "member_n_per_pair": dict(bundle.meta.get("n_per_pair") or {}),
+    }
+    print(
+        f"Basket: {name} = equal-weight mean of {len(series)} pairs' z-scored columns "
+        f"(members >= {min_members}) | bars {t_len:,}, dropped under {min_members}: "
+        f"{info['bars_dropped_under_min']:,} | first bar with n members "
+        + ", ".join(f"{k}: {v}" for k, v in first_at.items())
+        + f" | train samples {info['train_samples']:,} members {info['train_members_per_sample']} "
+        f"| val samples {info['val_samples']:,} members {info['val_members_per_sample']} "
+        f"| class shares down/flat/up train [{_shares(tr_m)}] val [{_shares(va_m)}]"
+    )
+
+    meta = dict(bundle.meta)
+    meta["basket"] = info
+    meta["n_per_pair"] = {name: n}
+    meta["n_samples"] = n
+    if n:
+        meta["time_min_ns"] = int(s_times.min())
+        meta["time_max_ns"] = int(s_times.max())
+    return M2IndexBundle(
+        series=[basket],
+        pair_i=np.zeros(n, dtype=np.int32),
+        t_i=idx.astype(np.int32),
+        times=s_times.copy(),
+        horizon_keys=keys,
+        seq_len=bundle.seq_len,
+        meta=meta,
+    )
 
 
 # Row-chunk size for streaming norm stats / normalization. Keeps transient

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,7 +36,9 @@ from config import (
 from data.dataset import (
     LazyMultiHorizonDataset,
     apply_norm_to_bundle,
+    build_basket_bundle,
     build_m2_index_bundle,
+    split_at_indices,
     fit_norm_from_bundle,
     horizon_bars,
     pair_ids_for_indices,
@@ -1068,7 +1071,39 @@ def main():
         candle_interval=eval_interval,
         feature_cols=eval_feature_cols,
     )
-    tr_idx, va_idx = split_from_meta(bundle.times, meta)
+    # X28 (NEXT_TRAINING_PLAN §2): a market-level checkpoint is re-scored on the series it was
+    # trained on, rebuilt from the CHECKPOINT (the same rule as candle_interval and
+    # feature_cols): the member pairs z-scored with the stored per-pair statistics, averaged
+    # into the one basket series, split at the stored timestamp. The basket's own statistics
+    # are `norm_stats` and go through the ordinary path below. Pair `BASKET` in the dump.
+    basket_meta = meta.get("basket")
+    if basket_meta:
+        if is_ensemble:
+            sys.exit("A BASKET checkpoint is not ensembled (NEXT_TRAINING_PLAN §2 X28).")
+        if max_rows is not None:
+            sys.exit("A BASKET checkpoint is not re-scored on a tail window (--tail-days).")
+        env_basket = os.environ.get("BASKET", "").strip()
+        env_split = os.environ.get("SPLIT_AT", "").strip()
+        if env_basket not in ("", "1") or (env_split and env_split != meta.get("split_at")):
+            sys.exit(
+                f"BASKET checkpoint (split_at={meta.get('split_at')}) against env "
+                f"BASKET={env_basket!r} SPLIT_AT={env_split!r} — refusing a mismatched re-score."
+            )
+        print(
+            f"Basket checkpoint: members={basket_meta.get('members')} "
+            f"min_members={basket_meta.get('min_members')} split_at={meta.get('split_at')}"
+        )
+        apply_norm_to_bundle(bundle, basket_meta["member_norm_stats"], report=True)
+        bundle = build_basket_bundle(
+            bundle,
+            int(meta["split_at_ns"]),
+            int(basket_meta["min_members"]),
+            str(basket_meta["name"]),
+        )
+        pairs = [str(basket_meta["name"])]
+        tr_idx, va_idx = split_at_indices(bundle.times, int(meta["split_at_ns"]))
+    else:
+        tr_idx, va_idx = split_from_meta(bundle.times, meta)
 
     # Each member normalizes with ITS OWN train-fit statistics, and those differ
     # between runs (the val split moves as collection continues, so no two runs fit

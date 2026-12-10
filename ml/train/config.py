@@ -255,6 +255,22 @@ SPLIT_EMBARGO = int(os.environ.get("SPLIT_EMBARGO", "0"))
 # never see a mask; the model class is unchanged. 0 = today's loop exactly. Recorded in the
 # checkpoint meta as `col_dropout_p`; printed as the `Col dropout:` line.
 COL_DROPOUT_P = float(os.environ.get("COL_DROPOUT_P", "0"))
+# X28 (NEXT_TRAINING_PLAN §2 X28): a market-level model. BASKET=1 trains on ONE series —
+# at each bar the equal-weight mean, over the member pairs, of their per-pair z-scored
+# columns, z-scored once more on the basket's training bars — against ONE label, the fixed
+# band on the equal-weight mean of the members' own forward returns
+# (data/dataset.build_basket_bundle). A bar with fewer than BASKET_MIN_MEMBERS members is
+# not a basket bar; the member rule, the minimum and the weighting are the registration's
+# and are constants here, not knobs. 0 = today's per-pair samples exactly.
+# SPLIT_AT (ISO-8601 UTC) replaces the 80/20 sample-count split by a timestamp: train is
+# every sample before it, validation every sample at or after it. Required with BASKET (the
+# basket's sample count differs from the per-pair one, so the fraction would move the
+# boundary off the control's); not honoured without it.
+# A BASKET checkpoint is NOT servable — serve.py refuses any checkpoint whose meta has it.
+BASKET = int(os.environ.get("BASKET", "0"))
+SPLIT_AT = os.environ.get("SPLIT_AT", "").strip()
+BASKET_MIN_MEMBERS = 9
+BASKET_NAME = "BASKET"
 # Patience raised: directional coverage kept climbing when the old run stopped.
 EARLY_STOP_PATIENCE = int(os.environ.get("EARLY_STOP_PATIENCE", "10"))
 # Gate used when ranking checkpoints (matches serve default)

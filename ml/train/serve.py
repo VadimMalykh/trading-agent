@@ -142,6 +142,10 @@ def unservable_reason(meta: dict) -> str | None:
     if meta.get("bybit_oi"):
         return (f"checkpoint not servable: trained with BYBIT_OI={meta['bybit_oi']} summed into oi / oi_chg, "
                 "and the collector has no Bybit poll (NEXT_TRAINING_PLAN §2 X27)")
+    # X28: a market-level checkpoint scores one averaged series, not a pair's own rows.
+    if meta.get("basket"):
+        return ("checkpoint not servable: trained on the BASKET series (the pairs' z-scored columns "
+                "averaged), not on per-pair rows (NEXT_TRAINING_PLAN §2 X28)")
     return None
 
 

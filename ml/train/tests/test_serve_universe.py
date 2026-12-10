@@ -36,6 +36,10 @@ def main() -> None:
     assert serve.unservable_reason({"archive_oi": "83c85bd7", "bybit_oi": None}) is None
     reason = serve.unservable_reason({"archive_oi": "83c85bd7", "bybit_oi": "bbbbbbbb"})
     assert reason and "not servable" in reason and "bbbbbbbb" in reason
+    # X28: a market-level (BASKET) checkpoint is refused too; `basket: None` is not.
+    assert serve.unservable_reason({"basket": None, "split_at": None}) is None
+    reason = serve.unservable_reason({"basket": {"name": "BASKET", "members": ["BTCUSDT"]}})
+    assert reason and "not servable" in reason and "BASKET" in reason
 
     print("PASS test_serve_universe")
 

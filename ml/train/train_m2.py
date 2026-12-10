@@ -39,6 +39,9 @@ from config import (
     CLS_LABEL_SMOOTHING,
     CLS_WEIGHT_CLIP,
     CLS_WEIGHT_MODE,
+    BASKET,
+    BASKET_MIN_MEMBERS,
+    BASKET_NAME,
     COL_DROPOUT_P,
     DIR_LOSS_WEIGHT,
     DIR_MAG_WEIGHT,
@@ -70,6 +73,7 @@ from config import (
     SEL_NET_WEIGHT,
     SEED,
     SEQ_LEN,
+    SPLIT_AT,
     SPLIT_EMBARGO,
     TRAIN_FRACTION,
     VAL_FRACTION,
@@ -77,6 +81,7 @@ from config import (
     WEIGHT_DECAY,
 )
 from data.dataset import BAR_MINUTES_BY_INTERVAL, embargo_train_indices
+from data.dataset import build_basket_bundle, split_at_indices, split_at_ns
 from data.dataset import (
     LazyMultiHorizonDataset,
     apply_norm_to_bundle,
@@ -552,6 +557,40 @@ def main():
     feat_mb = sum(s.feats.nbytes for s in bundle.series) / (1024 * 1024)
     print(f"Feature matrices in RAM: {feat_mb:.1f} MiB (lazy windows — not full N×seq×F)")
 
+    # X28 (NEXT_TRAINING_PLAN §2): the market-level series. The per-pair matrices are
+    # z-scored with their own train-only statistics (train = bars before SPLIT_AT), then
+    # averaged across the members into ONE series; from here on `bundle` is that series and
+    # the code below (split, class balance, norm fit, loaders) runs on it unchanged — the
+    # basket's own train-only z-score is the ordinary fit/apply further down.
+    basket_split_ns = None
+    member_norm_stats = None
+    if BASKET:
+        if not SPLIT_AT:
+            sys.exit("BASKET=1 needs SPLIT_AT (ISO-8601 UTC): the 80/20 sample-count split "
+                     "would move the boundary off the control's (NEXT_TRAINING_PLAN §2 X28).")
+        if args.require_book or args.ablate_book or SPLIT_EMBARGO or VAL_OFFSET or TRAIN_FRACTION \
+                or args.val_offset or args.train_frac:
+            sys.exit("BASKET=1 is registered without require_book / ablate_book / SPLIT_EMBARGO / "
+                     "fold variables (NEXT_TRAINING_PLAN §2 X28).")
+        basket_split_ns = split_at_ns(SPLIT_AT)
+        pp_tr_idx, _pp_va_idx = split_at_indices(bundle.times, basket_split_ns)
+        if pp_tr_idx.shape[0] == 0 or _pp_va_idx.shape[0] == 0:
+            sys.exit(f"SPLIT_AT={SPLIT_AT} leaves an empty side on the per-pair samples.")
+        print(f"Basket members: per-pair train-only z-score on bars before SPLIT_AT={SPLIT_AT} "
+              f"(per-pair train={pp_tr_idx.shape[0]} val={_pp_va_idx.shape[0]})")
+        member_norm_stats = fit_norm_from_bundle(bundle, pp_tr_idx)
+        apply_norm_to_bundle(bundle, member_norm_stats)
+        bundle = build_basket_bundle(bundle, basket_split_ns, BASKET_MIN_MEMBERS, BASKET_NAME)
+        meta = bundle.meta
+        meta["basket"]["member_norm_stats"] = member_norm_stats
+        meta["split_at"] = SPLIT_AT
+        meta["split_at_ns"] = int(basket_split_ns)
+    elif SPLIT_AT:
+        sys.exit("SPLIT_AT is honoured only with BASKET=1; unset it or set BASKET=1.")
+    else:
+        meta["basket"] = None
+        meta["split_at"] = None
+
     n = bundle.n_samples
     if n < 50:
         print("Not enough samples (need ~50+). Collect more data, then re-run.")
@@ -575,7 +614,12 @@ def main():
             f"train_frac={train_frac} + val_frac={val_frac} + val_offset={val_offset} "
             "exceeds 1; this fold's train window would be truncated by the start of history."
         )
-    if val_offset > 0.0 or train_frac > 0.0:
+    if BASKET:
+        tr_idx, va_idx = split_at_indices(bundle.times, basket_split_ns)
+        split_kind = "split_at"
+        if tr_idx.shape[0] == 0 or va_idx.shape[0] == 0:
+            sys.exit(f"SPLIT_AT={SPLIT_AT} leaves an empty side on the basket samples.")
+    elif val_offset > 0.0 or train_frac > 0.0:
         tr_idx, va_idx = time_split_indices_window(
             bundle.times, val_frac, val_offset, train_frac
         )
@@ -646,7 +690,7 @@ def main():
     norm_stats = fit_norm_from_bundle(bundle, tr_idx)
     apply_norm_to_bundle(bundle, norm_stats)
     meta["norm_stats"] = norm_stats
-    meta["norm"] = "train_only_per_pair"
+    meta["norm"] = "basket_two_stage_train_only" if BASKET else "train_only_per_pair"
     meta["val_fraction"] = val_frac
     meta["val_offset"] = val_offset
     meta["train_fraction"] = train_frac
@@ -660,7 +704,7 @@ def main():
     meta["val_end"] = _ns_to_iso(int(t_va.max()))
 
     p_va = pair_ids_for_indices(bundle, va_idx)
-    val_pair_counts = {p: int(np.sum(p_va == p)) for p in pairs}
+    val_pair_counts = {p: int(np.sum(p_va == p)) for p in ([BASKET_NAME] if BASKET else pairs)}
     print(f"Val samples per pair: {val_pair_counts}")
 
     loader_kw = dict(

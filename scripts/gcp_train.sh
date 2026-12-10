@@ -195,6 +195,7 @@ LABEL_MODE TB_TP_MULT TB_SL_MULT TB_VOL_WINDOW TB_MIN_BARRIER \
 VN_VOL_WINDOW VN_MIN_SIGMA VN_CALIB_END \
 CANDLE_INTERVAL FEATURE_GROUPS ARCHIVE_OI ARCHIVE_OI_SHIFT_MIN OI_JOIN_AT_CLOSE ARCHIVE_DEPTH ARCHIVE_PREM \
 BYBIT_OI BYBIT_OI_SHIFT_MIN \
+BASKET SPLIT_AT \
 NORM_DEGENERATE_STD NORM_CLIP NORM_LEGACY_BROKEN_STD \
 BOOK_MAX_AGE_MIN TRADES_MAX_AGE_MIN FUNDING_OI_MAX_AGE_MIN \
 GATE_THRESHOLD SERVE_TARGET_COVERAGE \
@@ -278,6 +279,28 @@ if [[ -z "$EVAL_ONLY_CKPT" ]]; then
   _recipe_cmp ARCHIVE_DEPTH       ""                                    "${ARCHIVE_DEPTH:-}"
   _recipe_cmp ARCHIVE_PREM        ""                                    "${ARCHIVE_PREM:-}"
   _recipe_cmp BYBIT_OI            ""                                    "${BYBIT_OI:-}"
+  _recipe_cmp BASKET              "0"                                   "${BASKET:-0}"
+  _recipe_cmp SPLIT_AT            ""                                    "${SPLIT_AT:-}"
+
+  # X28: the market-level series is split by timestamp (its sample count differs from the
+  # per-pair one, so the 80/20 fraction would move the boundary off the control's), and
+  # SPLIT_AT means nothing without it. Refused here, before a VM exists.
+  if [[ "${BASKET:-0}" != "0" && -z "${SPLIT_AT:-}" ]]; then
+    echo ""
+    echo "ERROR: BASKET=${BASKET} needs SPLIT_AT=<ISO-8601 UTC> (NEXT_TRAINING_PLAN.md §2 X28)."
+    exit 1
+  fi
+  if [[ "${BASKET:-0}" == "0" && -n "${SPLIT_AT:-}" ]]; then
+    echo ""
+    echo "ERROR: SPLIT_AT is honoured only with BASKET=1 (NEXT_TRAINING_PLAN.md §2 X28)."
+    exit 1
+  fi
+  if [[ "${BASKET:-0}" != "0" && ( -n "${VAL_OFFSET:-}" || -n "${TRAIN_FRACTION:-}" || "${SPLIT_EMBARGO:-0}" != "0" ) ]]; then
+    echo ""
+    echo "ERROR: BASKET is registered without fold variables or SPLIT_EMBARGO"
+    echo "       (NEXT_TRAINING_PLAN.md §2 X28)."
+    exit 1
+  fi
 
   # X27: Bybit's open interest is summed into the archive-filled series at the bar's close,
   # known 5 minutes after its stamp. Any other combination is refused before a VM exists.

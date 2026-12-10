@@ -10,12 +10,18 @@ The statistic (`stat_at`) is the registered one: the top-coverage bars by confid
 (tie-inclusive, backtest.coverage_threshold), and among those whose basket label is not flat
 the share where the side equals the label.
 
-The read of X28's own runs (`m3 basket read`) is part of prerequisite 1 and is not written yet.
+`m3 basket read --runs s1=<run_id>,s2=<run_id>,s3=<run_id>` is the read of X28's own runs,
+once, after all three are accepted: the validity checks first (a failure prints no verdict
+number), then the three plateau means from the logs' per-epoch `sel@cov0.05 dir_acc` against
+the control's six, the bar `max(0.015, 2 × SE)`, the verdict, the secondary and the described
+rows. The logs are read from `output/basket/logs/X28_<seed>.log` (the analysis image mounts
+`ml/train` only — copy them there from `logs/`).
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -29,6 +35,11 @@ MIN_MEMBERS = 9
 COV_VERDICT, COV_SECONDARY, COV_DESCRIBED = 0.05, 0.02, (0.02, 0.10)
 BPS = 1e4
 OUT_DIR = "output/basket"
+LOG_DIR = os.path.join(OUT_DIR, "logs")
+BASKET_PAIR = "BASKET"            # config.BASKET_NAME — the pseudo-pair of an X28 dump
+PLATEAU_BAND = 0.02               # NEXT_TRAINING_PLAN §0.3: epochs with loss_va within 0.02 of the run's minimum
+BAR_FLOOR = 0.015                 # the registration: B = max(0.015, 2 × SE)
+SHORT_PLATEAU = 5                 # described: under 5 epochs is the memorisation shape
 # The six X8″ runs (s1–s3 2026-10-01 → 03, s4–s6 2026-10-17), the registration's control.
 CONTROL_RUNS = {
     "s1": "20261001T155917Z", "s2": "20261002T053534Z", "s3": "20261003T191545Z",
@@ -117,14 +128,235 @@ def run_control(runs: dict[str, str] | None = None) -> int:
     return 0
 
 
+# --- the read of X28's own runs ------------------------------------------------------------
+
+_EPOCH_RE = re.compile(
+    r"^epoch (\d+)\s+loss_tr=([0-9.]+) loss_va=([0-9.]+)\s.*?"
+    r"sel@cov([0-9.]+) dir_acc=([0-9.]+) lb=[0-9.]+ n_dir=(\d+)")
+
+
+def parse_epochs(text: str) -> pd.DataFrame:
+    """A run log → one row per epoch: loss_va, the per-epoch `sel@cov0.05 dir_acc`, n_dir, and
+    whether that epoch's checkpoint was saved (the last saved epoch is the selected one).
+    Lines carry whatever prefix the log fetch left; the patterns anchor after stripping it."""
+    rows, last = [], None
+    for raw in text.splitlines():
+        line = raw[raw.find("epoch "):] if "epoch " in raw and "loss_tr=" in raw else raw
+        m = _EPOCH_RE.match(line)
+        if m:
+            last = {"epoch": int(m.group(1)), "loss_va": float(m.group(3)), "cov": float(m.group(4)),
+                    "dir_acc": float(m.group(5)), "n_dir": int(m.group(6)), "saved": False}
+            rows.append(last)
+        elif last is not None and "saved → " in raw:
+            last["saved"] = True
+    e = pd.DataFrame(rows)
+    if e.empty:
+        raise SystemExit("no epoch lines found in the log")
+    if not np.allclose(e["cov"], COV_VERDICT):
+        raise SystemExit(f"the log's selection coverage is {sorted(e['cov'].unique())}, not {COV_VERDICT}")
+    if e["epoch"].tolist() != list(range(1, len(e) + 1)):
+        raise SystemExit(f"epoch lines are not 1..n in order: {e['epoch'].tolist()}")
+    if not e["saved"].any():
+        raise SystemExit("no `saved →` line in the log")
+    return e
+
+
+def log_numbers(e: pd.DataFrame) -> dict:
+    """X28's number for one run: the mean of dir_acc over the plateau epochs (loss_va within
+    PLATEAU_BAND of the run's minimum); beside it the selected epoch's value and the
+    all-epoch mean."""
+    plateau = e[e["loss_va"] <= e["loss_va"].min() + PLATEAU_BAND + 1e-12]
+    sel = e[e["saved"]].iloc[-1]
+    return {"n_epochs": int(len(e)), "plateau_epochs": plateau["epoch"].tolist(), "plateau_len": int(len(plateau)),
+            "plateau_mean": float(plateau["dir_acc"].mean()), "all_epoch_mean": float(e["dir_acc"].mean()),
+            "selected_epoch": int(sel["epoch"]), "selected_dir_acc": float(sel["dir_acc"]),
+            "selected_n_dir": int(sel["n_dir"])}
+
+
+def x28_frame(rows: pd.DataFrame) -> pd.DataFrame:
+    """An X28 dump's 240m rows (one pseudo-pair) → the control's frame shape: per bar the
+    model's own side and confidence, the basket return it was labelled from, and the label
+    rebuilt from that return under the unchanged band."""
+    r = rows[rows["pair"].astype(str) == BASKET_PAIR]
+    if len(r) != len(rows) or r["ts"].duplicated().any():
+        raise SystemExit(f"an X28 dump holds one row per bar for pair {BASKET_PAIR} and nothing else")
+    b = pd.DataFrame({"ts": r["ts"].to_numpy(np.int64), "side": r["side"].to_numpy(np.int64),
+                      "conf": r["conf"].to_numpy(np.float64), "p_up": r["p_up"].to_numpy(np.float64),
+                      "fwd_ret": r["fwd_ret"].to_numpy(np.float64), "y3": r["y3"].to_numpy(np.int64)})
+    b = b.sort_values("ts", kind="mergesort").reset_index(drop=True)
+    b["y"] = np.where(b["fwd_ret"] > FLAT_BAND, 1, np.where(b["fwd_ret"] < -FLAT_BAND, -1, 0))
+    return b
+
+
+def validity(b: pd.DataFrame, ctrl: pd.DataFrame, log: dict) -> list[str]:
+    """The registration's checks (1) and (2); returns the failures (empty = valid).
+    (1) the dump sits on exactly the control's validation basket bars and its fwd_ret is the
+        mean of the control dump's per-pair fwd_ret at every bar to float32 precision (the
+        dump's own label column agrees with the band on that return away from the band's edge);
+    (2) the statistic recomputed from the dump equals the log's selected-epoch value to 0.001."""
+    fails = []
+    ts, cts = b["ts"].to_numpy(np.int64), ctrl["ts"].to_numpy(np.int64)
+    if not np.array_equal(ts, cts):
+        fails.append(f"(1) bars differ: dump {len(ts):,}, control {len(cts):,}, "
+                     f"in common {len(np.intersect1d(ts, cts)):,}")
+    else:
+        gap = np.abs(b["fwd_ret"].to_numpy() - ctrl["fwd_ret"].to_numpy())
+        tol = 1e-7                                   # float32 precision on returns well under 1
+        if (gap > tol).any():
+            fails.append(f"(1) fwd_ret differs from the control's member mean on {int((gap > tol).sum()):,} bars "
+                         f"(max gap {gap.max():.3g})")
+        y3 = b["y3"].to_numpy() - 1
+        edge = np.abs(np.abs(ctrl["fwd_ret"].to_numpy()) - FLAT_BAND) <= 1e-6
+        bad = (y3 != ctrl["y"].to_numpy()) & ~edge
+        if bad.any():
+            fails.append(f"(1) the dump's label differs from the band on the control's basket return on {int(bad.sum()):,} bars")
+    v = stat_at(b, COV_VERDICT)
+    if not abs(v["dir_acc"] - log["selected_dir_acc"]) <= 0.001 + 1e-9:   # the log prints 3 decimals
+        fails.append(f"(2) dump statistic {v['dir_acc']:.4f} against the log's selected epoch "
+                     f"{log['selected_dir_acc']:.3f} (epoch {log['selected_epoch']})")
+    return fails
+
+
+def verdict(x28: list[float], control: list[float]) -> dict:
+    """MOVED / WORSE / FLAT by the registered rule: the difference of the means against
+    B = max(0.015, 2 × SE), SE = sqrt(sd_x28² / n_x28 + sd_control² / n_control) on the measured
+    seed sds; MOVED also needs every X28 seed above the control's mean."""
+    a, c = np.asarray(x28, np.float64), np.asarray(control, np.float64)
+    se = float(np.sqrt(a.std(ddof=1) ** 2 / len(a) + c.std(ddof=1) ** 2 / len(c)))
+    bar = max(BAR_FLOOR, 2 * se)
+    diff = float(a.mean() - c.mean())
+    if diff >= bar and bool((a > c.mean()).all()):
+        word = "MOVED"
+    elif diff <= -bar:
+        word = "WORSE"
+    else:
+        word = "FLAT"
+    return {"x28_mean": float(a.mean()), "x28_sd": float(a.std(ddof=1)), "control_mean": float(c.mean()),
+            "control_sd": float(c.std(ddof=1)), "diff": diff, "se": se, "bar": bar,
+            "every_seed_above_control_mean": bool((a > c.mean()).all()), "verdict": word,
+            "margin_over_bar_in_se": float((abs(diff) - bar) / se) if se > 0 else float("nan")}
+
+
+def paired_day_difference(x: pd.DataFrame, c: pd.DataFrame, coverage: float) -> dict:
+    """Described: both families' seed-averaged signed calls on the same bars, each cut at its
+    own top-`coverage`; per UTC day the mean of (hit − miss) over the gated directional bars
+    of each, the difference of the two daily series and its day-level standard error."""
+    out = {}
+    for name, f in (("x28", x), ("control", c)):
+        th = coverage_threshold(f["signed"].abs().to_numpy(np.float64), coverage)
+        g = f[(f["signed"].abs() >= th) & (f["y"] != 0)]
+        hit = np.where(np.sign(g["signed"]) == g["y"], 1.0, -1.0)
+        day = pd.to_datetime(g["ts"], unit="ns", utc=True).dt.floor("D")
+        out[name] = pd.Series(hit, index=day.to_numpy()).groupby(level=0).mean()
+    j = pd.concat(out, axis=1).dropna()
+    d = j["x28"] - j["control"]
+    return {"coverage": coverage, "n_days": int(len(d)), "mean": float(d.mean()) if len(d) else float("nan"),
+            "se": float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else float("nan")}
+
+
+def run_read(runs: dict[str, str], log_dir: str = LOG_DIR, control_runs: dict[str, str] | None = None) -> int:
+    control_runs = control_runs or CONTROL_RUNS
+    if len(runs) != 3:
+        raise SystemExit(f"the registration reads three seeds, got {len(runs)}: {sorted(runs)}")
+    os.makedirs(OUT_DIR, exist_ok=True)
+    # the control, recomputed from its own dumps (prerequisite 2's numbers must come back)
+    ctrl, ctrl_pairs = {}, {}
+    for seed, run_id in control_runs.items():
+        ctrl[seed], ctrl_pairs[seed] = basket_frame(dumps.load(run_id, seed=seed).at(HORIZON))
+    c_ref = next(iter(ctrl.values()))
+    c_acc = [stat_at(b, COV_VERDICT)["dir_acc"] for b in ctrl.values()]
+    c_sec = [traded_gross_bps(b, ctrl_pairs[s], COV_SECONDARY)["gross_bps"] for s, b in ctrl.items()]
+
+    per, frames, fails = {}, {}, []
+    for seed, run_id in runs.items():
+        path = os.path.join(log_dir, f"X28_{seed}.log")
+        if not os.path.exists(path):
+            raise SystemExit(f"missing {path} — copy logs/X28_{seed}.log there (the image mounts ml/train only)")
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        if run_id not in text:
+            raise SystemExit(f"{path} does not name run {run_id} — the log is not this run's")
+        log = log_numbers(parse_epochs(text))
+        b = x28_frame(dumps.load(run_id, seed=seed).at(HORIZON))
+        f = validity(b, c_ref, log)
+        fails += [f"{seed} {run_id}: {x}" for x in f]
+        per[seed], frames[seed] = {"run_id": run_id, "log": log}, b
+
+    L = ["=" * 96, "X28 READ — the market-level model against the six X8″ dumps' basket-averaged call "
+         f"(240m, cov {COV_VERDICT}, band ±{FLAT_BAND:.3f})"]
+    L.append(f"control recomputed: {' / '.join(f'{a:.4f}' for a in c_acc)} → mean {np.mean(c_acc):.4f}, "
+             f"sd {np.std(c_acc, ddof=1):.4f}; {len(c_ref):,} validation basket bars")
+    if fails:
+        L += ["", "VALIDITY FAILED — VOID, no verdict number is printed:"] + [f"  {x}" for x in fails]
+        text = "\n".join(L)
+        print(text)
+        with open(os.path.join(OUT_DIR, "read_void.md"), "w") as fh:
+            fh.write(text + "\n")
+        return 2
+    L.append("validity: PASS — (1) every dump on the control's bars with the control's basket return; "
+             "(2) each dump's statistic equals its log's selected epoch to 0.001")
+    L.append("")
+    x_sec = []
+    for seed, o in per.items():
+        b, log = frames[seed], o["log"]
+        o["dump_stat"] = stat_at(b, COV_VERDICT)
+        # the secondary: X28's top-2 % call traded on every member, per-pair rows from the control dumps
+        o["secondary"] = traded_gross_bps(b, next(iter(ctrl_pairs.values())), COV_SECONDARY)
+        o["described"] = [stat_at(b, c) for c in COV_DESCRIBED]
+        x_sec.append(o["secondary"]["gross_bps"])
+        L.append(f"{seed} {o['run_id']}: plateau mean {log['plateau_mean']:.4f} over {log['plateau_len']} epochs"
+                 f"{' (SHORT — the memorisation shape)' if log['plateau_len'] < SHORT_PLATEAU else ''} | "
+                 f"selected epoch {log['selected_epoch']} {log['selected_dir_acc']:.3f} (dump {o['dump_stat']['dir_acc']:.4f}, "
+                 f"n_dir {o['dump_stat']['n_dir']:,}) | all-epoch mean {log['all_epoch_mean']:.4f} of {log['n_epochs']} | "
+                 f"secondary {o['secondary']['gross_bps']:+.2f} bps gross ({o['secondary']['n_pair_trades']:,} pair-trades) | "
+                 + ", ".join(f"@{x['coverage']} {x['dir_acc']:.4f}" for x in o["described"]))
+    v = verdict([o["log"]["plateau_mean"] for o in per.values()], c_acc)
+    L.append("")
+    L.append(f"X28 {v['x28_mean']:.4f} (sd {v['x28_sd']:.4f}, n=3) − control {v['control_mean']:.4f} (sd {v['control_sd']:.4f}, n={len(c_acc)}) "
+             f"= {v['diff']:+.4f}; SE {v['se']:.4f}, bar max({BAR_FLOOR}, 2 × SE) = {v['bar']:.4f}; "
+             f"every X28 seed above the control's mean: {v['every_seed_above_control_mean']}")
+    word = v["verdict"]
+    sec_x, sec_c = float(np.mean(x_sec)), float(np.mean(c_sec))
+    if word == "MOVED" and sec_x < sec_c:
+        word = "MOVED-BUT-NOT-EARNING"
+    L.append(f"VERDICT: {word}" + (f" (margin over the bar {v['margin_over_bar_in_se']:+.2f} SE — under one SE means "
+                                   "three more seeds first, WALKFORWARD §10.4)" if v["verdict"] == "MOVED" else ""))
+    L.append(f"secondary (qualifies a MOVED only): X28 {sec_x:+.2f} bps against the control's {sec_c:+.2f}")
+    # described, no verdict: the two families' seed-averaged signed calls on the same bars
+    xs = np.mean([b["p_up"].to_numpy() - 0.5 for b in frames.values()], axis=0)
+    cs = np.mean([b["p_up"].to_numpy() - 0.5 for b in ctrl.values()], axis=0)
+    xf = pd.DataFrame({"ts": c_ref["ts"], "signed": xs, "y": c_ref["y"]})
+    cf = pd.DataFrame({"ts": c_ref["ts"], "signed": cs, "y": c_ref["y"]})
+    pd_ = paired_day_difference(xf, cf, COV_VERDICT)
+    share = c_ref["y"].value_counts(normalize=True).to_dict()
+    L.append("")
+    L.append(f"described: correlation of the two families' seed-averaged signed confidence {float(np.corrcoef(xs, cs)[0, 1]):+.3f}; "
+             f"day-clustered paired difference of hit − miss at cov {COV_VERDICT} {pd_['mean']:+.4f} (se {pd_['se']:.4f}, {pd_['n_days']} days); "
+             f"label shares down {share.get(-1, 0):.3f} / flat {share.get(0, 0):.3f} / up {share.get(1, 0):.3f}")
+    text = "\n".join(L)
+    print(text)
+    with open(os.path.join(OUT_DIR, "read.md"), "w") as fh:
+        fh.write(text + "\n")
+    with open(os.path.join(OUT_DIR, "read.json"), "w") as fh:
+        json.dump({"runs": per, "control": c_acc, "verdict": {**v, "word": word}, "secondary": {"x28": sec_x, "control": sec_c},
+                   "paired_day_difference": pd_}, fh, indent=1)
+    return 0
+
+
 def add_parser(sub) -> None:
     ap = sub.add_parser("basket", help="X28 — the market-level model's control (NEXT_TRAINING_PLAN §2 X28)")
     s = ap.add_subparsers(dest="job", required=True)
     s.add_parser("control", help="prerequisite 2: the six X8″ dumps' basket-averaged call on the basket label")
+    r = s.add_parser("read", help="the read of X28's three runs against the control — once, after all three are accepted")
+    r.add_argument("--runs", required=True, help="s1=<run_id>,s2=<run_id>,s3=<run_id>")
+    r.add_argument("--log-dir", default=LOG_DIR, help=f"where X28_<seed>.log sit (default {LOG_DIR})")
     ap.set_defaults(fn=_main)
 
 
 def _main(args) -> int:
     if args.job == "control":
         return run_control()
+    if args.job == "read":
+        runs = dict(kv.split("=", 1) for kv in args.runs.split(",") if kv.strip())
+        return run_read(runs, args.log_dir)
     raise SystemExit(f"unknown job {args.job}")
