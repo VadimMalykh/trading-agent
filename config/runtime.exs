@@ -152,6 +152,20 @@ if config_env() != :test do
   config :fluxtrader,
          :policy_pair_filter,
          System.get_env("POLICY_PAIR_FILTER", "false") in ~w(true 1 yes)
+
+  # M3_5 §4.7's switch, in the environment the VM actually runs.
+  #
+  # 🔴 Built 2026-11-09 inside the `:prod` block above only, while the container runs under
+  # MIX_ENV=dev (the same defect as the credentials, 2026-09-10): `MAX_DAILY_LOSS_PCT=off`
+  # in the VM's `.env` was never read, and the sixth start's first deploy (2026-12-10
+  # 19:25 UTC) came up with `risk.daily_loss_limit: -50.0`. Read here whenever the variable
+  # is set; unset leaves config.exs's 0.05. "off" -> nil = the clause skipped.
+  case System.get_env("MAX_DAILY_LOSS_PCT") do
+    nil -> :ok
+    "" -> :ok
+    "off" -> config :fluxtrader, :trading, max_daily_loss_pct: nil
+    v -> config :fluxtrader, :trading, max_daily_loss_pct: String.to_float(v)
+  end
 end
 
 # Magic-link sign-in for the web UI (`FluxTraderWeb.Auth`). On iff AUTH_ALLOWED_EMAILS is
