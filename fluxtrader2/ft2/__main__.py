@@ -818,7 +818,7 @@ def main(argv=None):
     tsp.add_argument("action", choices=["read", "describe"])
     hgb = sub.add_parser("hedgebuy", help="DH4: the hedge a book can buy — per day of the book's four historical samples the statistic's basket against BTC, BTC + ETH, the twelve "
                                            "and the day's sixty (drift, tracking sd, funding, a round trip's cost); market series only, one run (see ft2/hedgebuy.py)")
-    hgb.add_argument("action", choices=["run"])
+    hgb.add_argument("action", choices=["run", "du1"], help="run: DH4 (one run); du1: the split of the basket's outside names and the ONE re-pricing of the saved positions' hedge leg (decision DU, one run)")
     hm = sub.add_parser("histmaker", help="R107: R101's saved positions resting instead of crossing, the paired difference per position under R93's four fill rules, read once — "
                                           "precheck (md5, the arithmetic; no trade file) → fetch (the legs' fates per sample → data/r107_tape/) → read (validity on all three, the sentence, the ledger, "
                                           "the described rows → output/histmaker/r107/; see ft2/histmaker.py)")

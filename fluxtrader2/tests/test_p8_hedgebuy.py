@@ -170,3 +170,135 @@ def test_a_validity_failure_prints_no_number(monkeypatch, tmp_path, capsys, faul
     out = tmp_path / "out"
     assert e.value.code == 2 and json.loads((out / "validity.json").read_text())["status"] == "FAIL"
     assert not (out / "read.md").exists() and not (out / "days.parquet").exists() and "DRIFT" not in capsys.readouterr().out
+
+
+# ---- DU1: the split of the basket's outside names and the one re-pricing of the saved positions' hedge leg (planted only) ----------------
+def test_group_masks_by_hand():
+    names = ["A", "B", "C", "D", "E"]
+    b0, b1, b2 = (T0 + pd.Timedelta(days=30 * i) for i in range(3))
+    L = pd.DataFrame({"block": [b0, b0, b1, b1, b2, b2, b2], "symbol": ["A", "B", "B", "C", "A", "D", "C"]})     # E is never a member
+    days = pd.DatetimeIndex([b0 - pd.Timedelta(days=1), b0, b1 + pd.Timedelta(days=3), b2])
+    G = hg.group_masks(L, days, names)
+    assert not any(G[k].iloc[0].any() for k in G)                                                               # before the first block: nobody
+    assert list(G["IN"].iloc[1]) == [True, True, False, False, False] and list(G["NOT YET"].iloc[1]) == [False, False, True, True, False]
+    assert list(G["IN"].iloc[2]) == [False, True, True, False, False]
+    assert list(G["RETURNS"].iloc[2]) == [True, False, False, False, False] and list(G["NOT YET"].iloc[2]) == [False, False, False, True, False]
+    assert list(G["GONE"].iloc[3]) == [False, True, False, False, False] and not G["RETURNS"].iloc[3].any() and not G["NOT YET"].iloc[3].any()
+    assert (G["PAST"] == (G["RETURNS"] | G["GONE"])).all().all() and not (G["IN"] & (G["PAST"] | G["NOT YET"])).any().any()
+    assert (G["IN"].to_numpy() == hg.block_mask(L, days, names).to_numpy()).all() and not G["NOT YET"]["E"].any()
+
+
+def test_split_contributions_add_up_to_the_gap():
+    names = [f"N{i}" for i in range(10)]                                                                        # the panel holds the list's names and no other
+    rng = np.random.default_rng(3)
+    days = 60
+    c = closes(names, days + 1, {n: 100 * np.exp(np.cumsum(rng.normal(0, 0.02, days + 1))) for n in names})
+    L = pd.DataFrame({"block": [T0] * 6 + [T0 + pd.Timedelta(days=30)] * 6, "symbol": names[:6] + names[4:10]})
+    D = hg.split_days("pre", L, c, T0, T0 + pd.Timedelta(days=days))
+    assert len(D) == 60 and (D["n_IN"] == 6).all()
+    np.testing.assert_allclose(D["c_NOT YET"] + D["c_PAST"], D["B"] - D["B60"], atol=1e-12)
+    np.testing.assert_allclose(D["c_RETURNS"] + D["c_GONE"], D["c_PAST"], atol=1e-12)
+    first, second = D.iloc[0], D.iloc[45]
+    assert (first["n_NOT YET"], first["n_PAST"]) == (4, 0) and (second["n_NOT YET"], second["n_PAST"], second["n_GONE"]) == (0, 4, 4)
+    R = hg.day_returns(c, T0, T0 + pd.Timedelta(days=days))
+    assert np.isnan(first["d_NOT YET"]) and D["d_PAST"].iloc[:30].isna().all()                                   # under five names: no mean
+    assert first["c_NOT YET"] == pytest.approx(float((R.iloc[0][names[6:10]] - R.iloc[0][names[:6]].mean()).sum() / 10))
+    assert second["d_KNOWN"] == pytest.approx(float(R.iloc[45][names[:10]].mean() - R.iloc[45][names[4:10]].mean()))
+    t = hg.split_table(D.assign(year=2024), "all")
+    assert set(t["group"]) == {*hg.GROUPS, "KNOWN"} and t["gap"].iloc[0] == pytest.approx(float((D["B"] - D["B60"]).mean() * 1e4))
+    assert t.set_index("group").loc[["NOT YET", "PAST"], "contribution"].sum() == pytest.approx(t["gap"].iloc[0])
+
+
+def planted_du1(monkeypatch, tmp_path, tamper=None):
+    """DH4's planted run first (its days.parquet is what DU1 must reproduce), then per sample: saved fills priced by `backtest.basket`
+    on the planted panel, their gate.json, a forecast file of names only."""
+    from ft2 import backtest as bt
+    names, S = planted(monkeypatch, tmp_path)
+    hg.run()
+    monkeypatch.setattr(hg, "OUT_DU1", tmp_path / "du1")
+    monkeypatch.setattr(hg, "DH4_DAYS_MD5", hashlib.md5((tmp_path / "out" / "days.parquet").read_bytes()).hexdigest())
+    mids = {s: S[s][0] + pd.Timedelta(days=20) for s in S}
+    monkeypatch.setattr(hg, "mids", lambda: mids)
+    fills, fcs, hand = {}, {}, {}
+    for s in hg.SAMPLES:
+        start, end = S[s]
+        close = hg.ceiling.panel(sorted(names), end, start)["close"]
+        px = close.to_numpy()
+        rows = []
+        for d in range(36):
+            t = start + pd.Timedelta(days=d)
+            block = names[:6] if d < 30 else names[2:]
+            for k, hold in ((d % 6, 1), ((d + 3) % 6, 2)):
+                rows.append({"t": t, "symbol": block[k], "hold": 288 * hold, "entry_t": t + hg.STAMP, "exit_t": t + hg.STAMP + pd.Timedelta(days=hold)})
+        f = pd.DataFrame(rows)
+        e, x, j = close.index.get_indexer(f["entry_t"]), close.index.get_indexer(f["exit_t"]), close.columns.get_indexer(f["symbol"])
+        f["id"], f["fold"], f["side"], f["size"], f["exec"] = np.arange(len(f)), "F6", -1, 1.0, "taker"
+        f["entry_px"], f["exit_px"] = px[e, j], px[x, j]
+        f["gross_bps"] = -(px[x, j] / px[e, j] - 1) * 1e4
+        f["mkt_bps"] = bt.basket(px, e, x, j)
+        f["net_bps"] = f["gross_bps"] - 12.0
+        f["hedged_net_bps"] = f["net_bps"] + f["mkt_bps"]
+        S_hand = []
+        for i, r in f.iterrows():
+            d = int((r["t"] - start) / pd.Timedelta(days=1))
+            oth = [n for n in (names[:6] if d < 30 else names[2:]) if n != r["symbol"]]
+            S_hand.append(float((close.loc[r["exit_t"], oth] / close.loc[r["entry_t"], oth]).mean() - 1) * 1e4)
+        hand[s] = np.array(S_hand)
+        if tamper == "basket" and s == "f34":
+            f.loc[5, "mkt_bps"] += 0.01
+        dd = tmp_path / f"book_{s}"
+        dd.mkdir()
+        f.to_parquet(dd / "fills.parquet", index=False)
+        g = ab.hedged_stats(f, pd.date_range(start, end - pd.Timedelta(1, "ns"), freq="D"), mids[s])
+        if tamper == "row" and s == "f5":
+            g["mean"] += 0.5
+        (dd / "gate.json").write_text(json.dumps(g))
+        fills[s] = (dd / "fills.parquet", "0" * 32 if tamper == "md5" and s == "pre" else hashlib.md5((dd / "fills.parquet").read_bytes()).hexdigest())
+        pd.DataFrame({"t": [start + pd.Timedelta(days=1)] * len(names) + [end + pd.Timedelta(days=3)], "symbol": names + ["LATERUSDT"], "f": 0.0}).to_parquet(dd / "fc.parquet", index=False)
+        fcs[s] = dd / "fc.parquet"
+    monkeypatch.setattr(hg, "FILLS", fills)
+    monkeypatch.setattr(hg, "FORECASTS", fcs)
+    return names, S, mids, hand
+
+
+def test_du1_reprices_the_saved_hedge_by_hand_and_runs_once(monkeypatch, tmp_path, capsys):
+    names, S, mids, hand = planted_du1(monkeypatch, tmp_path)
+    md = hg.du1()
+    out = tmp_path / "du1"
+    v = json.loads((out / "validity.json").read_text())
+    assert v["status"] == "PASS" and all(x["reprice"]["max_err_saved_basket_bps"] < 1e-6 and x["reprice"]["own_in_block_share"] == 1.0 for x in v["samples"])
+    assert all(x["names_forecast"] == 8 and x["forecast_names_outside_the_list"] == 0 for x in v["samples"])   # a forecast row after the span is not a name of the basket
+    P = pd.read_parquet(out / "reprice_positions.parquet")
+    R = pd.read_csv(out / "reprice.csv").set_index("sample")
+    for s in hg.SAMPLES:
+        p = P[P["sample"] == hg.LABEL[s]]
+        np.testing.assert_allclose(p["S_bps"], hand[s], atol=1e-8)
+        assert (p["n_A"] == 7).all() and (p["n_S"] == 5).all()
+        f = pd.read_parquet(hg.FILLS[s][0])
+        r = R.loc[hg.LABEL[s]]
+        assert r["old_mean"] == pytest.approx(float((f["hedged_net_bps"] - 4).mean())) and r["new_mean"] == pytest.approx(float((f["net_bps"] + hand[s] - 4).mean()))
+        assert r["diff_mean"] == pytest.approx(float((hand[s] - f["mkt_bps"]).mean())) and r["new_mean"] - r["old_mean"] == pytest.approx(r["diff_mean"])
+        assert r["new_trades"] == 72 and r["hold_days"] == pytest.approx(1.5)
+    pool = R.loc["POOLED, the four"]
+    rows = [R.loc[hg.LABEL[s]] for s in hg.POOL_ORDER]
+    assert pool["new_mean"] == pytest.approx(np.mean([r["new_mean"] for r in rows])) and pool["new_se"] == pytest.approx(np.sqrt(sum((72 * r["new_se"]) ** 2 for r in rows)) / 288)
+    D = pd.read_parquet(out / "split_days.parquet")
+    assert len(D) == 156 and (D["n_IN"] == 6).all() and (D["names"] == 8).all()
+    sb = pd.read_csv(out / "split_by_sample.csv")
+    assert len(sb) == 20 and "AGAINST THE DAY'S SIXTY" in md and "CONTRIBUTION" in md
+    assert not (tmp_path / "out" / "du1").exists()                                                             # DH4's folder is not written
+    with pytest.raises(SystemExit, match="run once"):
+        hg.du1()
+
+
+@pytest.mark.parametrize("fault", ["basket", "row", "md5", "dh4"])
+def test_du1_validity_failure_prints_no_number(monkeypatch, tmp_path, capsys, fault):
+    planted_du1(monkeypatch, tmp_path, tamper=fault)
+    if fault == "dh4":
+        monkeypatch.setattr(hg, "DH4_DAYS_MD5", "0" * 32)
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as e:
+        hg.du1()
+    out = tmp_path / "du1"
+    assert e.value.code == 2 and json.loads((out / "validity.json").read_text())["status"] == "FAIL"
+    assert not (out / "read.md").exists() and not (out / "reprice.csv").exists() and "AGAINST THE DAY" not in capsys.readouterr().out
