@@ -310,6 +310,18 @@ def blended(f: pd.DataFrame, L: pd.DataFrame, oe: np.ndarray, ox: np.ndarray, co
 
 
 # ---- the frames and validity (1)–(4): no d is computed here ----------------------------------------------------------------------------
+def one_story(H: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Validity (3) per leg, AS AMENDED 2026-12-11 (Vadim's "DY1", PLAN §8 "R117 — Amendment 2"): the last print before s inside [bid, ask]
+    of the quote state at that print's OWN instant (`leg_fates`: the last quote row at or before its millisecond; a leg without such a
+    print or quote fails). The registered clause — the same print against the quote state AT s — is returned beside it and reported,
+    gating nothing: it counts a quote that moved after the print as two files disagreeing (89.5 % on the real files; the read of 15:43
+    UTC was void by it). The rest of (3) as before: the rows in order, a quote row within the five minutes before s."""
+    eps = 1e-9 * H["pre_px"].abs()
+    inside_s = (H["pre_px"] >= H["bid_s"] - eps) & (H["pre_px"] <= H["ask_s"] + eps)
+    inside = H["print_inside_own_quote"].eq(True)
+    return inside, inside_s, H["quotes_in_order"].eq(True) & H["quotes_sorted"].eq(True) & H["quote_before_s"].eq(True) & inside
+
+
 def frames(costs=None, expect: bool = True, root: Path | None = None) -> dict:
     saved, listing = pd.read_parquet(FILLS), pd.read_csv(LISTING)
     f = positions(saved, listing)
@@ -345,18 +357,16 @@ def frames(costs=None, expect: bool = True, root: Path | None = None) -> dict:
     L["why_taker"] = np.where(~has, "no file", np.where(~L["q_sim"], L["q_why"].fillna("").astype(str), ""))
     L = L.merge(pd.concat([pd.DataFrame({"id": f["id"], "leg": "e", "taker_leg_bps": oe}), pd.DataFrame({"id": f["id"], "leg": "x", "taker_leg_bps": ox})]), on=["id", "leg"], how="left")
     H = L[has]
-    eps = 1e-9 * H["pre_px"].abs()
-    inside = (H["pre_px"] >= H["bid_s"] - eps) & (H["pre_px"] <= H["ask_s"] + eps)
-    story = H["quotes_in_order"].eq(True) & H["quotes_sorted"].eq(True) & H["quote_before_s"].eq(True) & inside
+    inside, inside_s, story = one_story(H)
     n = counts(f, L)
     d_arith = arithmetic(f, oe, ox)
     v = {"fills_md5": _md5(FILLS), "listing_md5": _md5(LISTING), "rows": int(len(saved)), **n, "as_registered": bool(n == EXPECT) if expect else None,
          "legs": int(len(L)), "legs_at_0005": int((pd.DatetimeIndex(L["s"]).strftime("%H:%M") == "00:05").sum()),
          "name_days_with_both_files": int(len(nd) - len(no_file)), "files_share": float(1 - len(no_file) / len(nd)) if len(nd) else 0.0, "name_days_without": no_file,
          "legs_with_files": int(has.sum()), "quotes_in_order_share": float((H["quotes_in_order"].eq(True) & H["quotes_sorted"].eq(True)).mean()) if len(H) else 0.0,
-         "quote_before_s_share": float(H["quote_before_s"].eq(True).mean()) if len(H) else 0.0, "last_print_inside_the_quote_share": float(inside.mean()) if len(H) else 0.0,
+         "quote_before_s_share": float(H["quote_before_s"].eq(True).mean()) if len(H) else 0.0, "last_print_inside_its_own_quote_share": float(inside.mean()) if len(H) else 0.0,
          "one_story_share": float(story.mean()) if len(H) else 0.0, "arithmetic_max_abs_diff": d_arith,
-         "reported_only": {"last_print_inside_the_quote_of_its_own_instant_share": float(H["print_inside_own_quote"].eq(True).sum() / max(int(H["print_inside_own_quote"].notna().sum()), 1)),
+         "reported_only": {"last_print_inside_the_quote_at_s_share": float(inside_s.mean()) if len(H) else 0.0, "last_print_inside_the_quote_of_its_own_instant_share": float(H["print_inside_own_quote"].eq(True).sum() / max(int(H["print_inside_own_quote"].notna().sum()), 1)),
                            "legs_with_a_stored_print_before_s": int(H["print_inside_own_quote"].notna().sum()), "last_print_age_s_median": float(H["print_age_s"].median()) if H["print_age_s"].notna().any() else None},
          "taker_legs_by_reason": L.loc[L["why_taker"] != "", "why_taker"].value_counts().to_dict(), "placed_by": L.loc[L["q_sim"], "q_place"].value_counts().to_dict(), "wait_min": 15, "notional": NOTIONAL}
     ok = ((not expect or (v["fills_md5"] == FILLS_MD5 and v["listing_md5"] == LISTING_MD5 and v["as_registered"])) and v["files_share"] >= MIN_FILES and v["one_story_share"] >= MIN_STORY

@@ -124,6 +124,29 @@ def _fills(n_days=40, names=("AUSDT", "BUSDT", "CUSDT"), seed=4):
     return ab.reprice(f0, f0["entry_px"].to_numpy(), f0["exit_px"].to_numpy(), five, five, oe, ox), oe, ox
 
 
+def test_validity_3_as_amended_reads_the_print_against_the_quote_of_its_own_instant():
+    """Amendment 2 (Vadim's "DY1"): a sale at the bid followed by a better bid before s is ONE story — the registered clause (the quote AT s)
+    called it two; a print outside the quote standing at its own millisecond still fails, and so does a leg without a quote."""
+    g = pd.DataFrame({"id": [1], "leg": ["e"], "s": [S], "buy": [False]})
+    def fates(prints, quotes):
+        P = pd.DataFrame({"t": [S_NS + int(x * 1e9) for x, *_ in prints], "px": [r[1] for r in prints], "qty": [r[2] for r in prints], "sell": [r[3] for r in prints]})
+        Qd = pd.DataFrame({"t_ms": [S_MS + int(x * 1e3) for x, *_ in quotes], "update_id": range(len(quotes)), "bid": [r[1] for r in quotes], "bid_qty": 5.0,
+                           "ask": [r[2] for r in quotes], "ask_qty": 5.0})
+        F = qt.leg_fates(g, P, Qd).assign(pre_px=prints[0][1], quotes_sorted=True)
+        for c in ("bid_s", "ask_s", "print_inside_own_quote"):
+            if c not in F:
+                F[c] = np.nan
+        return [bool(x.iloc[0]) for x in qt.one_story(F)]
+    later = [(0.5, 99.5, 1.0, True), (800, 99.5, 1.0, True)]                          # prints after s, so that the leg is simulated at all
+    moved = fates([(-0.7, 99.0, 1.0, True)] + later, [(-2, 99.0, 100.0), (-0.3, 99.5, 100.0)])
+    assert moved == [True, False, True]                                               # inside its own quote, outside the quote at s: PASSES as amended
+    still = fates([(-0.7, 99.0, 1.0, True)] + later, [(-2, 99.0, 100.0)])
+    assert still == [True, True, True]
+    apart = fates([(-0.7, 98.0, 1.0, True)] + later, [(-2, 99.0, 100.0), (-0.3, 98.0, 99.0)])
+    assert apart == [False, True, False]                                              # outside the quote of its own instant: fails, whatever the quote at s says
+    assert fates([(-0.7, 99.0, 1.0, True)] + later, [(-400, 99.0, 100.0), (36, 99.0, 100.0)])[2] is False      # no quote within five minutes: fails
+
+
 def test_the_blended_book_by_hand_and_the_positions_rule():
     f, oe, ox = _fills(n_days=2, names=("AUSDT",))
     f = f.assign(entry_px=[100.0, 100.0], exit_px=[98.0, 98.0])
@@ -218,7 +241,7 @@ def test_the_whole_read_on_a_planted_world_voids_before_the_ledger_and_then_read
     assert g["first_half"] == pytest.approx(T["d_q"].mean()) and np.isnan(g["last_half"])                         # every planted position is before 2024-01-01
     assert g["validity"]["taker_legs_by_reason"] == {"no file": int((Lg["why_taker"] == "no file").sum())} and (Lg["why_taker"] == "no file").sum() >= 2
     assert g["validity"]["reported_only"]["last_print_inside_the_quote_of_its_own_instant_share"] == 1.0 and g["validity"]["reported_only"]["legs_with_a_stored_print_before_s"] > 200
-    assert g["validity"]["one_story_share"] >= 0.95 and Lg["q_sim"].sum() == len(Lg) - (Lg["why_taker"] != "").sum() and 0 < Lg.loc[Lg["q_sim"], "q"].mean() < 1
+    assert g["validity"]["one_story_share"] >= 0.95 and g["validity"]["last_print_inside_its_own_quote_share"] >= 0.95 and "last_print_inside_the_quote_at_s_share" in g["validity"]["reported_only"] and Lg["q_sim"].sum() == len(Lg) - (Lg["why_taker"] != "").sum() and 0 < Lg.loc[Lg["q_sim"], "q"].mean() < 1
     k = T["fill_e_q"] & T["fill_x_q"]                                                 # both legs filled in full: the maker's fee twice, no spread or impact
     assert k.any() and (T.loc[k, "other_q"] == 0).all() and T.loc[k, "fee_q"].between(3.5, 4.5).all()
     taker_only = T["id"].isin(Lg.loc[Lg["why_taker"] == "no file", "id"]) & ~T["id"].isin(Lg.loc[Lg["q_sim"], "id"])
