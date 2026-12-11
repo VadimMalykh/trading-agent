@@ -19670,7 +19670,7 @@ Code:          `ft2/f6rows.py` gains `rows_du1` and a soft step `f6_du1` after e
                One session, no VM.
 ```
 
-### R119 — DRAFT 2026-12-11 ≈ 14:45 UTC, NOT REGISTERED — for Vadim's word on its text (decision DX: his "DX1"): the BUY order resting 2 % under each member's last 5-minute close, filled only by a strict trade-through, held ONE HOUR — ONE sentence on F3+F4's members, cells this line has never opened; HINDSIGHT-GENERATED (the hour was chosen on a described row of R116's read). No code of it exists; no low, high or price of an F3+F4 bar has been read for it
+### R119 — REGISTERED 2026-12-11 19:20 UTC on Vadim's "Register as drafted (Recommended)" (his answer to the session's one question after "Continue with Fluxtrader 2": the bar t ≥ 1.645 and ONE position a name, both as written; decision DX: his "DX1") — the text as it was written 2026-12-11 ≈ 14:45 UTC, not a token changed: the BUY order resting 2 % under each member's last 5-minute close, filled only by a strict trade-through, held ONE HOUR — ONE sentence on F3+F4's members, cells this line has never opened; HINDSIGHT-GENERATED (the hour was chosen on a described row of R116's read). At the registration no code of it exists; no low, high or price of an F3+F4 bar has been read for it
 
 ```
 Question:      R116 left an order 2 % under the last five-minute close and sold ten minutes after the fill: nothing
