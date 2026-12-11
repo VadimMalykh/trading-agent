@@ -1519,6 +1519,18 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
+**Decision DZ (2026-12-11, written ≈ 17:40 UTC) — R117 was read once and says RESTING PAYS (§8 "R117 — Result"). Its Licenses line puts two questions before Vadim: does October's (F7's) registration carry a resting-order sentence beside the crossing one, and is the question of a live fill test (DH3) open again? — OPEN, Vadim's word.**
+
+The question in plain words: on ten months of saved positions, with the real queue at the best bid and ask, leaving both orders to rest for fifteen minutes instead of crossing would have been worth about five basis points a position. Is that enough to (a) write a resting version into October's rule and (b) test fills with real orders?
+
+(ccxix) *What is known.* D = +5.19 bps a position (se 1.02; +3.2 … +7.2), positive in both parts (+5.98 in 2023, +3.34 in 2024); made of +5.6 in fee and +4.4 in spread and impact saved against −4.9 in price given back; 92 … 93 % of legs fill. The queue-aware fill agrees with the THROUGH rule (+4.99 here; +6.2 on R107's three other samples). A 30-second recorder sees the same (3 legs of 2,389 differ), so April's `queuefill` on the recorder's days can check it on fresh days. The cost file's spread matches the real quote (ratio 1.02). *What is not known:* what a real 10,000-USDT order does at a touch that shows 1,669 at the median — only a live order can say; whether it holds after 2024-03; and, above all, **whether the book makes money at all**: on these positions it is +11.0 against the day's own sixty crossing (t 0.39) and +16.2 resting (t 0.58); on its whole history +4.5 (t 0.41). Five more basis points do not change that reading. F6's read in April is what does.
+
+(ccxx) *The options.* **DZ1 — the sentence yes, the live test not now.** F7's registration (written in the F6 session, on or after 2027-04-01) states a maker sentence under R117's rule beside the taker's; nothing is written before that session; DH3-no stands and its question is put again in April beside F6's reads and the recorder's fill read — if the book's own sentence reads positive there, a fill test has something to protect. Cost: nothing now. **DZ2 — DZ1 and, now, a written protocol for a live fill test for his word** (which names, what size, how many days, what is measured against R117's rule, what stops it; its cost in fees and risk). A document only: fluxtrader2 holds no order code and no key by his decision DH3-no, and a protocol changes neither; whether any order is ever placed is a later word of his, and placing it is his act. Cost: one session. **DZ3 — neither.** F7 is registered taker-first as if R117 were unread; the Result stands as a described fact.
+
+*Recommendation: DZ1.* The read answers what R107 could not, and the answer costs nothing to carry into October's registration. A live test now would buy certainty about five basis points on a book whose level is not yet told from zero; April tells the level and re-checks the fill rule on days this read never saw, for free. DZ2 is reasonable if he wants the live question prepared before April rather than in it. This blocks nothing: R119's text waits for its own word.
+
+*Needed from Vadim:* one word — **"DZ1"**, **"DZ2"** or **"DZ3"**.
+
 **Decision DY (2026-12-11, written ≈ 15:50 UTC) — R117's read is VOID before its ledger row: its validity line (3), as written, fails without a fault in the files (§8 "R117 — Void"). Amend that ONE line and read once on the stored files, or leave the quote test unread? — DECIDED 2026-12-11 17:15 UTC: Vadim's "DY1". §8 "R117 — Amendment 2" (committed before any code); then one line of code, the tests, ONE read on the stored files. As it stood — OPEN, Vadim's word.**
 
 The question in plain words: the check "do the trade file and the quote file tell one story" was written too strictly. It compares the last trade before 00:05:00 with the quote AT 00:05:00; on a tenth of the orders the quote had moved a tick in the 0.7 seconds between. Should the check compare that trade with the quote of the trade's own moment, so that the read can run?
@@ -19380,7 +19392,7 @@ CLEARS needed N ≥ +5.0 with t ≥ 2.24, both folds positive and N₋₁₀ > 0
 
 *What it licenses.* By the Licenses line: NOT SEEN on both sides → the line is PARKED in §7 as read. No variant on F1+F2's cells — no other distance, anchor, scale, hold, exit, side cut, hour, crowd or market cut, name cut or statistic. No confirmation sentence is drafted on this read's authority (that needed a CLEARS). Nothing is built; no order is placed. What the described rows suggest is put before Vadim as decision DX (P8) — a NEW hindsight-generated sentence on cells this line has not touched would be his word, never this block's.
 
-### R117 — AMENDED 2026-12-11 17:15 UTC on Vadim's "DY1" (decision DY): Validity (3)'s last clause alone — "Amendment 2" under the block; committed before any code of it and before the one read. As it stood: READ VOID 2026-12-11 15:42 → 15:43 UTC BEFORE its ledger row: validity (3) FAIL — the last print before s inside the quote AT s on 89.5 % of legs against the 95 % asked, without a fault in the files; no d computed, no ledger row, nothing spent ("R117 — Void" below the Code paragraph; decision DY, P8: the amendment of that one line is Vadim's word). REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; the "archive quote test" of the session of 2026-12-11; committed BEFORE any code of it exists and before any file of a position's name-day is fetched: R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
+### R117 — READ ONCE 2026-12-11 17:34 → 17:35 UTC (after Amendment 2): VALIDITY PASS; **RESTING PAYS** — D = +5.19 bps a position (se 1.02, t +5.07; [+3.19, +7.20]; before 2024-01-01 +5.98, from it +3.34; 1,204 positions), over the +5 bar by 0.19; the queue-aware fill sits beside THROUGH (+4.99), under AT-TOUCH (+6.06); no word on the book's level ("R117 — Result" below; decision DZ, P8: the Licenses line's two questions are Vadim's). AMENDED 2026-12-11 17:15 UTC on Vadim's "DY1" (decision DY): Validity (3)'s last clause alone — "Amendment 2" under the block; committed before any code of it and before the one read. As it stood: READ VOID 2026-12-11 15:42 → 15:43 UTC BEFORE its ledger row: validity (3) FAIL — the last print before s inside the quote AT s on 89.5 % of legs against the 95 % asked, without a fault in the files; no d computed, no ledger row, nothing spent ("R117 — Void" below the Code paragraph; decision DY, P8: the amendment of that one line is Vadim's word). REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; the "archive quote test" of the session of 2026-12-11; committed BEFORE any code of it exists and before any file of a position's name-day is fetched: R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
 
 ```
 Question:      R107 asked whether the one-day book is better off resting its orders than crossing and could only bracket
@@ -19548,6 +19560,62 @@ amendment on Vadim's word (decision DY, P8). The files, md5 equal on the VM and 
 62a62990…, `fetch.json` e6e5d4f1…, `r117c.log` 5e95b7ed…, `r117_read.log` ecde3758…, `r117_fetch.log` 0c96e815…; the VM TERMINATED
 15:47 UTC. A naming note: `validity.json`'s "legs_with_a_stored_print_before_s: 2389" counts the legs with a stored print AND a quote
 at its instant — all 2,408 legs have a stored print before s.
+
+**R117 — Result (READ ONCE 2026-12-11 17:34:07 → 17:35:10 UTC; the work VM, commit 87aa9d2, the chain as job `r117d` on the stored
+files — its three done steps skipped, `r117_read` ran once; after Amendment 2's commit d487db6 and its code's 87aa9d2, the full suite
+667 passed).**
+
+*Validity (read first; PASS).* (0) the tree clean, `FT2_COMMIT=87aa9d2`, no R117 row in the ledger (96 lines, c06f50aa…); (1) the
+fills 5a06bddb…, the listing 2d2343ff…, 1,204 positions / 142 names / 316 entry days / 2,406 leg name-days, 2,408 legs at 00:05; (2)
+both files for 2,406 of 2,406 name-days; (3) AS AMENDED: the rows in order on 100 % of legs, a quote row within five minutes before s
+on 99.2 %, the last print before s inside the quote of its own instant — all three on **2,294 of 2,408 legs, 95.27 %** (the bar 95 %;
+the number counted before the amendment, as its text says); reported beside: the registered clause 89.5 %; (4) R115's taker net
+reproduced on every position, 0.0. THEN the ledger row (R117, F1+F2 — the quotes' window), 17:35 UTC (97 lines, e8645ebb…), THEN d.
+2,389 legs were placed at a quote row in [s, s + 35 s), none carried; 19 legs are R115's own taker legs (no quote row). (5) the file's
+tests 8 passed, the thinned rule equal to `queuefill.queue_day`'s on planted days.
+
+*The sentence.* **D = +5.19 bps a position (se 1.02, t +5.07; 95 %: +3.19 … +7.20) on 1,204 positions; before 2024-01-01 +5.98
+(846 positions), from it +3.34 (358) — RESTING PAYS** (D ≥ +5, D − 1.96 se > 0, both parts > 0). Said with it: the word clears its
++5 bar by 0.19 bps — a fifth of one standard error; that resting beats crossing on these positions is firm (the interval's low end is
++3.2), that it beats it by five is a coin's toss. The second part is the smaller one.
+
+*Described, deciding nothing.*
+
+- **(a) Where the queue-aware fill sits.** On the same 1,204 positions R93's four rules give VOLUME-BEYOND −4.49 (t −3.40),
+  VOLUME-AT −0.79 (t −0.62), THROUGH +4.99 (t +4.92), AT-TOUCH +6.06 (t +5.88); **the QUEUE rule +5.19 — beside THROUGH, a little
+  under AT-TOUCH.** R107's bracket on the other samples (−8.1 … +6.9) is answered at its upper end: the two volume rules were too
+  hard on the fill. Fill share of all legs: the entry's sell 92.2 % (VOLUME-BEYOND 85.3 … AT-TOUCH 94.1), the exit's buy 93.4 %
+  (85.9 … 93.6); both legs filled on 86.8 % of positions, neither on 1.2 %; 12 + 20 legs partly filled (a quarter of the order at
+  the mean).
+- **(b) The parts of D:** the fee saved +5.59, the spread and impact saved +4.45, the price given back −4.85. A filled leg rests
+  1.1 … 1.3 bps better than the 00:05 close; the legs that do not fill cross 53 (the sell) and 63 (the buy) bps worse than it — the
+  7 % that run away cost what the 93 % save in spread. Fifteen minutes after its fill the entry's sell is 9.9 bps under water, the
+  exit's buy +0.2 (the taker's entry stands in the same market move: this is in D only through the fill price).
+- **(c) The cost proxy against a real quote, the first such check on 2023–24's days:** the quoted half-spread at 00:05 is 1.29 bps at
+  the mean (0.70 at the median) on 2,389 legs; the cost file's `spread_cal_bps` / 2 on the same name-days 1.29; the median ratio file /
+  quoted 1.02. The rebuilt proxy's spread is right on these names and days. **The size at the touch: 1,669 USDT at the median; 10,000
+  or more stands there on 17.5 % of legs** — the order is six times the touch on the median leg, and what showing it does to the
+  queue is what this read cannot say.
+- **(d) A recorder polling every 30 seconds sees the same:** D +5.10 (se 1.01) against +5.19; leg by leg 2,233 filled under both,
+  153 under neither, 3 differ. April's `queuefill` on the recorder's files loses nothing to its polling.
+- **(e) By the entry day's turnover and by year:** over 60 M +5.21 (891 positions), 30–60 M +4.97 (206), 15–30 M +3.64 (81), 5–15 M
+  +11.11 (26); 2023 +5.98 (846), 2024 +3.34 (358).
+- **(f) The level — no word, and not evidence that the book makes money (the Licenses line):** on these 1,204 positions R115's taker
+  book is +19.7 bps a position hedged net with the list's basket (se 27.1, t 0.73) and +11.0 against the day's own sixty (t 0.39); the
+  QUEUE rule's book +24.9 (t 0.92) and +16.2 (t 0.58). Resting moves a level that is not told from zero by five.
+
+*Against the Expectation.* RESTING PAYS was given one in four; the paired se was expected at 1.5 … 2 and is 1.02. *What it cannot
+say, as written before the read:* a profit; anything outside 2023-05 → 2024-03; what 10,000 at a touch of 1,700 does to the queue
+behind and ahead; cancellations ahead (on that account the fills are a lower bound, as `queuefill` says of itself).
+
+*By the Licenses line:* RESTING PAYS → before Vadim, his decision (P8 decision DZ): whether F7's registration states a maker
+sentence under this rule beside the taker's, and the question of a live fill test (DH3) asked again. Nothing is traded or built; no
+second execution, wait, price rule or fill rule on these positions, ever.
+
+*The files* (`output/quotefill/r117/`, md5 equal on the VM and the laptop): `gate.json` 737b17cb…, `read.md` e4da02c4…,
+`validity.json` 96ebcdac…, `positions.parquet` 7fe13af6…, `legs.parquet` 76dd594e…; the logs `r117d.log` 0f1dcd5f…, `r117_read.log`
+28dc792a…; the void's own files kept on the laptop as `validity_void_1543.json`, `read_void_1543.md`, `r117_read_void_1543.log`. The
+ledger 97 lines, e8645ebb… (its first 96 the lines before). `data/r117_quotes/` (1.1 GB) stays on the VM; the VM TERMINATED 17:36 UTC.
 
 ### R118 — REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118; decision DV2's first half) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; nothing of F6 fetched or read; its code not yet written: ONE described row for the F6 session — each hedged sentence's saved positions re-priced with the other coins of the decision day's OWN block as the hedge. No gate, no word, no change to any registered sentence
 
