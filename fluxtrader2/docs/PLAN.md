@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DY (2026-12-11, written ≈ 15:50 UTC) — R117's read is VOID before its ledger row: its validity line (3), as written, fails without a fault in the files (§8 "R117 — Void"). Amend that ONE line and read once on the stored files, or leave the quote test unread? — OPEN, Vadim's word.**
+**Decision DY (2026-12-11, written ≈ 15:50 UTC) — R117's read is VOID before its ledger row: its validity line (3), as written, fails without a fault in the files (§8 "R117 — Void"). Amend that ONE line and read once on the stored files, or leave the quote test unread? — DECIDED 2026-12-11 17:15 UTC: Vadim's "DY1". §8 "R117 — Amendment 2" (committed before any code); then one line of code, the tests, ONE read on the stored files. As it stood — OPEN, Vadim's word.**
 
 The question in plain words: the check "do the trade file and the quote file tell one story" was written too strictly. It compares the last trade before 00:05:00 with the quote AT 00:05:00; on a tenth of the orders the quote had moved a tick in the 0.7 seconds between. Should the check compare that trade with the quote of the trade's own moment, so that the read can run?
 
@@ -19380,7 +19380,7 @@ CLEARS needed N ≥ +5.0 with t ≥ 2.24, both folds positive and N₋₁₀ > 0
 
 *What it licenses.* By the Licenses line: NOT SEEN on both sides → the line is PARKED in §7 as read. No variant on F1+F2's cells — no other distance, anchor, scale, hold, exit, side cut, hour, crowd or market cut, name cut or statistic. No confirmation sentence is drafted on this read's authority (that needed a CLEARS). Nothing is built; no order is placed. What the described rows suggest is put before Vadim as decision DX (P8) — a NEW hindsight-generated sentence on cells this line has not touched would be his word, never this block's.
 
-### R117 — READ VOID 2026-12-11 15:42 → 15:43 UTC BEFORE its ledger row: validity (3) FAIL — the last print before s inside the quote AT s on 89.5 % of legs against the 95 % asked, without a fault in the files; no d computed, no ledger row, nothing spent ("R117 — Void" below the Code paragraph; decision DY, P8: the amendment of that one line is Vadim's word). REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; the "archive quote test" of the session of 2026-12-11; committed BEFORE any code of it exists and before any file of a position's name-day is fetched: R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
+### R117 — AMENDED 2026-12-11 17:15 UTC on Vadim's "DY1" (decision DY): Validity (3)'s last clause alone — "Amendment 2" under the block; committed before any code of it and before the one read. As it stood: READ VOID 2026-12-11 15:42 → 15:43 UTC BEFORE its ledger row: validity (3) FAIL — the last print before s inside the quote AT s on 89.5 % of legs against the 95 % asked, without a fault in the files; no d computed, no ledger row, nothing spent ("R117 — Void" below the Code paragraph; decision DY, P8: the amendment of that one line is Vadim's word). REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; the "archive quote test" of the session of 2026-12-11; committed BEFORE any code of it exists and before any file of a position's name-day is fetched: R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
 
 ```
 Question:      R107 asked whether the one-day book is better off resting its orders than crossing and could only bracket
@@ -19468,6 +19468,19 @@ Cost:          two sessions — the first: `ft2/quotefill.py` (the reader of the
                planted tests, the fetch chain; the second: the fetch (≈ 39 GB + the trades; 2 … 4 VM hours — an estimate
                from R107's 2.8 files a second, the quote files being some fifty times larger) and ONE read.
 ```
+
+**R117 — Amendment 2 (2026-12-11 17:15 UTC, Vadim's "DY1"; decision DY, P8; written and committed before any code of it).** The block
+above is not rewritten. ONE clause of its Validity line (3) is replaced. As registered: "the last print before s inside [bid, ask] of
+the quote state at s on ≥ 95 % of legs". **As amended: "the last print before s inside [bid, ask] of the quote state at that print's
+own instant (the last quote row at or before its millisecond) on ≥ 95 % of legs".** Everything else of (3) stands and is counted as the
+code of 898144d counted it — per leg, all at once: the name-day's `update_id` and `transaction_time` non-decreasing, a quote row within
+the 5 minutes before s, and the amended clause; a leg without a quote row fails; the share is of the legs with files. Not another
+character of R117 changes: the Positions, the Data, the Method, the Statistic, the Sentence and its thresholds, the Described rows, the
+Licenses, the Ledger row, the stored files. Known before this word and said to him: the amended share is 2,294 of 2,408 = 95.27 % — a
+pass by 6 legs — counted after the void ("R117 — Void"); nothing of the outcome is known. The share at s (89.5 %) stays in
+`validity.json`, reported, gating nothing. **A validity failure of the read under this amendment, for any reason, is a void for good:
+no second amendment is proposed.** The code: one line of `ft2/quotefill.py`'s `frames`, a planted test; the read: the chain again as
+job `r117d` on the stored files — the three done steps skip, `r117_read` runs once.
 
 **R117 — Code (written 2026-12-11 ≈ 13:55 UTC — the commit a112c70 is stamped 13:58; an earlier "≈ 15:30" here was ahead of the clock — session one; after the registration's commit 40e3549, before any file of a position's
 name-day is fetched; `ft2/quotefill.py`, `tests/test_p8_quotefill.py` — 7 tests, `scripts/r117_chain.sh`; `ft2/queuefill.py` not
