@@ -149,6 +149,14 @@ covered the discontinued `bookTicker`, and it does not. The historical spread co
 tape (below). The ±1 % band on BTC holds tens of millions of USDT, so this is a *liquidity
 regime* measure and a scale for impact, not an impact measurement at the notionals we trade.
 
+**`bookTicker` — what the archive still holds (listed 2026-12-11 from the serve host; a listing only, nothing fetched, no table):**
+"discontinued" means the files stop, not that they are gone. `data/futures/um/daily/bookTicker/` has 316 symbol folders; daily zips
+2023-05-16 → 2024-03-30 for BTCUSDT (320 files) and ZECUSDT (319), from the listing for a younger name (WLDUSDT 251, from 2023-07-24);
+monthly zips 2023-05 → 2024-04. The window lies inside F1+F2. NOT measured: the other folders' extents, file sizes, columns, clock —
+the audit is the next session's (README "HANDOFF 2026-12-11" item 2; PLAN P8 "The session of 2026-12-11"). Before 2023-05-16 and after
+2024-03-30 the historical touch still comes only from the tape's bounce; from 2026-11-17 the live recorder has it every 30 s
+(`binance_quotes_live`).
+
 ### funding_archive (archive monthly `fundingRate`) — `data/funding_archive.parquet`: `(symbol, ts) → rate, interval_h`
 
 The settled funding rate per funding time, from each pair's listing (BTC/ETH 2020-01). Cross-

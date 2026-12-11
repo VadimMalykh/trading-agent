@@ -1519,7 +1519,37 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DV (2026-12-10) — DU1 is IN: against the coins the model ranks, the one-day short book's history is +4.5 bps a position (t 0.4), not +20.2; what the list-wide basket added was coins chosen by their future. What is done between now and April, whose gates subtract the same basket? — WRITTEN 2026-12-10 ≈ 11:10 UTC — OPEN.**
+**The session of 2026-12-11 (ended ≈ 11:35 UTC) — Vadim's two questions, what he was told, one label-free finding, and his word on decision DV. Nothing run on a label, no VM, no registration.**
+
+*His questions.* (1) Where the project stands and where real trades can start. (2) "What we need to make it earlier? Any historical data we can download which we don't have yet? Changes and improvements in model? Something else? How does that happen that we need to wait so long just to get answer (which at the end might be failing, so we'll start from scratch loosing several months)?"
+
+*What he was told, each line from the record.*
+
+- **The calendar is not the bottleneck; the size of the edge is.** One position of the one-day book swings by about ±800 bps (se 11.1 on 5,178 positions → sd ≈ 800); the edge in question is +4.5 (against the day's own sixty) … +20.2 (as registered). F6's ≈ 180 days hold 300 … 700 positions, se 45 … 75: only a mean of ≈ +80 … +125 can clear (R99's Power line; its margin lines: "a NOT DETECTABLE on F6 stays the expected reading … whether or not the lean is real"). R17's Expectation line for the paper book: net +10 … +50 against an MDE of ≈ 75, "one more 'real but thin'". So neither spring read is likely to say yes or no; they cost nothing to leave running and are not the plan to rely on.
+- **History cannot stand in for the forward folds.** Every month to 2026-09-15 has been read by this model in some form (the members, the next sixty, the third sixty, the pre-history, F1+F2 through the pre-history fit); a rule written after those reads flatters itself — DU1's +20.2 → +4.5 is the example.
+- **More history for proof: no.** Before 2021-12-01 the archive's `metrics` (the positioning inputs) do not exist; a second venue's perpetuals as a universe is parked four times (§9 #4; their positioning history is months, not years).
+- **A better model inside the same frame: closed by measurement** (DR's sweep, 12-09): another model class (R87's ridge equalled the trees), new inputs (R105 kept none of six steps; §9's eighteen sources), a longer label (the week's cross-section changes sign with the year), under a day at a taker's cost (R111: gross +4.5, net −11.0).
+- **What stays open:** a different bet with a larger edge a position (the brainstorm), and the execution — a taker's round trip 19 … 37 bps against a maker's ≈ 7 (R99's Power line), with R107's bracket −8.1 … +6.9 bps a position by fill rule undecided on prints alone.
+
+*The finding (label-free; a listing only).* From the serve host ≈ 11:25 UTC, the archive's S3 index (`https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?delimiter=/&prefix=…`, paged by `marker`), three symbols and the folder count:
+
+| prefix | files | first | last |
+|---|---|---|---|
+| `data/futures/um/daily/bookTicker/BTCUSDT/` | 320 | 2023-05-16 | 2024-03-30 |
+| `data/futures/um/daily/bookTicker/ZECUSDT/` | 319 | 2023-05-16 | 2024-03-30 |
+| `data/futures/um/daily/bookTicker/WLDUSDT/` | 251 | 2023-07-24 | 2024-03-30 |
+| `data/futures/um/monthly/bookTicker/{BTCUSDT, ZECUSDT}/` | 12 each | 2023-05 | 2024-04 |
+| `data/futures/um/monthly/bookTicker/WLDUSDT/` | 9 | 2023-07 | 2024-04 |
+| `data/futures/um/daily/bookTicker/` — symbol folders | 316 | | |
+
+Counted as keys ending `.zip` (checksum keys, if any, are not counted). NOT measured: the other 313 folders' extents, any file's size, columns or clock; nothing was fetched. The record's lines on this kind: §9 #1 ("`bookTicker` was discontinued in 2024"), decision CW (cxxviii) ("the maker's truth cannot be recovered later" — true of F6's days and of every month outside this window), DATA.md §depth. It was never assessed for a fill rule (grep `bookTicker` 12-11: 7 lines in PLAN, 4 in DATA.md, none on fills). **The window lies inside F1+F2 (2023-05-01 → 2024-09-01), where R115's 1,778 saved positions are — by day count about two thirds of them, ≈ 1,100 … 1,200 (an estimate from 320 of 483 days; NOT counted).** R107's positions (PRE, F3+F4, F5) are all outside it. A resting order's fill could be judged there against every change of the touch instead of prints alone, in one or two sessions; it measures a cost, not a profit (F1+F2 reads −0.9 bps a position against the day's own sixty; the bracket's best end would not make the book clear). R115's closing clause ("NO second form on F1+F2 … or statistic") forbids it until an amendment on a drafted text.
+
+*The four ways put to him* ("how do we shorten the path to real trades?"): (1) the brainstorm for a different, larger bet — DV2, recommended first; (2) the archive quote test — recommended beside it, his word carrying the amendment; (3) tiny post-only live orders, the earliest real-trade test, fills and costs only — DH3, declined 2026-12-04; (4) the forward test at minimum real size instead of on paper — the same calendar, but a pass is not followed by months of building. Recommended: 1 and 2 now, 3 reconsidered once 2 shows whether resting is worth it.
+
+*His word:* "Yes, let's brainstorm and other things proposed in the next session. Handover by now." **Read as: decision DV = "DV2"; the archive quote test goes as far as a DRAFT put to him (audit, clauses read, one paired row drafted); (3) and (4) are NOT decided and "DH3-no" stands. His to correct.** The next session's order is README "HANDOFF 2026-12-11": the brainstorm (decision DW), the quote test's audit and draft, DV2's described row for the F6 session.
+
+
+**Decision DV (2026-12-10) — DU1 is IN: against the coins the model ranks, the one-day short book's history is +4.5 bps a position (t 0.4), not +20.2; what the list-wide basket added was coins chosen by their future. What is done between now and April, whose gates subtract the same basket? — WRITTEN 2026-12-10 ≈ 11:10 UTC — DECIDED 2026-12-11 ≈ 11:30 UTC: Vadim's "Yes, let's brainstorm and other things proposed in the next session. Handover by now." — read as "DV2" (the brainstorm first, the described row's draft after it) plus the DRAFT of the archive quote test; his to correct ("The session of 2026-12-11" above).**
 
 The question in plain words: the project's one money lean was a property of the yardstick. The model still ranks (its IC is against the bar's own members and is untouched), but selling its worst tenth and holding a day earned about its costs and no more. **April's six sentences are priced with the same list-wide basket and cannot be changed. How is April to be read, and what is worked on until then?**
 
