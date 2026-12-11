@@ -21,6 +21,10 @@ What each registration's Described line asks, and where it is made (the letters 
            one-day book · (c) the same rule on R98's forecast, (D) [→ output/allbook/r99c/, no ledger row] · (d) R91's and R93's
            rows beside, the share of position-days R91's book also held · (e) the coins' split · (f) costs × 1.5 · (g) (E)'s fill
            shares and the four fill rules · the 2,500 column.
+  rowsdu1 <sentence>
+           R118 (registered 2026-12-11): r91 | r93 | r98 | r98m | r99 | r99m | n60 — the sentence's saved positions with the hedge leg
+           alone replaced by the other coins of the decision day's own block (decision DU1's finding: the registered basket holds
+           coins that enter the list only later) → output/f6/rows/du1_<sentence>.{md,json}; no gate, no word, no ledger row.
   rows99fetch · rows99e
            (c)'s (E): the archive's trades for the name-days of (c)(D)'s legs → data/r99c_tape/, then R93's maker on them
            [→ output/allbook/r99cm/, no ledger row].
@@ -483,4 +487,126 @@ def rows99e() -> dict:
     return R.write()
 
 
-ACTIONS = {"rows91": rows91, "rows93": rows93, "rows98": rows98, "rows99": rows99, "rows99fetch": rows99fetch, "rows99e": rows99e}
+# ---- R118: each hedged sentence's saved positions against the decision day's OWN block ---------------------------------------------------
+# docs/PLAN.md §8 R118 (REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended"; written after its
+# commit 40e3549). DESCRIBED: no gate, no word, no ledger row; it turns no CLEARS into anything else and no FAILS into anything. Per
+# sentence, AFTER its own read: the read's saved positions, every price, cost, fee and funding number as saved — ONLY the hedge leg
+# replaced: the equal-weight basket of the OTHER coins of the block in force on the position's decision day (`hedgebuy.baskets`, as DU1
+# ran it on the four samples) where the read subtracted `backtest.basket` on every name of the forecast file; the 4 bps unchanged.
+DU1_TOL = 1e-6                                                             # bps: the saved basket reproduced on every position
+DU1_MEAN_TOL = 1e-9                                                        # bps: the registered mean from the saved columns
+DU1_SHARE = 0.99                                                           # a day's-block basket for at least this share of positions
+
+
+def du1_books() -> dict[str, tuple]:
+    """sentence → (the registrations whose (·, F6) ledger rows must exist, its name, the saved positions, the book whose gate.json holds
+    the registered row, the forecast file the saved basket was built on, the list whose blocks are the day's own)."""
+    from . import f6next
+    A = ab.OUT
+    return {
+        "r91": ((ab.REG91,), "R91 — the taker's held short", A / ab.NAME91 / "fills.parquet", ab.NAME91, f6.FC["R89"], f6.COINS_CSV),
+        "r93": ((ab.REG93,), "R93 — R91's positions with the maker's legs (VOLUME-BEYOND, the gate's rule)", A / ab.NAME93 / "fills_volume.parquet", ab.NAME93, f6.FC["R89"], f6.COINS_CSV),
+        "r98": ((ab.REG98,), "R98 — its taker sentence (the refit's forecast)", A / ab.NAME98 / "fills.parquet", ab.NAME98, f6.FC["R98"], f6.COINS_CSV),
+        "r98m": ((ab.REG98,), "R98 — its maker sentence (VOLUME-BEYOND)", A / ab.NAME98M / "fills_volume.parquet", ab.NAME98M, f6.FC["R98"], f6.COINS_CSV),
+        "r99": ((ab.REG99,), "R99 (D) — the one-day book, a taker (also R108's F6 row on the sixty)", A / ab.NAME99 / "fills.parquet", ab.NAME99, f6.FC["R89"], f6.COINS_CSV),
+        "r99m": ((ab.REG99,), "R99 (E) — the one-day book with the maker's legs (VOLUME-BEYOND)", A / ab.NAME99M / "fills_volume.parquet", ab.NAME99M, f6.FC["R89"], f6.COINS_CSV),
+        "n60": (f6next.FIRST, "R108 — its F6 row on the next sixty (ranks 61–120; the other coins of that day's next-sixty block)", A / f6next.NAME / "fills.parquet", f6next.NAME, f6next.FC,
+                f6next.N60_COINS_CSV)}
+
+
+def du1_reprice(f: pd.DataFrame, close: pd.DataFrame, L: pd.DataFrame, fc_names: list[str], days: pd.DatetimeIndex) -> tuple[dict, dict, pd.DataFrame]:
+    """(the registered / re-priced / paired rows, the validity numbers, the positions with both baskets). `f`: a read's saved positions;
+    `close`: the 5m closes of the list's and the forecast file's names; `L`: block, symbol. A position without a day's-block basket of
+    `hedgebuy.MIN_NAMES` other coins keeps the registered hedge and is listed. The statistic is the read's own (`allbook.hedged_stats`)."""
+    from . import hedgebuy as hg
+    from .ceiling import day_lags
+    f = f.dropna(subset=["net_bps"]).reset_index(drop=True)
+    b = hg.baskets(f, close, L, fc_names)
+    side, mkt = f["side"].to_numpy(dtype=float), f["mkt_bps"].to_numpy(dtype=float)
+    has = (b["S_bps"].notna() & (b["n_S"] >= hg.MIN_NAMES)).to_numpy()
+    new_mkt = np.where(has, b["S_bps"].to_numpy(dtype=float), mkt)
+    g = f.assign(mkt_bps=new_mkt, hedged_net_bps=f["hedged_net_bps"].to_numpy(dtype=float) - side * (new_mkt - mkt))
+    old, new = ab.hedged_stats(f, days), ab.hedged_stats(g, days)
+    dx = g["hedged_net_bps"].to_numpy() - f["hedged_net_bps"].to_numpy()
+    d = bt.trade_stats(dx, f["size"].to_numpy(dtype=float), pd.DatetimeIndex(f["t"]).floor("D"), days, day_lags(ab.CAP_BARS))
+    with np.errstate(invalid="ignore"):
+        err_a = float(np.nanmax(np.abs(b["A_bps"].to_numpy() - mkt))) if b["A_bps"].notna().any() else np.nan
+    v = {"positions": int(len(f)), "unmatched_stamps": int(b["own_bps"].isna().sum()), "saved_basket_not_reproduced": int(b["A_bps"].isna().sum()), "max_err_saved_basket_bps": err_a,
+         "max_err_saved_hedged_bps": float(np.max(np.abs(f["hedged_net_bps"].to_numpy(dtype=float) - (f["net_bps"].to_numpy(dtype=float) - side * mkt)))),
+         "with_a_days_block_basket": int(has.sum()), "share_with_a_days_block_basket": float(has.mean()),
+         "own_coin_in_its_days_block": float(np.nanmean(b["own_in_block"].to_numpy())) if b["own_in_block"].notna().any() else 0.0,
+         "names_registered_basket_median": float(b["n_A"].median()), "names_days_block_basket_median": float(b.loc[has, "n_S"].median()) if has.any() else np.nan}
+    rows = {"registered": old, "repriced": new, "paired": {"trades": int(d["n"]), "mean": d["mean"], "se": d["se"], "t": d["mean"] / d["se"] if d["se"] else np.nan},
+            "registered_basket_mean": float(np.mean(mkt)), "days_block_basket_mean": float(b.loc[has, "S_bps"].mean()) if has.any() else np.nan}
+    pos = pd.concat([f[["id", "t", "symbol", "side", "entry_t", "exit_t", "net_bps", "mkt_bps", "hedged_net_bps"]], b], axis=1).assign(left_at_the_registered_hedge=~has, repriced_hedged_net_bps=g["hedged_net_bps"])
+    return rows, v, pos
+
+
+def du1_valid(v: dict, registered: dict, g: dict | None) -> list[str]:
+    """R118's Validity line: what fails (empty = PASS). `g`: the read's own gate row (None: no gate.json)."""
+    bad = []
+    if v["unmatched_stamps"] or v["saved_basket_not_reproduced"] or not v["max_err_saved_basket_bps"] <= DU1_TOL:
+        bad.append(f"the saved basket is not reproduced on every position (max error {v['max_err_saved_basket_bps']} bps, {v['unmatched_stamps']} stamps unmatched, {v['saved_basket_not_reproduced']} without a basket)")
+    if not v["max_err_saved_hedged_bps"] <= DU1_TOL:
+        bad.append(f"the saved hedged net is not net − side × basket (max error {v['max_err_saved_hedged_bps']} bps)")
+    if g is None or g.get("mean") is None:
+        bad.append("no registered row to reproduce (the read's gate.json is absent)")
+    elif g.get("trades") != registered["trades"] or not abs(g["mean"] - registered["mean"]) <= DU1_MEAN_TOL or not abs(g["se"] - registered["se"]) <= DU1_MEAN_TOL:
+        bad.append(f"the registered row is not reproduced from the saved columns (gate.json {g.get('trades')} / {g['mean']} / {g['se']}; here {registered['trades']} / {registered['mean']} / {registered['se']})")
+    if not v["share_with_a_days_block_basket"] >= DU1_SHARE:
+        bad.append(f"a day's-block basket for {v['share_with_a_days_block_basket']:.4f} of positions, under {DU1_SHARE}")
+    if v["own_coin_in_its_days_block"] != 1.0:
+        bad.append(f"the own coin is inside its day's block on {v['own_coin_in_its_days_block']:.4f} of positions, not all")
+    return bad
+
+
+def rows_du1(which: str) -> dict:
+    """`ft2 f6 rowsdu1 <sentence>` — R118's ONE described row for one hedged sentence, after that sentence's own read."""
+    from . import hedgebuy as hg
+    books = du1_books()
+    if which not in books:
+        raise SystemExit(f"f6 rowsdu1: one of {', '.join(books)}")
+    regs, label, path, book, fc_path, list_csv = books[which]
+    _guard(*regs)
+    if not Path(path).exists():
+        raise SystemExit(f"f6 rowsdu1 {which}: no {path} — the sentence is void or its step did not run; R118's row is not made for it")
+    days = _days()
+    f = pd.read_parquet(path)
+    for c in ("t", "entry_t", "exit_t"):
+        f[c] = pd.to_datetime(f[c], utc=True)
+    L = pd.read_csv(list_csv, usecols=["block", "symbol"])
+    L["block"], L["symbol"] = pd.to_datetime(L["block"], utc=True), L["symbol"].astype(str)
+    lnames, fnames = sorted(L["symbol"].unique()), sorted(_fc(fc_path)["symbol"].astype(str).unique())
+    close = bt.market(sorted(set(lnames) | set(fnames)), f6.END, f6.START).close
+    close.columns = [str(c) for c in close.columns]
+    rows, v, pos = du1_reprice(f, close, L, fnames, days)
+    v.update(names_list=len(lnames), names_forecast=len(fnames), forecast_names_outside_the_list=len(set(fnames) - set(lnames)), list=str(list_csv), positions_file=str(path))
+    g = gate(book)
+    bad = du1_valid(v, rows["registered"], g)
+    v["status"] = "PASS" if not bad else "FAIL — this row alone is void: " + "; ".join(bad)
+    R = Rows(f"du1_{which}", f"R118 — {label}: the same positions with the other coins of the decision day's own block as the hedge (`ft2 f6 rowsdu1 {which}`). DESCRIBED — no gate, no word, "
+                             "no ledger row; the registered sentence stands as read")
+    R.add("validity (read first; a failure voids this row alone)", v)
+
+    def table():
+        if bad:
+            raise SystemExit(v["status"])
+        keys = ("trades", "mean", "se", "t", "first_half", "last_half")
+        return pd.DataFrame([{"row": "as registered: hedged with every name of the forecast file (`backtest.basket`), − 4", **{k: rows["registered"].get(k) for k in keys}},
+                             {"row": "re-priced: hedged with the other coins of the decision day's own block, − 4", **{k: rows["repriced"].get(k) for k in keys}},
+                             {"row": "the paired difference a position (re-priced − registered)", **{k: rows["paired"].get(k) for k in keys}}])
+    R.add("the row — bps a position (the registered statistic's own estimator, day-clustered)", table)
+    left = pos[pos["left_at_the_registered_hedge"]][["id", "t", "symbol", "n_S"]]
+    R.add(f"positions left at the registered hedge (no day's-block basket of {hg.MIN_NAMES} other coins)", left if len(left) else "none")
+    if not bad:
+        OUT.mkdir(parents=True, exist_ok=True)
+        pos.to_parquet(OUT / f"du1_{which}_positions.parquet", index=False)
+
+    def gap():
+        D = hg.split_days("F6" if which != "n60" else "F6, the next sixty", L, close.reindex(columns=lnames), f6.START, f6.END)
+        return hg.split_table(D, "all")
+    R.add("the basket's gap a day on F6 (every list name minus the day's block, bps a day) and its split — NOT YET members, PAST = RETURNS + GONE; KNOWN = the day's block and PAST together", gap)
+    return R.write()
+
+
+ACTIONS = {"rows91": rows91, "rows93": rows93, "rows98": rows98, "rows99": rows99, "rows99fetch": rows99fetch, "rows99e": rows99e}      # `rowsdu1 <sentence>` takes its sentence: `f6.main` calls `rows_du1` itself

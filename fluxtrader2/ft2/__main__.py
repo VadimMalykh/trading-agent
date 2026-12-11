@@ -758,7 +758,7 @@ def main(argv=None):
                                     "source as it was); srcplan = what those steps will find on this disk, any day, no value read. rows91 / rows93 / rows98 / rows99 / rows99fetch / rows99e = the DESCRIBED "
                                     "rows of each block from the saved fills, legs and forecasts, after its ledger row (ft2/f6rows.py; they decide nothing)")
     f6p.add_argument("action", choices=["lists", "selfcheck", "klines", "funding", "metrics", "mix", "costmerge", "cover", "build", "r91", "r98", "r99", "order", "wholecheck",
-                                        "srcplan", "spot", "coinbase", "korea", "hl", "wiki", "rows91", "rows93", "rows98", "rows99", "rows99fetch", "rows99e", "n60"])
+                                        "srcplan", "spot", "coinbase", "korea", "hl", "wiki", "rows91", "rows93", "rows98", "rows99", "rows99fetch", "rows99e", "rowsdu1", "n60"])
     f6p.add_argument("rest", nargs="*", help="costmerge: OLD NEW OUT; n60: the step (lists, klines, funding, metrics, mix, costmerge OLD NEW OUT, spot, coinbase, korea, hl, wiki, cover, build, book, selfcheck) — "
                                              "R108 (II), F6's next sixty (ft2/f6next.py)")
     pld = sub.add_parser("pooled", help="R108 (PLAN §8): R99's unchanged one-day book pooled over F6 + F7 — read: validity, P60 (the sixty) and P120 (the 120 names) against t ≥ 2.05, the ledger's one row; "

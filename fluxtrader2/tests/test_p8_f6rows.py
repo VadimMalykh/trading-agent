@@ -227,3 +227,68 @@ def test_the_described_rows_of_the_four_registrations_on_a_planted_f6(tmp_path, 
     ab.maker93(ab.NAME99M, ab.REG99, guard=g, book=ab.NAME99, tape=ab.TAPE99)
     rep = fr.rows99()
     assert len(_sec(rep, "(g) for (E): R93's four fill rules")) == 5 and len(_sec(rep, "(g) for (E): the legs")) == 12 and len(_sec(rep, "(E)'s capacity column")) == 2
+
+    # ---- R118: each hedged sentence's saved positions against the decision day's OWN block (described; no ledger row) ----
+    n_led = len(pd.read_csv(bt.READS))
+    with pytest.raises(SystemExit, match="one of"):
+        fr.rows_du1("r90")
+    with pytest.raises(SystemExit, match=r"no \(R106, F6\) row"):                    # the next sixty's row comes after R106's, as R108's own rows do
+        fr.rows_du1("n60")
+    own = tmp_path / "coins_own.csv"                                                 # every block: every coin but the one the book never holds
+    pd.DataFrame([{"block": b, "symbol": s} for b in f6.blocks() for s in NAMES if s != LOW]).to_csv(own, index=False)
+    monkeypatch.setattr(f6, "COINS_CSV", own)
+    rep = fr.rows_du1("r91")
+    v, row = _sec(rep, "validity"), _sec(rep, "the row")
+    assert v["status"] == "PASS" and v["positions"] == g91["trades"] and v["max_err_saved_basket_bps"] <= 1e-6 and v["own_coin_in_its_days_block"] == 1.0 and v["share_with_a_days_block_basket"] == 1.0
+    assert v["names_list"] == 29 and v["names_forecast"] == 30 and v["forecast_names_outside_the_list"] == 1 and v["names_days_block_basket_median"] == 28
+    sv = pd.read_parquet(ab.OUT / "r91" / "fills.parquet").dropna(subset=["net_bps"])
+    px = bt.market(NAMES, f6.END, f6.START).close
+    r = px.to_numpy()[px.index.get_indexer(pd.DatetimeIndex(sv["exit_t"]))] / px.to_numpy()[px.index.get_indexer(pd.DatetimeIndex(sv["entry_t"]))]
+    mine = r[np.arange(len(r)), px.columns.get_indexer(sv["symbol"])]
+    A, S = (r.sum(1) - mine) / 29 - 1, (r.sum(1) - r[:, px.columns.get_loc(LOW)] - mine) / 28 - 1      # by hand: the saved basket, and the block's (the never-held coin left out)
+    hand = sv["hedged_net_bps"].to_numpy() - sv["side"].to_numpy() * (S - A) * 1e4
+    assert np.abs(A * 1e4 - sv["mkt_bps"].to_numpy()).max() < 1e-6
+    assert row[0]["mean"] == pytest.approx(g91["mean"], abs=1e-9) and row[0]["trades"] == g91["trades"] and row[1]["mean"] == pytest.approx(hand.mean() - 4, abs=1e-6)
+    assert row[2]["mean"] == pytest.approx((hand - sv["hedged_net_bps"].to_numpy()).mean(), abs=1e-6) and abs(row[2]["mean"]) > 1e-3 and row[2]["se"] > 0
+    assert _sec(rep, "positions left at the registered hedge") == "none" and (fr.OUT / "du1_r91_positions.parquet").exists()
+    gap = _sec(rep, "the basket's gap a day")
+    assert [x["group"] for x in gap] == ["NOT YET", "PAST", "RETURNS", "GONE", "KNOWN"] and abs(gap[0]["gap"]) < 1e-9          # the list's names are the block's on every day
+    for which, g in (("r93", g93), ("r99", g99)):                                    # a maker's book and the one-day book: the registered row from the saved columns
+        rep = fr.rows_du1(which)
+        assert _sec(rep, "validity")["status"] == "PASS" and _sec(rep, "the row")[0]["mean"] == pytest.approx(g["mean"], abs=1e-9)
+    assert _sec(fr.rows_du1("r99m"), "validity")["status"] == "PASS"
+    rep = fr.rows_du1("r98")                                                         # the tampered book of the R98 section: its row alone is void
+    assert _sec(rep, "validity")["status"].startswith("FAIL") and "not net − side × basket" in _sec(rep, "validity")["status"] and _sec(rep, "the row").startswith("VOID")
+    assert not (fr.OUT / "du1_r98_positions.parquet").exists()
+    with pytest.raises(SystemExit, match="R118's row is not made"):                  # C′ was not read: no file, no row
+        fr.rows_du1("r98m")
+    held = sv["symbol"].value_counts().index[0]
+    pd.DataFrame([{"block": b, "symbol": s} for b in f6.blocks() for s in NAMES if s != held]).to_csv(own, index=False)
+    st = _sec(fr.rows_du1("r91"), "validity")["status"]                              # a held coin outside its day's block: void
+    assert st.startswith("FAIL") and "the own coin is inside its day's block" in st
+    assert len(pd.read_csv(bt.READS)) == n_led
+
+
+def test_r118_a_position_without_a_days_block_basket_keeps_the_registered_hedge():
+    idx = pd.date_range("2026-10-01 00:05", periods=3, freq="D", tz=UTC)
+    names = list("ABCDEFGH")
+    px = pd.DataFrame(100.0 * (1 + 0.01 * np.arange(3)[:, None] * (1 + np.arange(8))[None, :]), index=idx, columns=names)
+    L = pd.DataFrame({"block": pd.to_datetime(["2026-10-01"] * 7 + ["2026-10-02"] * 4, utc=True), "symbol": list("ABCDEFG") + list("ABCD")})
+    r0, r1 = (px.iloc[1] / px.iloc[0]).to_numpy(), (px.iloc[2] / px.iloc[1]).to_numpy()
+    A0, A1 = (r0[1:].mean() - 1) * 1e4, (np.delete(r1, 1).mean() - 1) * 1e4           # the saved basket: the other seven of the forecast file's eight
+    S0 = (r0[1:7].mean() - 1) * 1e4                                                  # day 1's block: B … G, six other coins
+    f = pd.DataFrame({"id": [0, 1], "t": pd.to_datetime(["2026-10-01", "2026-10-02"], utc=True), "symbol": ["A", "B"], "side": [-1.0, -1.0], "size": [1.0, 1.0], "entry_t": [idx[0], idx[1]],
+                      "exit_t": [idx[1], idx[2]], "net_bps": [10.0, 20.0], "mkt_bps": [A0, A1], "gross_bps": [0.0, 0.0]})
+    f["hedged_net_bps"] = f["net_bps"] - f["side"] * f["mkt_bps"]
+    rows, v, pos = fr.du1_reprice(f, px, L, names, pd.date_range("2026-10-01", periods=2, freq="D", tz=UTC))
+    assert pos["left_at_the_registered_hedge"].tolist() == [False, True] and pos["n_S"].tolist() == [6.0, 3.0]       # day 2's block holds three other coins: under five
+    assert pos["repriced_hedged_net_bps"].tolist() == pytest.approx([10.0 + S0, 20.0 + A1]) and v["max_err_saved_basket_bps"] < 1e-9 and v["share_with_a_days_block_basket"] == 0.5
+    assert rows["registered"]["mean"] == pytest.approx((10 + A0 + 20 + A1) / 2 - 4) and rows["repriced"]["mean"] == pytest.approx((10 + S0 + 20 + A1) / 2 - 4)
+    assert rows["paired"]["mean"] == pytest.approx((S0 - A0) / 2)
+    ok = {"trades": 2, "mean": rows["registered"]["mean"], "se": 0.0}
+    bad = fr.du1_valid({**v, "share_with_a_days_block_basket": 1.0}, {**rows["registered"], "se": 0.0}, ok)
+    assert bad == [] and any("0.5000 of positions" in b for b in fr.du1_valid(v, {**rows["registered"], "se": 0.0}, ok))
+    assert any("not reproduced from the saved columns" in b for b in fr.du1_valid({**v, "share_with_a_days_block_basket": 1.0}, {**rows["registered"], "se": 0.0}, {**ok, "mean": ok["mean"] + 1e-6}))
+    assert any("gate.json is absent" in b for b in fr.du1_valid({**v, "share_with_a_days_block_basket": 1.0}, rows["registered"], None))
+    assert any("saved basket is not reproduced" in b for b in fr.du1_valid({**v, "share_with_a_days_block_basket": 1.0, "max_err_saved_basket_bps": 2e-6}, {**rows["registered"], "se": 0.0}, ok))
+

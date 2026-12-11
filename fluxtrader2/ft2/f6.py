@@ -501,6 +501,12 @@ def main(action: str, args: list[str] | None = None) -> None:
         from . import f6next
         f6next.main(args)
         return
+    if action == "rowsdu1":                                                      # R118: one hedged sentence against the decision day's own block
+        from . import f6rows
+        if len(args or []) != 1:
+            raise SystemExit("f6 rowsdu1 <sentence>: " + " | ".join(f6rows.du1_books()))
+        f6rows.rows_du1(args[0])
+        return
     if action.startswith("rows"):
         from . import f6rows
         acts = f6rows.ACTIONS

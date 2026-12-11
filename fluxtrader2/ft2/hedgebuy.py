@@ -325,7 +325,7 @@ def split_days(seg: str, L: pd.DataFrame, close: pd.DataFrame, start: pd.Timesta
     have = R.notna()
     n = have.sum(axis=1)
     B, B60 = _mean(R), _mean(R.where(G["IN"]))
-    D = pd.DataFrame({"sample": LABEL[seg], "B": B, "B60": B60, "names": n, "n_IN": (have & G["IN"]).sum(axis=1)}, index=R.index)
+    D = pd.DataFrame({"sample": LABEL.get(seg, seg), "B": B, "B60": B60, "names": n, "n_IN": (have & G["IN"]).sum(axis=1)}, index=R.index)      # a label outside the four samples is its own name (R118: F6)
     for g in GROUPS:
         Rg = R.where(G[g])
         ng = Rg.notna().sum(axis=1)

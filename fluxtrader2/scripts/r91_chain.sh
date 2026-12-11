@@ -79,19 +79,25 @@ case "${1:-}" in
     ledger
     step f6_build python -u -m ft2 f6 build                         # validity (0)–(2), the ONE build, the three forecast files; no statistic
     step f6_r91   python -u -m ft2 f6 r91                           # R91: the gate, (R91, F6)
+    soft f6_du1_r91 python -u -m ft2 f6 rowsdu1 r91                 # R118 (registered 2026-12-11): R91's positions against the decision day's own block — DESCRIBED, soft, no ledger row; after each hedged read's own step
     ledger
     step f6_r93_fetch  python -u -m ft2 allbook tapefetch --name r93
     step f6_r93_fetch2 python -u -m ft2 allbook tapefetch --name r93   # a second pass picks up transient errors; verified name-days are skipped
     step f6_r93   python -u -m ft2 allbook tape --name r93          # R93: the gate, (R93, F6)
+    soft f6_du1_r93 python -u -m ft2 f6 rowsdu1 r93
     ledger
     step f6_r98   python -u -m ft2 f6 r98                           # R98 (B′)
+    soft f6_du1_r98 python -u -m ft2 f6 rowsdu1 r98
     soft f6_r98_fetch  python -u -m ft2 allbook tapefetch --name r98
     soft f6_r98_fetch2 python -u -m ft2 allbook tapefetch --name r98
     soft f6_r98m  python -u -m ft2 allbook tape --name r98          # R98 (C′)
+    soft f6_du1_r98m python -u -m ft2 f6 rowsdu1 r98m
     step f6_r99   python -u -m ft2 f6 r99                           # R99 (D)
+    soft f6_du1_r99 python -u -m ft2 f6 rowsdu1 r99
     soft f6_r99_fetch  python -u -m ft2 allbook tapefetch --name r99
     soft f6_r99_fetch2 python -u -m ft2 allbook tapefetch --name r99
     soft f6_r99m  python -u -m ft2 allbook tape --name r99          # R99 (E)
+    soft f6_du1_r99m python -u -m ft2 f6 rowsdu1 r99m
     soft f6_r104  python -u -m ft2 squeeze forward                  # R104's rows (no gate, no ledger row)
     ledger
     step f6_r106  python -u -m ft2 refit forward --fc89 output/allgbm/r91/forecast.parquet --fc98 output/allgbm/r98/forecast_f6.parquet   # R106: the coins' last read
@@ -153,6 +159,7 @@ case "${1:-}" in
     step f6_n60_cover python -u -m ft2 f6 n60 cover
     step f6_n60_build python -u -m ft2 f6 n60 build                  # validity (2), the tier's ONE build, the frozen file's forecast; no statistic
     step f6_n60_book  python -u -m ft2 f6 n60 book                   # R99's rule on it; the tier's row and the 120 names' row for F6 — DESCRIBED, no gate
+    soft f6_du1_n60 python -u -m ft2 f6 rowsdu1 n60               # R118: the next sixty's positions against that day's next-sixty block (the sixty's row is f6_du1_r99's)
     ledger
     cat output/f6/next60/rows.md
     echo "$(date -u +%H:%M:%S) F6_NEXT_DONE" ;;
