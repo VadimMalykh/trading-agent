@@ -812,7 +812,7 @@ def main(argv=None):
     dpt.add_argument("action", choices=["read"])
     dbd = sub.add_parser("deepbid", help="P8 (decision DW, 2026-12-11): an order resting AWAY from the touch on the screener's F1+F2 members — audit: the LABEL-FREE count of strict trade-throughs "
                                          "per distance (a bar's low / high against a price fixed from the bar before; nothing after a fill is read; see ft2/deepbid.py)")
-    dbd.add_argument("action", choices=["audit", "read"])
+    dbd.add_argument("action", choices=["audit", "read", "confirm"])   # confirm: R119 (registered 2026-12-11 19:20 UTC) — the BUY held an hour on F3+F4's members, ONCE
     qtf = sub.add_parser("quotefill", help="R117 (registered 2026-12-11; decision DW2): the archive quote test — R115's saved positions of 2023-05-16 → 2024-03-30 resting their two orders "
                          "under the queue rule on every change of the best bid / ask (the archive's bookTicker), paired against crossing. precheck = the files and the positions by the registration, "
                          "no file of a position read; fetch = the two archives per leg name-day, reduced (resumable; --limit 1 is the probe); read = validity, the ledger row, D and its sentence — ONCE")

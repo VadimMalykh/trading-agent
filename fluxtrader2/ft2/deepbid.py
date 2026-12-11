@@ -187,9 +187,11 @@ def round_to_tick(x: float, tick: float, side: str) -> float:
 
 
 def positions(close: np.ndarray, low: np.ndarray, high: np.ndarray, member: np.ndarray, d: float, side: str, *, anchor_lag: int = 1,
-              plain: bool = False, exit_wait: int = EXIT_WAIT) -> pd.DataFrame:
+              plain: bool = False, exit_wait: int = EXIT_WAIT, hold: int = HOLD) -> pd.DataFrame:
     """The fills of one side as rows (j, b, P, exit_b, void) — NO price after the fill is read here (`exit_b` is found from which bars
-    HAVE a close). `plain`: the count's own rule — no tick rounding, the position closed at b+1 whatever — for validity (1)."""
+    HAVE a close). `plain`: the count's own rule — no tick rounding, the position closed at b+1 whatever — for validity (1).
+    `hold`: the exit bar is b+hold (R116: 1; R119: 12) — the first close in b+hold … b+hold+exit_wait, else void; the name carries no
+    order through its exit bar."""
     if side not in SIGN:
         raise ValueError(side)
     T, J = close.shape
@@ -217,10 +219,10 @@ def positions(close: np.ndarray, low: np.ndarray, high: np.ndarray, member: np.n
             P = round_to_tick(x, tk, side)
             if P <= 0 or not ((ext[b, j] < P * (1.0 - EPS)) if buy else (ext[b, j] > P * (1.0 + EPS))):
                 continue                                                      # the rounded order was only touched, or not reached
-            e = next((k for k in range(b + 1, min(b + 2 + exit_wait, T)) if have[k, j]), -1)
+            e = next((k for k in range(b + hold, min(b + hold + 1 + exit_wait, T)) if have[k, j]), -1)
             if e < 0:
-                rows.append((j, int(b), P, min(int(b) + 1 + exit_wait, T - 1), True))
-                busy = b + 1 + exit_wait
+                rows.append((j, int(b), P, min(int(b) + hold + exit_wait, T - 1), True))
+                busy = b + hold + exit_wait
             else:
                 rows.append((j, int(b), P, int(e), False))
                 busy = e
@@ -258,7 +260,8 @@ class Costs:
         return self.p90[i], self.p90_25[i], False
 
 
-def price(p: pd.DataFrame, idx: pd.DatetimeIndex, cols: list[str], close: np.ndarray, costs: Costs, funding: dict, side: str) -> pd.DataFrame:
+def price(p: pd.DataFrame, idx: pd.DatetimeIndex, cols: list[str], close: np.ndarray, costs: Costs, funding: dict, side: str,
+          fold_end: pd.Timestamp | None = None, fold_names: tuple[str, str] = ("F1", "F2")) -> pd.DataFrame:
     """The fills priced. `gross` = side × (exit / P − 1); `net` = gross − 2.0 − 5.0 − 2 × leg − side × funding (a long pays a positive rate)."""
     p = p.copy()
     s = SIGN[side]
@@ -278,7 +281,7 @@ def price(p: pd.DataFrame, idx: pd.DatetimeIndex, cols: list[str], close: np.nda
     p["leg"], p["leg25"], p["leg_own"], p["fund"] = legs, legs25, own, fund
     p["gross"] = s * (p["exit_px"] / p["P"] - 1.0) * 1e4
     p["net"] = p["gross"] - FEE_IN - FEE_OUT - LEG_MULT * p["leg"] - s * p["fund"]
-    p["fold"] = np.where(p["t_fill"] <= F1_END, "F1", "F2")
+    p["fold"] = np.where(p["t_fill"] <= (F1_END if fold_end is None else fold_end), fold_names[0], fold_names[1])
     return p
 
 
@@ -291,15 +294,15 @@ def day_stats(x, day, days: pd.DatetimeIndex) -> dict:
     return r
 
 
-def side_stats(p: pd.DataFrame, days: pd.DatetimeIndex) -> dict:
+def side_stats(p: pd.DataFrame, days: pd.DatetimeIndex, fold_names: tuple[str, str] = ("F1", "F2"), mde_k: float = MDE_K116) -> dict:
     """G, N, the MDE, N without the ten days holding the most fills, N by fold — the gate's numbers for one side."""
     q = p[~p["void"]]
     G, N = day_stats(q["gross"], q["day"], days), day_stats(q["net"], q["day"], days)
     top = pd.DatetimeIndex(q.groupby("day").size().sort_values(ascending=False, kind="stable").index[:10])
     r = q[~q["day"].isin(top)]
     N10 = day_stats(r["net"], r["day"], days.difference(top))
-    by = lambda col: {f: float(q.loc[q["fold"] == f, col].mean()) if (q["fold"] == f).any() else np.nan for f in ("F1", "F2")}
-    return {"fills": int(len(q)), "G": G, "N": N, "mde": float(MDE_K116 * N["se"]) if np.isfinite(N["se"]) else np.nan, "N_minus10": N10,
+    by = lambda col: {f: float(q.loc[q["fold"] == f, col].mean()) if (q["fold"] == f).any() else np.nan for f in fold_names}
+    return {"fills": int(len(q)), "G": G, "N": N, "mde": float(mde_k * N["se"]) if np.isfinite(N["se"]) else np.nan, "N_minus10": N10,
             "top10_days": [str(d.date()) for d in top], "N_by_fold": by("net"), "G_by_fold": by("gross")}
 
 
@@ -407,22 +410,26 @@ def md5_of(path) -> str:
     return hashlib.md5(Path(path).read_bytes()).hexdigest()
 
 
-def _guard() -> str:
+def _guard_reg(reg: str, rows: set, out: Path) -> str:
     import os
     import re
     from . import backtest as bt
-    mm = re.search(rf"^### {REG} .*$", bt.PLAN.read_text(), flags=re.M) if bt.PLAN.exists() else None
+    mm = re.search(rf"^### {reg} .*$", bt.PLAN.read_text(), flags=re.M) if bt.PLAN.exists() else None
     if not mm:
-        raise SystemExit(f"no '### {REG} ' block in {bt.PLAN}: write the registration before the read")
+        raise SystemExit(f"no '### {reg} ' block in {bt.PLAN}: write the registration before the read")
     if "DRAFT" in mm.group(0):
-        raise SystemExit(f"{REG}'s heading says DRAFT: no read before Vadim's word on its text")
+        raise SystemExit(f"{reg}'s heading says DRAFT: no read before Vadim's word on its text")
     r = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
-    if r["registration"].astype(str).isin(set(LEDGER.values())).any() or (OUT_R / "read.json").exists():
-        raise SystemExit(f"{REG} has been read ({bt.READS} or {OUT_R / 'read.json'}): once")
+    if r["registration"].astype(str).isin(rows).any() or (out / "read.json").exists():
+        raise SystemExit(f"{reg} has been read ({bt.READS} or {out / 'read.json'}): once")
     commit = os.environ.get("FT2_COMMIT", "")
     if not commit:
-        raise SystemExit(f"{REG}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+        raise SystemExit(f"{reg}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
     return commit
+
+
+def _guard() -> str:
+    return _guard_reg(REG, set(LEDGER.values()), OUT_R)
 
 
 def _load():
@@ -529,5 +536,314 @@ def read() -> None:
     print("wrote", OUT_R / "read.json", flush=True)
 
 
+# ======================================================================================================================================
+# R119 (docs/PLAN.md §8, REGISTERED 2026-12-11 19:20 UTC on Vadim's "Register as drafted (Recommended)"; decision DX1) — ONE sentence on
+# F3+F4's members: R116's BUY order and fill to the letter, ONE position a name for the hour, a taker's exit at the close of bar b+12.
+# Written AFTER the registration's commit (1500bab). What R116's read computes is untouched: `positions`, `price` and `side_stats` gained
+# parameters whose defaults are R116's (its sixteen tests pass unchanged). READ ONCE: `confirm` refuses a DRAFT heading, a missing
+# FT2_COMMIT, a ledger row or read.json. Order inside `confirm`: validity (1) on F1+F2 (fills only, no price after a fill), (2) the
+# panel, the fills (a bar's low against the order; which later bars HAVE a close), (3)–(6), the ledger row, and only then the exits.
+#
+# How the code reads what the text leaves open:
+#   (4) "volume-less"            a bar whose dollar volume (the panel's `dv` = volume × close) is not above zero.
+#   (4) "void cells under 1 %"   the read is void at a void share of 1 % or more; "over 1 % of fills → void" is strict.
+#   (6) "within the 8 hours before the fill bar's open"   a settlement stamped in [open − 8 h, open], both ends in.
+#   the fallback leg             the 90th percentile of the block's member name-days INSIDE the span: the cost rows are cut to the
+#                                span's days before the percentile (the last block would otherwise take F5's days in).
+#   the statistic's days         the UTC days in which an order bar opens; a fill belongs to the day its fill bar opens in (R116's).
+#   the fold                     F3 = the fill bar closes at or before 2025-05-01 00:00, F4 after (R116's rule at F1's end).
+REG9, OUT_9, LEDGER9, FOLD9 = "R119", OUT / "r119", "R119", "F3+F4"
+HOLD9 = 12                                                   # the exit bar: b+12, sixty minutes after the fill bar's close
+SPAN9 = (folds.bounds("F3")[0], folds.bounds("F4")[1])       # (2024-09-03 00:00, 2026-01-01 00:00] UTC, bars by their CLOSE time
+F3_END = pd.Timestamp(folds.FOLDS["F3"][1], tz="UTC")
+FOLDS9 = ("F3", "F4")
+T_BAR9 = 1.645                                               # one sentence, one side, 0.05 one-sided
+MDE_K9 = 1.645 + 0.84
+MIN_FILLS9 = 5_000                                           # validity (3): under it the sentence is described only
+SHARE_MAX = 0.01                                             # validity (4), (6)
+FUND_LOOK = pd.Timedelta(hours=8)
+LIST9_MD5 = "9625d74d2cd79b080de0d1b158095248"               # ft2/screen_members_f34.csv, as registered
+COST9_MD5 = "c0f0c89c0b258fb9315f7dd6f1b3d56c"               # data/cost_daily_wide.parquet, as registered
+R116_POS_MD5 = "e8d95c33eb232642b0848bc8fd09baa7"            # output/deepbid/r116/positions.parquet
+R116_BUY_FILLS = 17_743
+PANEL9 = {"names": 216, "bars": 139_680, "days": 485}        # the precheck's panel (validity (2))
+STOPPED9 = ("MATICUSDT", "EOSUSDT", "FTMUSDT", "BNXUSDT", "HIFIUSDT", "AIAUSDT")
+FLUSH_DAYS = ("2025-10-10", "2025-10-11")
+
+
+def word9(s: dict) -> str:
+    N, G = s["N"], s["G"]
+    if (N["mean"] >= N_BAR and np.isfinite(N["t"]) and N["t"] >= T_BAR9 and s["N_by_fold"][FOLDS9[0]] > 0 and s["N_by_fold"][FOLDS9[1]] > 0
+            and s["N_minus10"]["mean"] > 0):
+        return "CONFIRMS"
+    if G["mean"] > 0 and np.isfinite(G["t"]) and G["t"] >= T_BAR9:
+        return "UNDER COST"
+    return "DOES NOT CONFIRM"
+
+
+def reproduce116(Pn: dict, M: pd.DataFrame, saved: pd.DataFrame) -> dict:
+    """Validity (1): the general code on F1+F2's panel with the exit at b+1 against R116's saved BUY fills — the name, the fill bar, P
+    and the exit bar of every row. Only a bar's low, the closes before it and WHICH later bars have a close are read."""
+    idx, cols = Pn["close"].index, list(Pn["close"].columns)
+    c, lo, hi = (Pn[k].to_numpy(dtype=float) for k in ("close", "low", "high"))
+    inside = np.asarray((idx > SPAN[0]) & (idx <= SPAN[1] - HOLD * FIVE))
+    p = positions(c, lo, hi, M.to_numpy(dtype=bool) & inside[:, None], D_GATE, "buy", hold=1)
+    got = pd.DataFrame({"symbol": [cols[j] for j in p["j"]], "t_fill": idx[p["b"].to_numpy()], "P": p["P"].to_numpy(),
+                        "t_exit": idx[p["exit_b"].to_numpy()], "void": p["void"].to_numpy()})
+    key = ["symbol", "t_fill"]
+    got, want = got.sort_values(key).reset_index(drop=True), saved.sort_values(key).reset_index(drop=True)
+    out = {"rows": int(len(got)), "saved_rows": int(len(want)), "void": int(got["void"].sum()), "same_name_and_bar": False, "same_exit_bar": False,
+           "same_P": False, "max_rel_dP": None}
+    if len(got) == len(want):
+        stamp = lambda x: pd.DatetimeIndex(x).tz_convert("UTC")
+        out["same_name_and_bar"] = bool((got["symbol"].to_numpy(dtype=str) == want["symbol"].to_numpy(dtype=str)).all() and (stamp(got["t_fill"]) == stamp(want["t_fill"])).all())
+        out["same_exit_bar"] = bool((stamp(got["t_exit"]) == stamp(want["t_exit"])).all() and (got["void"].to_numpy() == want["void"].to_numpy()).all())
+        a, b = got["P"].to_numpy(dtype=float), want["P"].to_numpy(dtype=float)
+        out["same_P"] = bool(np.array_equal(a, b))
+        out["max_rel_dP"] = float(np.max(np.abs(a / b - 1.0))) if len(a) else 0.0
+    out["same"] = bool(out["same_name_and_bar"] and out["same_exit_bar"] and out["same_P"])
+    return out
+
+
+def described9(p: pd.DataFrame, raw: dict, idx: pd.DatetimeIndex, cols: list[str], days: pd.DatetimeIndex, costs: Costs, funding: dict,
+               btc: pd.Series | None, mem: pd.DataFrame) -> dict:
+    """Rows (a)–(h) of R119's registration and no other: deciding nothing. `p`: the gate's priced fills; `raw`: close, low, high, member."""
+    c, lo, hi, m = raw["close"], raw["low"], raw["high"], raw["member"]
+    T = len(idx)
+    q = p[~p["void"]].reset_index(drop=True)
+    b, j, e = q["b"].to_numpy(), q["j"].to_numpy(), q["exit_b"].to_numpy()
+    day = pd.DatetimeIndex(q["day"])
+    gross, net, leg, fund = (q[k].to_numpy(dtype=float) for k in ("gross", "net", "leg", "fund"))
+    cost = FEE_IN + FEE_OUT + LEG_MULT * leg + fund
+    mean2 = lambda k: {"fills": int(k.sum()), "G": round(float(gross[k].mean()), 2), "N": round(float(net[k].mean()), 2)}
+    split = lambda parts: {lab: mean2(k) for lab, k in parts if k.any()}
+    o: dict = {}
+    # (a) the twin of the row seen on F1+F2: R116's fills (a name blocked for one bar only), the exit at b+12, R116's costs (its exit
+    #     leg and the funding of its ten-minute window)
+    t = price(positions(c, lo, hi, m, D_GATE, "buy"), idx, cols, c, costs, funding, "buy", fold_end=F3_END, fold_names=FOLDS9)
+    t = t[~t["void"]].reset_index(drop=True)
+    tb, tj, tday = t["b"].to_numpy(), t["j"].to_numpy(), pd.DatetimeIndex(t["day"])
+    px = np.where(tb + HOLD9 <= T - 1, c[np.minimum(tb + HOLD9, T - 1), tj], np.nan)
+    g = (px / t["P"].to_numpy() - 1.0) * 1e4
+    tcost = (FEE_IN + FEE_OUT + LEG_MULT * t["leg"] + t["fund"]).to_numpy(dtype=float)
+    ok = np.isfinite(g)
+    refill = int((t.sort_values(["j", "b"]).groupby("j")["b"].diff() <= HOLD9).sum()) if len(t) else 0      # fills within twelve bars of the name's fill before
+    o["a_twin_r116_fills_exit_b12"] = {"fills": int(ok.sum()), "fills_within_12_bars_of_the_names_fill_before": refill,
+                                       "G": _short(day_stats(g[ok], tday[ok], days)), "N": _short(day_stats((g - tcost)[ok], tday[ok], days))}
+    # (b) the exits at b+1 and b+3 on the gate's fills (the gate's own costs)
+    o["b_exits"] = {}
+    for name, k in (("b+1", 1), ("b+3", 3)):
+        px = np.where(b + k <= T - 1, c[np.minimum(b + k, T - 1), j], np.nan)
+        g = (px / q["P"].to_numpy() - 1.0) * 1e4
+        ok = np.isfinite(g)
+        o["b_exits"][name] = {"fills": int(ok.sum()), "G": _short(day_stats(g[ok], day[ok], days)), "N_at_the_gates_costs": _short(day_stats((g - cost)[ok], day[ok], days))}
+    # (c) bars in which ten or more names fill; BTC's same-bar move beyond 1 % (absolute)
+    crowded = q["b"].map(q.groupby("b").size()).to_numpy() >= CROWD
+    o["c_crowded"] = split((("ten_or_more", crowded), ("rest", ~crowded)))
+    if btc is not None:
+        r = (btc / btc.shift(1) - 1.0).reindex(idx).to_numpy()[b]
+        big = np.abs(r) >= 0.01
+        o["c_btc_bar_1pct"] = split((("beyond", big), ("rest", ~big & np.isfinite(r)), ("no_btc_bar", ~np.isfinite(r))))
+    # (d) by fold and by block (the block of the fill bar's close)
+    fold = q["fold"].to_numpy()
+    fdays = {FOLDS9[0]: days[days < F3_END], FOLDS9[1]: days[days >= F3_END]}
+    o["d_by_fold"] = {f: {"fills": int((fold == f).sum()), "G": _short(day_stats(gross[fold == f], day[fold == f], fdays[f])),
+                          "N": _short(day_stats(net[fold == f], day[fold == f], fdays[f]))} for f in FOLDS9 if (fold == f).any()}
+    starts = pd.DatetimeIndex(sorted(pd.to_datetime(mem["block"], utc=True).unique()))
+    blk = np.maximum(starts.searchsorted(pd.DatetimeIndex(q["t_fill"]), side="right") - 1, 0)
+    o["d_by_block"] = {str(starts[i].date()): mean2(blk == i) for i in range(len(starts)) if (blk == i).any()}
+    # (e) the exit leg × 1 and × 3; the position at 2,500
+    base = gross - FEE_IN - FEE_OUT - fund
+    o["e_leg_x1"], o["e_leg_x3"] = _short(day_stats(base - 1.0 * leg, day, days)), _short(day_stats(base - 3.0 * leg, day, days))
+    l25 = q["leg25"].to_numpy(dtype=float)
+    k25 = np.isfinite(l25)
+    o["e_at_2500"] = {**_short(day_stats((base - LEG_MULT * l25)[k25], day[k25], days)), "fills_with_a_2500_leg": int(k25.sum())} if k25.any() else {"void": "no leg at 2,500"}
+    # (f) the twenty worst and best fills; the net sum, its ten best and ten worst days; 2025-10-10 and 2025-10-11 by themselves
+    show = q.sort_values("net")[["symbol", "t_fill", "gross", "net"]]
+    fmt = lambda x: [{"symbol": a, "t_fill": str(t_), "gross": round(g_, 1), "net": round(n_, 1)} for a, t_, g_, n_ in x.itertuples(index=False)]
+    o["f_worst20"], o["f_best20"] = fmt(show.head(20)), fmt(show.tail(20).iloc[::-1])
+    dsum = q.groupby("day")["net"].sum().sort_values(ascending=False)
+    o["f_net_sum"] = {"total_bps": round(float(dsum.sum()), 1), "ten_best_days_bps": round(float(dsum.iloc[:10].sum()), 1), "ten_worst_days_bps": round(float(dsum.iloc[-10:].sum()), 1),
+                      "ten_best_days": [str(d.date()) for d in dsum.index[:10]], "ten_worst_days": [str(d.date()) for d in dsum.index[-10:]]}
+    o["f_flush_days"] = {}
+    for d in FLUSH_DAYS:
+        k = np.asarray(day == pd.Timestamp(d, tz="UTC"))
+        o["f_flush_days"][d] = {**mean2(k), "net_sum_bps": round(float(net[k].sum()), 1)} if k.any() else {"fills": 0}
+    # (g) the most positions open at once; with at most ten open at once, first come
+    open_ = np.zeros(T + 2)
+    np.add.at(open_, b, 1)
+    np.add.at(open_, e + 1, -1)
+    o["g_max_open"] = int(np.cumsum(open_).max()) if len(q) else 0
+    keep, live = np.zeros(len(q), dtype=bool), []
+    for i in np.lexsort((j, b)):
+        live = [x for x in live if x >= b[i]]                                # positions whose exit bar has not closed before bar b
+        if len(live) < 10:
+            keep[i] = True
+            live.append(e[i])
+    o["g_cap10"] = {"fills": int(keep.sum()), "G": _short(day_stats(gross[keep], day[keep], days)), "N": _short(day_stats(net[keep], day[keep], days))}
+    # (h) without the six stopped contracts
+    k = ~q["symbol"].isin(STOPPED9).to_numpy()
+    o["h_without_the_stopped"] = {"fills": int(k.sum()), "fills_dropped": int((~k).sum()), "G": _short(day_stats(gross[k], day[k], days)), "N": _short(day_stats(net[k], day[k], days))}
+    return o
+
+
+def _guard9() -> str:
+    return _guard_reg(REG9, {LEDGER9}, OUT_9)
+
+
+def _load9() -> dict:
+    from . import cb_ext, cost, data
+    from .universe import F34_MEMBERS_CSV, MEMBERS_CSV
+    day1 = pd.Timedelta(days=1)
+    # F1+F2, for validity (1) alone: R116's own panel and membership; of its saved file the fills' four columns (no price after a fill)
+    s12 = sorted(pd.read_csv(MEMBERS_CSV, usecols=["block", "symbol"])["symbol"].astype(str).unique())
+    P12 = cb_ext.member_panel(s12, start=SPAN[0] - day1, end=SPAN[1])
+    M12, _ = cb_ext.membership(P12["close"].index, list(P12["close"].columns))
+    P12 = {k: P12[k] for k in ("close", "low", "high")}
+    saved_path = OUT_R / "positions.parquet"
+    saved = pd.read_parquet(saved_path, columns=["side", "symbol", "t_fill", "P", "t_exit", "void"])
+    saved = saved[saved["side"] == "buy"].drop(columns="side")
+    # F3+F4
+    mem = pd.read_csv(F34_MEMBERS_CSV, usecols=["block", "symbol"])
+    syms = sorted(mem["symbol"].astype(str).unique())
+    Pn = cb_ext.member_panel(syms, start=SPAN9[0] - day1, end=SPAN9[1])
+    M, _ = cb_ext.membership(Pn["close"].index, list(Pn["close"].columns), F34_MEMBERS_CSV)
+    w = pd.read_parquet(cost.DAILY_WIDE)
+    w["symbol"], w["day"] = w["symbol"].astype(str), pd.to_datetime(w["day"], utc=True).dt.normalize()
+    w = w[w["symbol"].isin(syms) & (w["day"] >= SPAN9[0].normalize()) & (w["day"] < SPAN9[1])].copy()      # the span's days only: nothing of F5
+    w["leg"] = w["spread_cal_bps"] / 2 + w[f"imp_{NOTIONAL}"]
+    w["leg25"] = (w["spread_cal_bps"] / 2 + w["imp_2500"]) if "imp_2500" in w else np.nan
+    f = data.load("funding_archive", columns=["symbol", "ts", "rate"], symbols=syms)
+    f["symbol"], f["ts"] = f["symbol"].astype(str), pd.to_datetime(f["ts"], utc=True)
+    f = f[f["ts"] <= SPAN9[1]]
+    funding = {k: (pd.DatetimeIndex(x["ts"]), x["rate"].to_numpy(dtype="float64")) for k, x in f.sort_values("ts").groupby("symbol")}
+    try:
+        btc = cb_ext.member_panel(["BTCUSDT"], start=SPAN9[0] - day1, end=SPAN9[1])["close"]["BTCUSDT"]
+    except Exception:                                                                             # a described row's series: its absence voids nothing
+        btc = None
+    return {"P12": P12, "M12": M12, "saved": saved, "saved_md5": md5_of(saved_path), "mem": mem, "Pn": Pn, "M": M, "w": w, "funding": funding, "btc": btc,
+            "members_md5": md5_of(F34_MEMBERS_CSV), "cost_md5": md5_of(cost.DAILY_WIDE)}
+
+
+def confirm() -> None:
+    from . import backtest as bt
+    commit = _guard9()
+    OUT_9.mkdir(parents=True, exist_ok=True)
+    L = _load9()
+    V: dict = {"commit": commit}
+
+    def void(why: str):
+        (OUT_9 / "validity.json").write_text(json.dumps(V, indent=1, default=str))
+        raise SystemExit(f"{REG9} VOID: {why} — before the ledger row, nothing spent")
+
+    print(f"{REG9}: commit {commit}; validity (0): the heading is not a draft, no ({LEDGER9}, ·) ledger row, no {OUT_9 / 'read.json'}", flush=True)
+    # validity (1): the general code with the exit at b+1 on F1+F2's panel gives R116's registered BUY fills, row for row
+    v1 = reproduce116(L["P12"], L["M12"], L["saved"])
+    V["1_r116_buy_fills"] = {**v1, "saved_md5": L["saved_md5"]}
+    ok1 = v1["same"] and v1["rows"] == v1["saved_rows"] == R116_BUY_FILLS and L["saved_md5"] == R116_POS_MD5
+    print(f"  validity (1) {'PASS' if ok1 else 'FAIL'}: F1+F2 with the exit at b+1 gives {v1['rows']:,} BUY fills (R116's saved {v1['saved_rows']:,}, registered {R116_BUY_FILLS:,}); "
+          f"the name and the fill bar equal: {v1['same_name_and_bar']}, the exit bar: {v1['same_exit_bar']}, P: {v1['same_P']} (the largest relative difference {v1['max_rel_dP']}); "
+          f"R116's positions.parquet {L['saved_md5']}", flush=True)
+    if not ok1:
+        void("validity (1)")
+    L.pop("P12"), L.pop("M12"), L.pop("saved")
+    # validity (2): F3+F4's panel as prechecked
+    Pn, mem, funding = L["Pn"], L["mem"], L["funding"]
+    idx, cols = Pn["close"].index, list(Pn["close"].columns)
+    c, lo, hi, dv = (Pn[k].to_numpy(dtype=float) for k in ("close", "low", "high", "dv"))
+    in_span = np.asarray((idx > SPAN9[0]) & (idx <= SPAN9[1]))
+    inside = np.asarray((idx > SPAN9[0]) & (idx <= SPAN9[1] - HOLD9 * FIVE))                      # orders stop twelve bars before the span's end
+    m = L["M"].to_numpy(dtype=bool) & inside[:, None]
+    days = pd.DatetimeIndex(sorted(set((idx[inside] - FIVE).normalize())))
+    V["2_panel"] = {"names": len(cols), "bars": int(in_span.sum()), "days": len(set((idx[in_span] - FIVE).normalize())), "order_bars": int(inside.sum()), "order_days": len(days),
+                    "last_bar": str(idx.max()), "steps_not_5m": int((np.asarray(idx[1:] - idx[:-1]) != FIVE.to_timedelta64()).sum()),
+                    "members_md5": L["members_md5"], "cost_md5": L["cost_md5"]}
+    v2 = V["2_panel"]
+    ok2 = (all(v2[k] == PANEL9[k] for k in PANEL9) and v2["steps_not_5m"] == 0 and idx.max() <= SPAN9[1] and v2["members_md5"] == LIST9_MD5 and v2["cost_md5"] == COST9_MD5)
+    print(f"  validity (2) {'PASS' if ok2 else 'FAIL'}: {v2['names']} names, {v2['bars']:,} bars, {v2['days']} days (the precheck {PANEL9['names']} / {PANEL9['bars']:,} / {PANEL9['days']}); "
+          f"steps of the bar grid that are not five minutes: {v2['steps_not_5m']}; the last bar closes {v2['last_bar']}; orders rest in {v2['order_bars']:,} bars on {v2['order_days']} days; "
+          f"the list {v2['members_md5']}; the cost rows {v2['cost_md5']}", flush=True)
+    if not ok2:
+        void("validity (2)")
+    # the fills — a bar's low against the rounded order; which later bars HAVE a close; no price after a fill
+    F = positions(c, lo, hi, m, D_GATE, "buy", hold=HOLD9)
+    n = int(len(F))
+    b, j, e, dead = F["b"].to_numpy(), F["j"].to_numpy(), F["exit_b"].to_numpy(), F["void"].to_numpy()
+    names = np.asarray(cols, dtype=object)[j] if n else np.asarray([], dtype=object)
+    gated = n >= MIN_FILLS9
+    V["3_fills"] = n
+    print(f"  validity (3): {n:,} fills on {len(set(names))} names (under {MIN_FILLS9:,} → the sentence is described only: {'no' if gated else 'YES'})", flush=True)
+    if n == 0:
+        void("validity (3): no fill at all")
+    # validity (4): the exits inside the span; void cells; fills that touch a volume-less bar (a stopped contract)
+    last_exit = idx[int(e[~dead].max())] if (~dead).any() else idx[0]
+    vless_prev = ~(dv[b - 1, j] > 0)
+    vless_exit = ~dead & ~(dv[e, j] > 0)
+    vless = vless_prev | vless_exit
+    V["4"] = {"last_exit": str(last_exit), "void": int(dead.sum()), "void_share": float(dead.mean()), "exit_after_b12": int((~dead & (e - b > HOLD9)).sum()),
+              "volume_less_bar_before": int(vless_prev.sum()), "volume_less_exit_bar": int(vless_exit.sum()), "volume_less_fills": int(vless.sum()), "volume_less_share": float(vless.mean()),
+              "volume_less_by_name": {str(k): int(v) for k, v in pd.Series(names[vless]).value_counts().items()},
+              "void_by_name": {str(k): int(v) for k, v in pd.Series(names[dead]).value_counts().items()}}
+    ok4 = last_exit <= SPAN9[1] and V["4"]["void_share"] < SHARE_MAX and V["4"]["volume_less_share"] <= SHARE_MAX
+    print(f"  validity (4) {'PASS' if ok4 else 'FAIL'}: the last exit closes {last_exit}; void cells {V['4']['void']} ({100 * V['4']['void_share']:.3f} %) {V['4']['void_by_name']}; an exit later than b+12: "
+          f"{V['4']['exit_after_b12']}; fills whose bar before is volume-less {V['4']['volume_less_bar_before']}, whose exit bar is {V['4']['volume_less_exit_bar']} — "
+          f"{V['4']['volume_less_fills']} fills ({100 * V['4']['volume_less_share']:.3f} %) {V['4']['volume_less_by_name']}", flush=True)
+    if not ok4:
+        void("validity (4)")
+    # validity (5): a cost leg for every fill
+    costs = Costs(L["w"], mem)
+    got = [costs.get(cols[jj], idx[ee] - FIVE) for jj, ee in zip(j, e)]
+    V["5_own_cost_row_share"] = float(np.mean([g[2] for g in got]))
+    ok5 = all(np.isfinite(g[0]) for g in got)
+    print(f"  validity (5) {'PASS' if ok5 else 'FAIL'}: a cost leg for {sum(np.isfinite(g[0]) for g in got):,} of {n:,} fills; the name's own row on {100 * V['5_own_cost_row_share']:.2f} %, "
+          f"the block's 90th percentile on {100 * (1 - V['5_own_cost_row_share']):.2f} %", flush=True)
+    if not ok5:
+        void("validity (5)")
+    # validity (6): funding known — a settlement of the name stamped within the 8 hours before the fill bar's open
+    unknown = np.zeros(n, dtype=bool)
+    for i, (sym, bb) in enumerate(zip(names, b)):
+        f, a0 = funding.get(sym), idx[bb] - FIVE
+        unknown[i] = f is None or int(f[0].searchsorted(a0, side="right")) - int(f[0].searchsorted(a0 - FUND_LOOK, side="left")) <= 0
+    V["6"] = {"funding_unknown": int(unknown.sum()), "share": float(unknown.mean()), "by_name": {str(k): int(v) for k, v in pd.Series(names[unknown]).value_counts().items()}}
+    ok6 = V["6"]["share"] <= SHARE_MAX
+    print(f"  validity (6) {'PASS' if ok6 else 'FAIL'}: funding unknown on {V['6']['funding_unknown']} fills ({100 * V['6']['share']:.3f} %) {V['6']['by_name']}", flush=True)
+    if not ok6:
+        void("validity (6)")
+    # ---- the ledger row, then the outcomes: a void from here leaves the row standing ----
+    bt.READS.parent.mkdir(parents=True, exist_ok=True)
+    now = pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M UTC")
+    pd.DataFrame({"read_at": [now], "registration": [LEDGER9], "fold": [FOLD9],
+                  "strategy": ["deepbid: a BUY resting 2 % under the last 5m close on F3+F4's members, a strict trade-through, one position a name, a taker's exit at the close of the twelfth bar after the fill"],
+                  "params": [json.dumps({"d": D_GATE, "hold_bars": HOLD9, "fee_in": FEE_IN, "fee_out": FEE_OUT, "leg_mult": LEG_MULT, "t_bar": T_BAR9, "n_bar": N_BAR, "commit": commit})]}).to_csv(
+        bt.READS, mode="a", header=not bt.READS.exists(), index=False)
+    V["ledger_row_at"] = now
+    (OUT_9 / "validity.json").write_text(json.dumps(V, indent=1, default=str))
+    print(f"  the ledger row ({LEDGER9}, {FOLD9}) appended at {now}; the exits are read now", flush=True)
+    P = price(F, idx, cols, c, costs, funding, "buy", fold_end=F3_END, fold_names=FOLDS9)
+    P["funding_unknown"], P["volume_less"] = unknown, vless
+    st = side_stats(P, days, fold_names=FOLDS9, mde_k=MDE_K9)
+    print(f"  {st['fills']:,} fills priced; the MDE of the net mean {st['mde']:.2f} bps a fill (se {st['N']['se']:.2f}, {len(days)} days)", flush=True)
+    st["word"] = word9(st) if gated else "DESCRIBED ONLY (validity (3))"
+    print(f"    G {st['G']['mean']:+.2f} (se {st['G']['se']:.2f}, t {st['G']['t']:+.2f});  N {st['N']['mean']:+.2f} (se {st['N']['se']:.2f}, t {st['N']['t']:+.2f});  "
+          f"N by fold {FOLDS9[0]} {st['N_by_fold'][FOLDS9[0]]:+.2f} / {FOLDS9[1]} {st['N_by_fold'][FOLDS9[1]]:+.2f};  N without the ten largest days {st['N_minus10']['mean']:+.2f} "
+          f"(t {st['N_minus10']['t']:+.2f}; the days {st['top10_days']})", flush=True)
+    live = P[~P["void"]]
+    st["parts"] = {"fee": FEE_IN + FEE_OUT, "exit_leg_x2": float(LEG_MULT * live["leg"].mean()), "funding": float(live["fund"].mean()), "fills_through_a_settlement": int((live["fund"] != 0).sum())}
+    print(f"    parts a fill: fee {st['parts']['fee']:.1f}, the exit leg × {LEG_MULT:g} {st['parts']['exit_leg_x2']:.2f}, funding {st['parts']['funding']:+.3f} "
+          f"({st['parts']['fills_through_a_settlement']} fills hold through a settlement)", flush=True)
+    print(f"{REG9}: {st['word']}", flush=True)
+    rec: dict = {"reg": REG9, "commit": commit, "validity": V, "gated": gated, "gate": st}
+    P.to_parquet(OUT_9 / "positions.parquet", index=False)
+    rec["positions_md5"] = md5_of(OUT_9 / "positions.parquet")
+    try:
+        rec["described"] = described9(P, {"close": c, "low": lo, "high": hi, "member": m}, idx, cols, days, costs, funding, L["btc"], mem)
+    except Exception as ex:                                                  # a described row cannot void the read
+        rec["described"] = {"void": repr(ex)}
+    print("described, no gate:", json.dumps(rec["described"], indent=1, default=float), flush=True)
+    rec["written"] = pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")
+    (OUT_9 / "read.json").write_text(json.dumps(rec, indent=1, default=float))
+    print("wrote", OUT_9 / "read.json", flush=True)
+
+
 def main(action: str) -> None:
-    {"audit": audit, "read": read}[action]()
+    {"audit": audit, "read": read, "confirm": confirm}[action]()
