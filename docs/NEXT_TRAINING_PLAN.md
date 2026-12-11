@@ -2566,6 +2566,8 @@ It writes `output/basket/read6.{md,json}`; the three-seed `read.*` is not rewrit
 
 **Needed from Vadim:** the Commands block of the X28 section above in one shell (the dump line first — 1136307404 / `RqQnXg==`, or STOP), last line `FEATURE_GROUPS=legacy SEED=4 ./scripts/gcp_train.sh --gpu 60 384`; return with the run id; then `SEED=5`, then `SEED=6`, each after Claude's acceptance of the previous log. ≈ 45 minutes and ≈ $1.5 a run. No push is needed for the runs (the launch clones `origin/main` = `960eefd`, whose trainer is the registered one).
 
+**s4 — first launch attempt 2026-12-11 09:40 UTC: ABORTED BEFORE THE JOB EXISTED; no run id, no seed trained, nothing read (checked ≈ 11:45 UTC).** The bucket's newest log / eval / checkpoint / `status/latest.json` are s3's. The launcher created `fluxtrader-train` (us-central1-c) at 09:40:17 and passed the Docker GPU check at 09:44:34; its dump step's session on `fluxtrader-1` opened 09:44:39, stayed open 8 min 53 s and closed 09:53:36; no step-3 login followed on the train VM (no `run_flux_train.sh`, no tmux `fluxtrain`, no checkout). Most likely the laptop's connection dropped in the dump step (its public address changed between 09:44 and 11:40) — an inference; the collector VM answers the same `gcloud storage ls` in 52 s now. The pinned dump and the collector's cache are untouched (1136307404 / `RqQnXg==`). The train VM was left running idle; a relaunch reuses it. This is not a re-run of a seed (none ran) and changes nothing in the registration: s4 is launched again by the same block.
+
 ### 🟢 B3b — CLOSED 2026-09-11. Both runs done; the book-era wave closed on their verdict
 
 `logs/b3b_gbt_5m_20260911.log`, `logs/b3b_gbt_15m_20260911.log`; reading in
