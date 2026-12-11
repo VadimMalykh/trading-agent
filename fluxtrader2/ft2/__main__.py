@@ -145,6 +145,11 @@ def cmd_daypart(args):
     daypart.main(args.action)
 
 
+def cmd_deepbid(args):
+    from . import deepbid
+    deepbid.main(args.action)
+
+
 def cmd_wiki(args):
     from . import wiki
     wiki.main(args.action, args.start, args.end)
@@ -800,6 +805,9 @@ def main(argv=None):
     tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "wkaudit", "read", "confirm"])
     dpt = sub.add_parser("daypart", help="P8 (R111, decision DM1): a coin's return by part of the day on the screener's F1+F2 members — read: the registered read, ONCE, on the work VM (see ft2/daypart.py)")
     dpt.add_argument("action", choices=["read"])
+    dbd = sub.add_parser("deepbid", help="P8 (decision DW, 2026-12-11): an order resting AWAY from the touch on the screener's F1+F2 members — audit: the LABEL-FREE count of strict trade-throughs "
+                                         "per distance (a bar's low / high against a price fixed from the bar before; nothing after a fill is read; see ft2/deepbid.py)")
+    dbd.add_argument("action", choices=["audit"])
     sqz = sub.add_parser("squeeze", help="P8 (decision DC1): the one-day squeeze on the training span F1+F2 — count: the LABEL-FREE count of the name-days (ranks 1–120) with an "
                                          "outcome bar, a whole path and each input known at 00:00; timestamps only → output/squeeze/ (see ft2/squeeze.py)")
     sqz.add_argument("action", choices=["count", "read", "forward"])
@@ -989,7 +997,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "hedgebuy": cmd_hedgebuy, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "hedgebuy": cmd_hedgebuy, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "deepbid": cmd_deepbid, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":
