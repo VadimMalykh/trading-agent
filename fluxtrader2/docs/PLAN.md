@@ -255,7 +255,7 @@ the harness, `data/cost_table.parquet` for the summary):
 | spread | tape bounce estimate per pair × day, 2023-01 → 09-13; BTC 0.02 bps, ETH 0.05, SOL 0.4–0.5, the rest 0.3–2.6; hour-of-day effect ≤ 30 % | vs the collector's quoted spread on the 2026-07 → 09 overlap: ratio 0.76–1.00, daily correlation 0.63–0.99; the per-pair ratio calibrates the whole history (`spread_cal_bps`) |
 | impact | ladder walk, 40 days, 8 notionals; at 10k: 0–0.6 bps beyond the half-spread on the majors, 0.5–1.6 on PEPE/WLD | carried back by the archive ±1 % depth as impact(N·(D_ref/D_day)^γ); γ = 0.5 chosen inside the window (deep half → shallow half, mean relative error 0.406 vs 0.424 with no scaling — depth scaling barely matters at the window's 1.2–1.9 depth ratios; the history reaches ratio 12 on ZEC, where censoring, not the curve, protects the number) |
 | maker fill / adverse selection | tape minutes: resting at the minute's last bid/ask, filled if a later trade goes through it within 5/15/30 min; drift vs the resting price conditional on the fill | coarse (1-minute, queue position unknown); trade-level check on a short raw window is parked (§7) |
-| fees | **measured 2026-09-20**: VIP 0, maker 2.0 / taker 5.0 bps per side on every pair checked (`GET /fapi/v1/commissionRate`, read-only key) — exactly what P1 and P2 assumed, so no number changes and nothing is re-run | BNB fee-burn is ON on the account but the futures wallet holds **no BNB**, so the 10 % discount does not apply today. Holding a little BNB there makes it 1.8 / 4.5 bps (round trip 9 instead of 10 taker): `--taker-bps 4.5 --maker-bps 1.8` on `cost` and `ceiling` when that happens. The `output/*.md` headers generated before 2026-09-20 still say PENDING |
+| fees | **measured 2026-09-20**: VIP 0, maker 2.0 / taker 5.0 bps per side on every pair checked (`GET /fapi/v1/commissionRate`, read-only key) [the exchange's fee pages read 2026-12-11, a regular user: USDT-margined 2.0 / 5.0 (1.8 / 4.5 with BNB) — unchanged; USDC- and USD1-margined 0.0 / 4.0 in force over a standard 2.0 / 5.0 (a promotion, no end date on the page); TradFi perpetuals 0.0 / 4.0, the maker 0 at every tier — P8 decision DW (ccx)] — exactly what P1 and P2 assumed, so no number changes and nothing is re-run | BNB fee-burn is ON on the account but the futures wallet holds **no BNB**, so the 10 % discount does not apply today. Holding a little BNB there makes it 1.8 / 4.5 bps (round trip 9 instead of 10 taker): `--taker-bps 4.5 --maker-bps 1.8` on `cost` and `ceiling` when that happens. The `output/*.md` headers generated before 2026-09-20 still say PENDING |
 | funding | `funding_archive`, signed and absolute per day; interval 8 h (HYPE 4 h) | — |
 | candle proxy | per-pair regression of the daily spread on 5m range, dollar volume and price; applied to 2022-08 → 2022-12 (1,215 pair-days) | time-split error 3–19 % on 7 pairs, 31–71 % on AVAX, WLD, ZEC, PEPE, SOL; only fold F0 (never scored) uses it |
 
@@ -1518,6 +1518,32 @@ and live at the block's start (min 13); F3+F4's 38 strict of 216 (21 a block); t
 D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). The DEV form on log views: within-name sd 1.09, acf1 0.51; across
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
+
+**Decision DW (2026-12-11) — the modelling brainstorm DV2 asked for: with the one-day short book now reading "about its costs", is there a bet on data in hand whose answer does not take until 2027 — a larger edge a position, or hundreds of positions a day? The record swept first (2026-12-11, read-only: four sweeps — every sub-day reversal and maker read, R1 … R111; every priced form of the trees' ranking and its hedge, R87 … R115; the stock perpetuals' blocks R109 / R110 / R112 and every venue and fee line; §9's eighteen sources and the kinds outside them; fifty-odd candidate terms grepped through PLAN, DATA and `ft2/` — the hit counts in the text, PLAN / DATA / `ft2`+`scripts` files). Then three label-free steps, none joining anything to a later price: the exchange's two fee pages read in a browser; the public contract list counted by type; ONE count of bars on the work VM (`ft2 deepbid audit`, 12:04 → 12:09 UTC, commit 8171dc2 — a bar's low / high against a price fixed from the bar before). Nothing registered, no ledger row. — WRITTEN 2026-12-11 ≈ 12:40 UTC — OPEN: his word.**
+
+The question in plain words: the model ranks, and selling its worst tenth for a day earns about what it costs (+4.5 bps a position against the day's own sixty, t 0.4; before costs ≈ +24 against ≈ 20 paid). April cannot see a mean that size and nothing inside that frame may be tried on the cells in hand. **Is there a different bet — on bars already on the work VM — that makes enough positions for ONE fold to say yes or no, and that can be explored and confirmed on history this month, with no date in front of any step?**
+
+- **(ccix) Direction (i), "forms of the ranking that need no outside basket" — swept, and it holds no candidate.** What the record has priced: *the long side* — R90 on F5 (hourly, one-day hold): "the SHORT side carries the gross (+82.1) … the LONG side grosses −7.5, net −36.7 (t −1.6)", "Buying the model's favourites earned nothing even before costs"; R92's maker legs: short +38.4, long −13.5. The tenths before costs (top over bottom, a leg a day): +12.0 on F1+F2 (R87), +78.1 on F5 (R89), +31.9 on PRE (R97), +3.9 / +27.4 / +44.9 on the next sixty (R100) — no daily long or dollar-neutral book was priced after R90. *No hedge at all* — from R101's and R115's printed parts (this block's arithmetic, not a row of the record): PRE +57.0, F1+F2 −2.4, F3+F4 +22.4, F5 +3.0 a position — the market's direction, not the forecast. *A hedge a book can buy* — DH4, market series only, no book row: against the list's basket BTC tracks at 267 bps a day, BTC + ETH 231, the twelve 163, the day's sixty 78; a taker's round trip in them 10.0 / 10.0 / 11.0 / 12.8 against the 4 the gates charge. So three forms need no outside basket, and each is already answered: both tails inside the sixty (the long tail earned nothing wherever it was priced); the short tail against the day's sixty (F7's hedge since decision DU; its history IS the +4.5); the short tail against BTC + ETH or the twelve (the same mean in expectation, a standard error 1.1 … 1.2 times larger). **For October's page: two DESCRIBED rows beside F7's gates — the unhedged book, and the book hedged with BTC + ETH at its measured 10 bps — and no new candidate.** Said plainly: the ranking is a real forecast (IC +0.02 … +0.04) whose short tail grosses what a taker pays; no re-arrangement of it found here has a prior above one in ten.
+- **(ccx) Three facts read today that the record asked for four times and never had (label-free; the pages read 2026-12-11 ≈ 11:55 UTC in a browser, no login; the contract list from the serve host 11:59 UTC — counts by type and the USDC names only, no TradFi name read into any list, no bar).** (a) **Fees, a regular user (VIP 0):** USDT-margined contracts 2.0 / 5.0 bps maker / taker (1.8 / 4.5 with BNB) — as P1 measured; **TradFi perpetuals: maker 0.0, taker 4.0 (3.6 with BNB)**, and a maker pays 0 at every tier; **USDC- and USD1-margined contracts: maker 0.0, taker 4.0** — shown as the current rate over a standard 2.0 / 5.0, i.e. a promotion whose end date is not on the page. (b) What that settles: R112's draft priced a taker at 5 a side and was "worth redoing only if the contracts' VIP 0 taker fee is 2 bps a side or under" — it is 4: as a TAKER rule R112's arithmetic stands (prior one in ten). What nobody priced: **a resting order on a stock perpetual pays no fee at all.** R110 (April) charges 5 a side and is conservative by 2 bps a position; its text is not touched. (c) **The stock family has grown sevenfold since the fold closed:** 212 equity contracts trade today (plus 8 commodities, 17 Hong Kong, 8 Korean, 3 Taiwanese, 2 mainland-Chinese equities, one FX pair) against the 29 of 2026-09-14. R110's Cells line already takes "the rows of F6's own contract-type file … TRADIFI_PERPETUAL and underlying type exactly EQUITY × those weekends, a name trading at least a day before the closure" — so April's read of the one line that cleared its exploration (R109: +72 a position net on 18 weekends, t 3.35) will hold several times the four to five positions a side a weekend R109 had (156 positions on 18 weekends). Nothing of it can be read before April (R108's sentence; R110's own Validity (3)). (d) **USDC twins:** 40 coin perpetuals trade USDC-margined; 23 of F5's 137 member names have one, 13 of the last block's 29 (names only). A taker's round trip there is 8 instead of 10 — a 2-bps lever on a part of the book, on a promotion; their spread and depth are unmeasured (the recorder holds them from 2026-11-17, F6's days). Recorded, not a line.
+- **(ccxi) The one frame with no hit anywhere: an order that rests AWAY from the touch.** Grep: "wick" 1 / 0 / 0 (R103's stop: "the fill stood 14 bps UNDER the trigger price on average (the touch is often a wick)"); "deep bid | far from / away from / below the touch | resting far" 0 / 0 / 0; "knife", "stink" 0; "grid" 11 lines, none an order. Every maker read of the record rests AT the touch at a bar's close or a decision instant — P1's minutes, the harness's `maker` ("rests at the execution bar's CLOSE"), R39, R92 / R93 / R97 (C) / R107, the April sketch `queuefill` — and every one is limited by its FILL RULE, not its sample (R107: −8.1 … +6.9 by rule). And every reversal read enters at a bar's close AFTER the move, as a taker or at the touch: R37 on these very members — "after an hour in which a name moved far, it gives a little back over the next hours whoever the sellers were" (IC +0.020 at 1 h, u 10–11, "far under its cost bar"); its forced hours, faded at the hour's close, earned +1.7 bps over the next hour, "nothing, against round trips of 18". **What none of them could see is the price INSIDE the bar.** The mechanism, said before any outcome: on a thin perpetual a burst of market or forced orders walks the book further than the news in it, and the book refills within minutes; whoever was resting below gets the overshoot — and, the point for this record, **needs no fill rule**: a print strictly below P means every order resting at P was taken first, whatever queue stood there (R92's THROUGH: "the order was certainly filled whatever queue stood ahead of it"), in full, at P, for the maker's fee. The same order is how such a flush is caught at all — a taker who waits for the bar's close buys after the bounce. **What stands against it, each from the record:** (a) R37: the hours with a forced-flow footprint "mark the moves that stick" — the hour-scale evidence is that a flush is NOT given back; (b) the stop of R103, a resting order on the other side on F1+F2's top 120: a +20 % touch closed its bar 14 bps under the trigger on average — a wick's worth of 0.7 % of the move; (c) R1 / R4 / R8: buying falls on the twelve was the market's direction ("positive only while the market was rising"; the worst day −11,630 bps), though over a ten-minute hold the market's drift is a basis point; (d) the three shorts of R102 / R103 / R114: a resting SELL above the price meets the squeeze tail head-on; (e) it is the oldest trade of every market maker, with better clocks than ours — though at 2 … 3 % from the price the queue and the clock no longer decide the fill.
+- **(ccxii) The count (label-free; `ft2 deepbid audit`, `output/deepbid/audit.json` md5 d32d82c2…, the log `output/logs/dw_deepbid_audit.log` 7851b33d… on the laptop; the five distances fixed in the committed code before it ran).** F1+F2's members while members — 188 names, 140,255 five-minute bars, 8,406,449 name-bars with an order, 487 days; an order for bar b at the close of bar b−1 less (plus) d; a fill = the bar's low (high) strictly beyond it; a filled name carries no order in the next bar. **BUY:** 1 % 133,250 fills; 1.5 % 41,214; **2 % 18,198 (on 477 of the 487 days; 37 a day in the mean, 14 at the median, 636 on the largest — 2024-03-05; the ten largest days 19 % of the fills; 50 % of them in bars where ten or more names fill at once — a market-wide flush; 184 names; F1 7,767 / F2 10,431)**; 3 % 6,928 (398 days; 63 % in such bars); 5 % 2,460 (209 days). **SELL:** 1 % 127,486; 1.5 % 42,209; **2 % 18,250 (486 days; 20 at the median; 23 % in crowded bars)**; 3 % 5,503; 5 % 1,218. By hour the buys peak at 15–17 UTC and 00–01. Nothing after a fill was read — not the fill bar's close, not a later bar. **What it says: the sample is not the limit** — a statistic clustered by day has some 480 clusters on one exploration span, and F3+F4 and F5 hold as many again; the R111 lesson (a sub-day book on sixty names is readable on one fold) holds here with a maker's entry.
+- **(ccxiii) The arithmetic, before anything is asked (this block's estimates).** A fill at 2 % under the last close; sold as a taker at the close of the NEXT bar (five to ten minutes on): the entry pays 2.0, the exit 5.0 plus the name's half-spread and impact — 2.5 … 7 bps at the cost file's median day (R101 (a)'s parts halved), doubled here because the file is the day's median book and this is its worst minute (CY1's limit) — so ≈ 12 … 21 bps a round trip. The rule pays if, on average, the price at the next bar's close stands more than that above the fill: a tenth of the 2 % given back. If it does, 18,000 positions on one span would show it at many standard errors; if a wick gives back nothing — R37's reading — the mean is the continuation of a falling price less costs, and it reads clearly negative. **Either answer is a December answer.** What a clear on bars still would not show: that a live order gets those fills — the exchange's own latency in a flush, the price band on resting orders, the margin that sixty resting orders hold; that is the smallest live test's question, and it is his decision (DH3's kind), after a confirmation, not before.
+- **(ccxiv) The second kind with no hit: positions BY ACCOUNT on Hyperliquid.** Grep "account-level | per-account | leaderboard | vault | smart money | node_fills | hyperliquid-archive": 0 / 0 / 0 as a data kind ("leaderboard" 3 lines — copy-trading announcement titles; "wallet" 20 / 1 / 13 — every one the exchanges' own wallets, R85 / R94's `cex_balance`); the record holds that venue's funding and premium only (`hl_funding_1h`, R69: NOT DETECTABLE), and its nearest line is DA's not-proposed "holders, whale alerts". The venue publishes every fill with both addresses; a per-coin "what the accounts that made money over the last quarter hold" is a per-name quantity of a kind no source here has. **Against it:** Binance's own crude form of the idea is already among the trees' inputs (`top_ls`, `top_vs_global` — R20: nothing alone); the fills' history is short — from memory, NOT checked: the node files begin in 2025-03, in a requester-pays bucket (an AWS key of his, some tens of dollars of transfer) — so about a year and a half before 2026-09-15, on the ≈ 180 of our names that venue lists; three to four sessions before a first number. Prior that it carries a line: one in ten.
+
+The options:
+
+- **DW1 — the resting order away from the touch, read on F1+F2's members (recommended).** R116 is DRAFTED in §8 on today's count and put to him; nothing of it is coded or read before his word on its text. In one sentence: on every 5-minute bar a BUY rests 2 % under each member's last close (a SELL 2 % above — a second sentence, its own gate), a strict trade-through fills it at the maker's fee, the position is closed as a taker at the next bar's close at doubled costs; CLEARS needs a net mean of +5 bps a fill at t ≥ 2.24 by day, both folds positive, and still positive without its ten largest days. Then by its Licenses line: a clear → ONE confirmation sentence on F3+F4's members, registered before any of their bars is read for it, F5 after it — all three on history, the whole line read to its end this month. Prior, written now: the buy side CLEARS on F1+F2 one in five, and confirms after it one in ten overall; the sell side one in ten / one in twenty-five. Most likely word: UNDER COST or NOT SEEN — and then "liquidity at a distance" is closed by a number in one session instead of standing as the untried idea. Cost: one session (the code beside `deepbid`'s count, planted tests, the full suite, one read of ≈ 10 VM minutes); no fetch.
+- **DW2 — the archive quote test (R117, DRAFTED in §8; beside DW1, independent of it).** R115's 1,204 saved F1+F2 positions whose legs lie in the archive's `bookTicker` window, each leg resting at the touch instead of crossing, the fill judged against EVERY change of the best bid / ask and its size — the paired difference R107 could only bracket. His word on its text carries the amendment of R115's "NO second … statistic" for this one row. Two sessions, ≈ 39 GB fetched and reduced on the work VM. It measures a cost on a book that reads −0.9 against the day's sixty on these days: what it can buy is the fill rule itself (which of R93's four the truth sits nearest) — the input April's `queuefill` and any maker sentence of F7 need, six months early.
+- **DW3 — the Hyperliquid accounts' audit, label-free.** The bucket's listing (extents, sizes, the fill row's columns), the count of our names — one session, his AWS key; a registration only if the history holds at least 400 days before 2026-09-15. Not recommended now: three to four sessions to a first number, prior one in ten.
+- **DW4 — R112 re-drafted as a RESTING fade on the stock perpetuals' weekdays** (the order rests 30 bps from the vendors' index, pays no fee, fills on a strict trade-through — DW1's machinery with an outside anchor). On the bars to 2026-09-14 it is 29 names and 162 weekdays with no confirmation fold in hand (DM (clxxxiii)'s weakness, unchanged); its natural confirmation is F6's weekdays on 200 names — a third amendment of R108's sentence, after R110 and R118. Not recommended before DW1 has read: the same code, a tenth of the sample, and one more claim on F6.
+- **Beside any: R118 (DV2's described row for the F6 session — DRAFTED in §8; his word on its text).**
+- Not proposed, each with its check: **everything in DR (cxciv) and DK (clxx)** (a form of the book on spent cells, a longer or shorter label — "4h label" DA (cxxxix) —, a model class, new inputs to the trees, state gates, sizing, a second stop, events on F1 … F5, a name's trend, pairs, beta / volatility sorts, calendar, macro, a second venue's coins as a universe); **the magnitude frame as a product** (R54 → R55 → R56: the one-day straddle "gross +11 / +20 bps a day (real), net −27 / −19", CLOSED); **forced orders from the archive** (no USDT-margined liquidation file exists — DATA.md, decision CD's probe); **large-trade net flow, VPIN, Kyle's lambda from the archive's trades** ("large trade" 1 / 0 / 0, the others 0): never built, but as inputs to the one-day book they fall under R105's "no step kept" and DR's closed list — they re-enter with the refit after F6, not now; **a market maker's quoting at the touch** (0 / 0 / 4, the code hits R93's comments): the queue and the clock decide it, and R107 is its measured answer on this book; **the stock perpetuals on another venue as a replication of R109** ("HIP-3 | trade.xyz | xStock | Ostium | gTrade" 0 hits as a venue): R109's fade is the product of this exchange's closed-hours index rule (the order-book mode since 2026-05-16; its own part's sd 205 bps against 47 in the fixed mode) — another venue is another rule, not a second sample; **a zero-fee venue for the one-day book** ("Lighter | Paradex" 0 hits; BG4's standing line: "If a venue paying makers … ever enters the record (a fee page, read)"): the book's gross against the sixty is ≈ +24 and its spread and impact 5 … 15 on this exchange's deeper books — a fee of zero somewhere thinner is not a line without that venue's quotes, which nobody has; **anything on F6's cells or days** beyond R118's row.
+
+**Recommendation: DW1 and DW2, in that order; R118's text beside them.** DW1 because it is the only bet found that is new to the record, sits on bars already in hand, removes the fill-rule problem that stopped the execution branch instead of bracketing it, and reaches a yes or a no — exploration, confirmation, second confirmation — without a calendar date. Said plainly: its most likely outcome is a no (four in five on the buy side), and R37 is real evidence for that no; what makes it worth the session is that the no costs one session and the yes would be the first rule here whose sample outruns its noise. DW2 because the archive's quotes are the only place the maker's truth exists before April, and R117's answer is useful whichever way it falls. The working mode is "improve".
+
+**Needed from Vadim (fluxtrader2):** "DW1" (= R116's text as drafted, or his edits — the two things in it most his to strike: the 2 % and the ten-minute exit), "DW2" (= R117's text; his word carries the amendment it names), "R118" (the F6 row's text; the amendment it names), any of them together, "DW3" / "DW4", or his own frame. Nothing is coded, fetched or read before the word on a text.
+
+**Said about this block (2026-12-11): drafted from four read-only sweeps (by sub-agents; the clauses it quotes — R37's Result, R90's sides, R92's THROUGH, R103 (c), R110's Cells and Pricing lines, R115's and R107's Licenses lines, DH4's table, BG4 — were checked against PLAN afterwards, R37's, R107's, R110's and R115's by reading the blocks whole). NOT in the record, this block's own: the unhedged rows of (ccix) (sums of printed parts), every number of (ccxiii), every prior, the Hyperliquid facts of (ccxiv) (from memory). Read today and new: the fee pages, the contract counts, the count of (ccxii). Stated: the count's five distances were fixed in code committed before it ran; the choice of 2 % among them for R116's gate was made AFTER the table was seen — the table holds fills, no outcome. Read so from the page's layout, not from a sentence on it: the USDC column's first rate (0.0 / 4.0) as the one in force and its second (2.0 / 5.0) as the standard. Not checked: the USDC twins' books; whether the TradFi maker fee of 0 is a standing rate or a launch promotion (the page shows no end date for it and no struck-through standard rate, unlike the USDC column).**
 
 **The session of 2026-12-11 (ended ≈ 11:35 UTC) — Vadim's two questions, what he was told, one label-free finding, and his word on decision DV. Nothing run on a label, no VM, no registration.**
 
@@ -19219,6 +19245,230 @@ Code:          written after this block's registration commit, tested on planted
 *What it says and does not.* It says the one-day book's history is now 1,727 days and its best estimate +20 bps a position, with an interval that still holds both zero and R101's +27. It does not say the book fails — F1+F2 is positive and its interval covers +27 — and it does not replicate it. Every taint of the Hindsight line stands, and (2) pushed the other way from what was written. The shape underneath is the one decision DR (cxcv) named: the median position earns, a few squeezes decide the mean, and a stop does not buy them back.
 
 *By the Licenses line.* UNCHANGED → **nothing is built**; R101's unbuilt licence (the paper book, the live fetchers) does not come back before F6. The dated margin line is in R91's, R93's, R98's, R99's and R108's blocks. **Closed for good: no second form of the one-day book on F1+F2 — hold, tail, hour, side, floor, cap, size, stop, turnover or statistic — and no second file through this rule on F1+F2; `ft2 trainspan read` refuses a second read (the ledger row and the gate file); `ft2 trainspan describe` only re-describes the saved fills.** Nothing of F6 was opened. What runs until April is decision DS (P8).
+
+### R116 — DRAFT 2026-12-11, NOT REGISTERED (decision DW, option DW1; his word on THIS text registers it — nothing of it is coded or read before): a resting order AWAY from the touch on F1+F2's members — a BUY 2 % under each member's last 5-minute close (a SELL 2 % above: a second sentence), filled only by a strict trade-through, closed as a taker at the next bar's close — does a wick give enough back to pay for itself? (The number R116 was named once for decision DT2's draft, which was not taken and never written.)
+
+```
+Question:      Every maker read of this record rests AT the best bid or ask and is limited by its fill rule (R107: −8.1 …
+               +6.9 bps a position by rule); every reversal read buys AFTER the bar that fell, at its close (R37: real, "far
+               under its cost bar"). In plain words: an order left 2 % under the last five-minute close is filled only when
+               a burst of selling walks the book down to it — and then certainly, in full, at its own price, for the maker's
+               fee. Five to ten minutes later, is the price on average far enough above that order to pay for selling out as
+               a taker? And the mirror: an order 2 % above, filled by a spike.
+Hindsight:     stated in full. (1) The label-free count of decision DW (ccxii) has been SEEN: fills by distance, day, hour,
+               name and how they bunch — nothing after a fill. The five distances were fixed in code committed before the
+               count ran (8171dc2); the choice of 2 % for the gate was made after the table was seen (it holds no outcome):
+               18,198 / 18,250 fills, a fill on 477 / 486 of 487 days. (2) The neighbours are known and all lean AGAINST the
+               buy side clearing: R37's forced hours on these members and days, faded at the hour's close, earned +1.7 bps
+               over the next hour ("a liquidation cascade's footprint … marks the moves that stick"); the plain hourly
+               reversal is real (IC +0.020) and under cost. (3) One number on these very days leans toward the SELL side's
+               sign: R103 (c) — a +20 % touch on F1+F2's top 120 closed its bar 14 bps under the trigger on average. (4)
+               R1 / R4 / R8: buying falls on the twelve earned the market's direction. What is NOT hindsight: no price
+               inside a bar, no resting order away from the touch and no outcome of any such fill has been read on any cell.
+               The exit bar, the doubled exit cost and every threshold below were written before any outcome.
+Cells:         F1+F2's members while members — `ft2/screen_members.csv` (md5 0e55255d37412d3b63a021d3c8a732ab; 188 names,
+               18 blocks of sixty), the 5m bars of `cb_ext.member_panel` (the archive's klines), bars by their close time in
+               (2023-05-03 00:00, 2024-09-01 00:00] UTC. Nothing of F3 … F6 is opened; the twelve are not read.
+The order:     for bar b and a member of the bar's block with a close in bar b−1: the name's TICK is taken as the smallest
+               positive difference between distinct closes of its 288 bars before b (a multiple of the true tick, known at
+               b; no such difference → no order). BUY at P = c[b−1] × 0.98 rounded DOWN to the tick; SELL at P = c[b−1] ×
+               1.02 rounded UP. The order rests for bar b only and is replaced at each bar. One position a name and side: a
+               filled name carries no order of that side until its position is closed.
+The fill:      BUY: low[b] < P strictly; SELL: high[b] > P strictly — a print beyond P took every order resting at P first
+               (R92's THROUGH). A bar that only touches P is NOT a fill. Filled in full, 10,000 USDT, at P.
+The exit:      a taker at the close of bar b+1 (five to ten minutes after the fill). If bar b+1 has no close: the first close
+               within the three bars after it; none → the cell is void and counted.
+Pricing:       entry: the maker's fee 2.0 bps and nothing else. Exit: the taker's fee 5.0 bps + TWICE the name's own taker
+               leg of that day (half the spread + the impact at 10,000, `data/cost_daily_wide.parquet`, the rebuilt rows,
+               md5 printed — R111's `leg`; twice, because the file is the day's median book and this is its worst minute;
+               a name-day without a row: the block's 90th percentile leg, twice). Funding: every settlement stamped in
+               (the fill bar's open, the exit] on the position's value. No hedge in the gate.
+               Return a fill, bps: side × (exit / P − 1) × 1e4 − 2.0 − 5.0 − 2 × leg ± funding.
+Statistic:     per side: G = the mean gross and N = the mean net return a fill; se and t CLUSTERED BY UTC DAY of the fill
+               (`backtest.trade_stats`, day-clustered HAC, lag 1 day); N₋₁₀ = N with the ten days holding the most fills of
+               that side removed; N by fold (F1: fills to 2024-01-01, F2 after). The MDE (2.24 + 0.84 se) is printed from
+               the net returns' day-clustered se BEFORE N is printed.
+Gate:          validity PASS, then per side ONE word, written now (two sides, 0.0125 one-sided each: t ≥ 2.24):
+               **CLEARS** if N ≥ +5.0 bps a fill AND t(N) ≥ 2.24 AND N > 0 in F1 and in F2 AND N₋₁₀ > 0;
+               **UNDER COST** if G > 0 with t(G) ≥ 2.24 and the side does not clear;
+               **NOT SEEN** otherwise. Why +5: a rule that makes forty round trips a day at under 5 bps net does not
+               survive the first cost it has not counted — a judgment, written before any outcome.
+Validity:      (0) the tree clean, the commit printed; (1) with the tick rounding switched off and every exit taken at b+1 the fills are the audit's,
+               exactly: BUY 18,198 and SELL 18,250 (`output/deepbid/audit.json`, md5 d32d82c20600eb8a7b3978abca5c1382);
+               (2) the registered fills (with the tick) counted and printed per side before any outcome; under 15,000 on a
+               side → that side is described only; (3) every fill's exit bar closes at or before 2024-09-01 00:00; void
+               cells under 1 %; (4) a cost row or the block's fallback for 100 % of fills, the fallback's share printed;
+               (5) planted tests green — a planted bounce is found with its size, a planted continuation reads negative, a
+               touch without a through is not a fill, the tick rounding by hand, the day-clustered se against a hand
+               computation; the full suite. A failure before G voids the read; a void is re-run only as a named
+               re-execution written here first.
+Described:     deciding nothing, each per side: (a) the distances 1, 1.5, 3 and 5 % by the same rule; (b) exits at the fill
+               bar's own close, at b+3 (15 min) and b+12 (an hour); (c) fills in bars where ten or more names fill, and the
+               rest; fills with BTC's same-bar move beyond 1 % and the rest (BTCUSDT's 5m bars as a market series only);
+               (d) by UTC hour and by fold; (e) the order priced from c[b−2] instead (an order that was already resting when
+               the bar began — the first-second race of a live re-pricing); (f) the exit leg at × 1 and × 3; the position at
+               2,500; (g) the twenty worst and best fills by name and day; the share of N in its ten best days; (h) the most
+               positions open at once and the notional of resting orders a bar (the margin a live book would hold); with at
+               most ten positions open at once, first come; (i) the return with the mean return of the bar's other members
+               over the same two bars taken off (the name's own part).
+Licenses:      a side CLEARS → ONE confirmation sentence for that side on F3+F4's members (`screen_members_f34.csv`): this
+               rule to the letter at 2 %, the same pricing and gate with t ≥ 1.645 for one side, DRAFTED for Vadim's word
+               and registered before any F3+F4 bar is read for it; F5 after it by the same form. UNDER COST / NOT SEEN on
+               both → the line PARKED in §7 as read. In every case: NO variant on F1+F2's cells — no other distance, anchor,
+               scale, hold, exit, side cut, hour, crowd or market cut, name cut or statistic; the described rows are not
+               candidates. Nothing is built and no order is placed on any outcome: a live test of the fills (the smallest
+               post-only order) is Vadim's decision after a confirmation, never before.
+Ledger:        one row a side, (R116-buy, F1+F2), (R116-sell, F1+F2) — exploration rows.
+Expectation:   written now. BUY: CLEARS one in five; UNDER COST one in four; NOT SEEN the rest — R37 says a flush is not
+               given back at the hour, and this reads whether it is at ten minutes from a better price. SELL: CLEARS one in
+               ten. A CLEARS followed by F3+F4's confirmation: one in ten (buy), one in twenty-five (sell). What a CLEARS
+               would NOT show: that a live order gets these fills — the exchange's latency and order limits in a flush, the
+               price band on resting orders, the margin of sixty resting orders, the cost file's reach into such a minute.
+Cost:          one session — `ft2/deepbid.py` gains the read beside its count (the tick, the exit, the pricing, the
+               statistic), planted tests, the full suite, `scripts/r116_chain.sh`; ONE read, ≈ 10 minutes of the work VM;
+               no fetch.
+```
+
+### R117 — DRAFT 2026-12-11, NOT REGISTERED (decision DW, option DW2; the "archive quote test" of the session of 2026-12-11; his word on THIS text registers it and carries the AMENDMENT its second line names — nothing is fetched beyond the one probe and nothing priced before): R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
+
+```
+Question:      R107 asked whether the one-day book is better off resting its orders than crossing and could only bracket
+               the answer — −8.1 … +6.9 bps a position — because the prints do not say where the touch stood nor how much
+               stood ahead. For ten months of 2023–24 the archive holds exactly that: every change of the best bid and ask
+               with its size. In plain words: on the saved positions of those months, with the queue seen instead of
+               assumed, what is a resting order worth against crossing — and which of R93's four fill rules was nearest
+               the truth?
+Amendment:     Vadim's word on this text. R115's Licenses line ends "NO second form on F1+F2 — no other hold, tail, hour,
+               side, floor, cap, size, stop or statistic — and NO second file through this rule on F1+F2". A paired
+               difference IS another statistic on those positions; it is set aside for this ONE row, in R107's own form:
+               the execution read here was frozen by registration before it ran on any bar (R99's (E), 2026-11-16 —
+               R93's Method (a)–(f)), and R115 left the maker out for a stated reason ("No maker sentence (R107: the
+               bracket decides nothing)"), which this row is the answer to. It changes no position, no rule, no gate and
+               no block: R115's UNCHANGED stands as printed; R91 … R110 and F6 are untouched; choosing an execution, a
+               wait or a fill rule on these cells stays forbidden. NOT set aside and not touched: R107's "no second
+               execution, wait, price rule or fill rule on these positions, ever" (its positions are PRE, F3+F4 and F5 —
+               none in this window); decision DH3-no (no live orders; April's `queuefill` on the recorder's days stays
+               April's — this row opens none of the recorder's files).
+Hindsight:     stated. Known: R107's bracket on the other three samples (VOLUME-BEYOND −8.1, VOLUME-AT −4.2, THROUGH +6.2,
+               AT-TOUCH +6.9; "resting saves ≈ 11 … 13 bps a position in fee, spread and impact and gives back 6 … 19 in
+               price"); the taker's level on these positions (+6.6 as registered; −0.9 against the day's own sixty). The
+               thresholds below are R107's, unchanged. Label-free and seen (DATA.md §depth, 2026-12-11): the archive's
+               listing, one probe file of a name on no list, the count of positions in the window. NOT seen: any quote or
+               print of a position's name-day.
+Positions:     R115's accepted positions as its read saved them — `output/allbook/r115_f12/fills.parquet` (md5
+               5a06bddbaa8266420854309086e9ad50; 1,778 rows, every leg at 00:05 UTC) — those whose ENTRY day and EXIT day
+               both have the name's daily `bookTicker` file in the archive's listing of 2026-12-11
+               (`output/bookticker_audit/listing_20261211.csv`, md5 2d2343ff8059540be415f916f48f460f): **1,204 positions,
+               142 names, 316 entry days, 2023-05-16 → 2024-03-30; 2,406 distinct leg name-days.** The other 574 are not
+               read (529 with neither leg's day in its name's extent, 12 with one leg outside it, 33 on seven names
+               without a folder — counted from the two files). Nothing re-selected.
+Data:          per leg name-day, from the archive (checksum verified, each file read once, reduced to the leg's window
+               00:04:00 ≤ t < 00:20:01 UTC and deleted; its sha256 in the leg row): the daily `bookTicker` zip (columns
+               `update_id, best_bid_price, best_bid_qty, best_ask_price, best_ask_qty, transaction_time, event_time`, ms;
+               ≈ 39 GB in all at the names' median sizes) and the daily `aggTrades` zip (R107's fetch). Written to
+               `data/r117_quotes/`.
+Method:        per leg at s = 00:05:00, the window s ≤ t < s + 15 min — `ft2/queuefill.py`'s rule `q` to the letter, with
+               every quote row in place of a 30-second poll: the order goes in at the first quote state at or after s and
+               rests from that row's `transaction_time` + 1 s at P = the best bid (a buy) or ask (a sell) then, behind the
+               size shown there (Q0), q = 10,000 / P. Over the prints and quote rows after it, in time order: a print
+               beyond P → filled; a print at P by the opposite aggressor eats the queue ahead, then the order; a quote row
+               whose touch is still P with size D → ahead = min(ahead, D); a row whose touch is worse than P → ahead = 0;
+               a row whose touch is better → nothing. Filled → P and 2 bps; not filled in full → the remainder crosses at
+               the window's last print with 5 bps and the coin's own taker leg of that day (R93's (d)); a leg with no
+               quote row in [s − 5 min, s + 35 s) is R115's own taker leg, counted by reason. The position: `allbook.reprice`
+               — R115's funding and basket move unchanged. R93's four rules (`allbook.maker_books`) are computed on the
+               same legs from the prints alone, as R107 did.
+Statistic:     per position: **d = the maker's hedged net under the QUEUE rule − R115's taker hedged net** (the funding and
+               the hedge cancel: d is the execution alone). D = the mean of d, day-clustered HAC with the 7-day cap's lags
+               (`backtest.trade_stats`); by F1 / F2 (the window's two parts, split at 2024-01-01).
+Sentence:      validity PASS, then ONE of three, R107's thresholds:
+               **RESTING PAYS** if D ≥ +5 bps a position AND D − 1.96 se > 0 AND D > 0 in both parts;
+               **RESTING DOES NOT PAY** if D ≤ 0;
+               **UNDECIDED** otherwise.
+               The maker book's LEVEL on these positions is a described row and carries no word (R107's reason).
+Validity:      (0) the tree clean, the commit printed; (1) the fills file's md5 and the 1,204 by the rule above; (2) a
+               `bookTicker` and an `aggTrades` file with a verified checksum for ≥ 98 % of the 2,406 leg name-days, the
+               rest listed; (3) on every leg: `update_id` and `transaction_time` non-decreasing, a quote row within the
+               5 minutes before s, the last print before s inside [bid, ask] of the quote state at s on ≥ 95 % of legs
+               (the two files tell one story); (4) R115's taker net reproduced from its saved columns on every position
+               to 1e-9; (5) with the quote rows thinned to one every 30 s the module's `q` equals `ft2/queuefill.py`'s on
+               the same planted frames (the April sketch is not changed by this read); planted tests green; the full
+               suite. A failure before D voids the read.
+Described:     deciding nothing: (a) d under R93's four rules on the same 1,204 positions beside the QUEUE rule — where in
+               R107's bracket the queue-aware fill sits; the fill share per rule and leg kind; (b) d's parts — fee saved,
+               spread and impact saved, price given back; the filled legs' price against 00:05 and against 00:20; (c) the
+               quoted half-spread at s against the cost file's `spread_cal_bps` / 2 for the same name-day (the first check
+               of the rebuilt proxy against a quote on 2023–24's days); the size shown at the touch against 10,000 USDT;
+               (d) the same rule with the quote rows thinned to one every 30 s — what April's recorder can and cannot see;
+               (e) by the entry day's turnover tier and by year; (f) the level of the maker book, hedged with the list's
+               basket and with the day's own sixty (DU1's two rows).
+Licenses:      RESTING PAYS → put before Vadim, his decision: F7's registration (written in the F6 session) states a maker
+               sentence under this rule beside the taker's, and the question of a live fill test (DH3) is asked again.
+               RESTING DOES NOT PAY → F7 is registered taker-first; DH3 is not asked again on this book's account.
+               UNDECIDED → April's `queuefill` read on the recorder's days decides. In every case: nothing is traded or
+               built; no second execution, wait, price rule or fill rule on these positions, ever; no number of this row
+               is quoted as evidence that the book makes money (its taker level here is −0.9 against the day's sixty).
+Ledger:        one row, (R117, F1+F2 — the quotes' window).
+Expectation:   written now: RESTING PAYS one in four; DOES NOT PAY one in three; UNDECIDED the rest. The paired se a
+               position: ≈ 1.5 … 2 bps (R107's 1.1 on 3,400, scaled). What it cannot say: anything about a profit; anything
+               outside 2023-05 → 2024-03; what 10,000 does to the queue behind it; a cancellation ahead that a later order
+               replaced (fills are a lower bound, as `queuefill` says of itself).
+Cost:          two sessions — the first: `ft2/quotefill.py` (the reader of the two archives, the rule on a quote stream),
+               planted tests, the fetch chain; the second: the fetch (≈ 39 GB + the trades; 2 … 4 VM hours — an estimate
+               from R107's 2.8 files a second, the quote files being some fifty times larger) and ONE read.
+```
+
+### R118 — DRAFT 2026-12-11, NOT REGISTERED (decision DV2's first half; his word on THIS text registers it and carries the AMENDMENT its second line names): ONE described row for the F6 session — each hedged sentence's saved positions re-priced with the other coins of the decision day's OWN block as the hedge. No gate, no word, no change to any registered sentence
+
+```
+Question:      DU1 found that the basket every hedged gate subtracts holds coins that enter the list only LATER, and that on
+               history this alone was worth 13 bps a day to a short (+20.2 as registered against +4.5 with the day's own
+               sixty). F6's gates subtract the same kind of basket and cannot be changed. In plain words: when April's
+               sentences are read, what does each of them read against the coins the model was actually ranking that day?
+Amendment:     Vadim's word on this text. It is one more registration that touches F6's cells, and three sentences say
+               there will be none — named whole, set aside for this ONE row and for nothing else:
+               R108 (PLAN §8, its AMENDMENT line): "After this block: NOTHING further on F6's cells or days, by anyone's
+               word, before F6 is read." — this row reads nothing before F6 is read; it is WRITTEN before, which is the
+               only time it can be written cleanly (after a look it would be a second statistic chosen with the first in
+               view). R110 was registered by the same setting-aside; after this block R108's sentence stands again, whole.
+               R106: "After R104 and this block: NO further amendment of R99's sentence — nothing else is registered on
+               F6's cells." — this IS something else registered on F6's cells; it is said plainly that this is asked a
+               second time after that sentence (R108 was the first).
+               R99: "No further rule, hold, hour, tenth or execution on F6's cells after this block." — the row is none of
+               the five; it is a second statistic of the same positions, and is named here for that reason.
+               NOT set aside, not touched: R91's "no second rule on F6's cells", R93's "No third execution, fill rule or
+               wait on F6's cells", R98's order of reads, R104's and R106's rows, R109 / R110 (their hedge is already the
+               same weekend's other cells), the six gates and their 2.39, R108's pooled sentences and their 2.05, the
+               session's order, every Licenses line.
+Why now:       DU1 (2026-12-10) is hindsight on PRE … F5; nothing of F6 has been fetched or read. The row's code exists
+               and ran on four samples (`ft2/hedgebuy.py`, commit 10964bd: `baskets`, `reprice_sample`; validity PASS to
+               7e-12 bps on 5,178 positions).
+The row:       in the F6 session, AFTER each of these registered reads and its Result is written, and before the next
+               block's read: R91 (the taker's held short), R93 (its maker legs), R98 (its taker and its maker sentence), R99 (D) and (E), and
+               R108's F6 rows on the sixty and on the next sixty — for each, the sentence's own saved positions, every
+               price, cost, fee and funding number as the registered read saved it; ONLY the hedge leg replaced: instead of
+               `backtest.basket` on every name of the fold's list, the equal-weight basket of the OTHER coins of the block
+               in force on the position's decision day (F6's list is the forecast file's six blocks; for the next sixty:
+               the other coins of that day's next-sixty block), over the position's own bars, by `hedgebuy.baskets` /
+               `reprice_sample` as at commit 10964bd; the 4 bps for the hedge's legs unchanged. Printed per sentence: the
+               positions, the registered mean, se and t; the re-priced mean, se and t (the registered statistic's own
+               estimator); the paired difference and its se; the basket's gap a day on F6 (list-wide minus the day's
+               sixty) and its split — names not yet members, past members that return, members gone for good.
+Validity:      per sentence, before the re-priced mean is printed: the saved basket reproduced on every position (max error
+               under 1e-6 bps), the registered mean reproduced exactly from the saved columns, a day's-block basket for
+               ≥ 99 % of positions (the rest listed and left at the registered hedge), the own coin inside its day's
+               block on 100 %. A failure voids this row alone.
+What it is:    DESCRIBED. No gate, no word, no ledger row; it turns no CLEARS into anything else and no FAILS into
+               anything; R104's, R106's and R110's rows are not re-priced (R104 (G) quotes R99's numbers; R106 (b) is a
+               second model through R99's rule — a described row of a described row is not asked for).
+What it is for: written now so that it cannot be chosen later — on any CLEARS of a hedged sentence in April, the
+               recommendation put before Vadim under that sentence's Licenses line rests on THIS row beside the registered
+               one, and says which of the two it rests on. F7's own gates are hedged with the day's block from the start
+               (decision DU).
+Code:          `ft2/f6rows.py` gains `rows_du1` and a soft step `f6_du1` after each read's own step in
+               `scripts/r91_chain.sh read`, planted tests; written after the registration's commit, before 2027-04-01.
+               One session, no VM.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 

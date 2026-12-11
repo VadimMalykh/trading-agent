@@ -149,13 +149,28 @@ covered the discontinued `bookTicker`, and it does not. The historical spread co
 tape (below). The ±1 % band on BTC holds tens of millions of USDT, so this is a *liquidity
 regime* measure and a scale for impact, not an impact measurement at the notionals we trade.
 
-**`bookTicker` — what the archive still holds (listed 2026-12-11 from the serve host; a listing only, nothing fetched, no table):**
-"discontinued" means the files stop, not that they are gone. `data/futures/um/daily/bookTicker/` has 316 symbol folders; daily zips
-2023-05-16 → 2024-03-30 for BTCUSDT (320 files) and ZECUSDT (319), from the listing for a younger name (WLDUSDT 251, from 2023-07-24);
-monthly zips 2023-05 → 2024-04. The window lies inside F1+F2. NOT measured: the other folders' extents, file sizes, columns, clock —
-the audit is the next session's (README "HANDOFF 2026-12-11" item 2; PLAN P8 "The session of 2026-12-11"). Before 2023-05-16 and after
-2024-03-30 the historical touch still comes only from the tape's bounce; from 2026-11-17 the live recorder has it every 30 s
-(`binance_quotes_live`).
+**`bookTicker` — what the archive still holds (listed 2026-12-11 from the serve host, twice: three folders ≈ 11:25 UTC, then every folder 11:53 → ≈ 12:02 UTC — a listing of keys and sizes, plus ONE probe file read in memory; no table, nothing kept on the host):**
+"discontinued" means the files stop, not that they are gone. `data/futures/um/daily/bookTicker/` has **315 symbol folders** (the
+morning's listing counted 316; the difference was not traced), **74,275 daily zips, 1.11 TB** in all (a `.CHECKSUM` key beside each zip in the folder probed); 206 folders begin
+2023-05-16, the rest later; 283 end 2024-03-30, the rest earlier. 25 folders miss a day or more inside their
+extent (27 days in all, at most 3 a name). The folders are every contract of those months — USDT, BUSD and USDC-margined and the
+BTC / ETH quarterlies. A name's median day is 8.5 MB zipped (quartiles 6.3 / 15.6; BTCUSDT 145 MB, 52.6 GB the folder). Monthly
+zips 2023-05 → 2024-04 exist beside the daily ones (not sized).
+**One row a change of the touch:** `update_id, best_bid_price, best_bid_qty, best_ask_price, best_ask_qty, transaction_time,
+event_time` — both clocks in ms, UTC; the day file runs 00:00:00 → 23:59:5x by `transaction_time`. The probe (LTCBUSD 2023-08-11,
+a name on no list of the project; 1,556,879 bytes, sha256 = its CHECKSUM; `output/bookticker_audit/probe_LTCBUSD_20261211.txt`):
+110,652 rows, `update_id` strictly increasing, `transaction_time` non-decreasing, the median gap between rows 10 ms, the 99th
+percentile 11.7 s, the longest 57 s — a row only when the best price or its SIZE changed, so the size at the touch is seen at every
+change (what R93's four rules infer from the prints and April's recorder samples every 30 s).
+**Against R115's saved positions (names and days only — no price, no result):** of the 1,778 positions of
+`output/allbook/r115_f12/fills.parquet` (md5 5a06bdd…; every leg at 00:05 UTC) **1,204 have both the entry day's and the exit day's
+file — 142 names, 316 entry days, 2,406 distinct leg name-days, ≈ 39 GB at the names' median sizes**; 529 lie outside the window, 12
+have one leg outside, 33 are on seven names without a folder (ENA, LISTA, NOT, REZ, SAGA, TURBO, W).
+R107's positions (PRE, F3+F4, F5) are all outside it. The listing: `output/bookticker_audit/listing_20261211.csv` (md5 2d2343ff…;
+laptop, not in git). Nothing of a position's name-day was fetched: the read is R117's (PLAN §8, a DRAFT), and R115's closing clause
+forbids it until his word on that text. Before 2023-05-16 and after 2024-03-30 the historical touch still comes only from the
+tape's bounce; from 2026-11-17 the live recorder has it every 30 s (`binance_quotes_live`).
+
 
 ### funding_archive (archive monthly `fundingRate`) — `data/funding_archive.parquet`: `(symbol, ts) → rate, interval_h`
 
