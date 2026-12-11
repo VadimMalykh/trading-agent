@@ -66,3 +66,252 @@ def test_orders_stop_so_that_the_exit_bar_closes_inside_the_span():
     span = (close.index[0], close.index[4])                       # bars closing after index[0], exit by index[4] → orders in bars 1..3
     r = db.count(close, low, high, mem, levels=(0.02,), span=span)
     assert r["bars"] == 3 and r["table"]["buy_0.020"]["fills"] == 2   # bars 1 and 3 (bar 2 is blocked by bar 1's open position)
+
+
+# ================================================================================================ R116 — the read's own arithmetic
+import json
+
+import pytest
+
+from ft2 import backtest as bt
+
+
+def flat(n, j=1, px=100.0, wiggle=0.01):
+    """n bars × j names at `px`, the close alternating by one tick so that the tick is known (0.01)."""
+    c = np.full((n, j), px)
+    c[::2] += wiggle
+    return c
+
+
+def test_the_tick_is_the_smallest_gap_between_distinct_closes_of_the_bars_before():
+    col = np.array([10.00, 10.05, 10.02, np.nan, 10.02, 10.10, 9.0])
+    assert db.tick_before(col, 6) == pytest.approx(0.02)          # 10.00, 10.02, 10.05, 10.10 → 0.02; the bar itself (9.0) is not read
+    assert db.tick_before(col, 6, bars=2) == pytest.approx(0.08)  # the two bars before: 10.02, 10.10
+    assert np.isnan(db.tick_before(np.array([5.0, 5.0, 5.0]), 3)) and np.isnan(db.tick_before(col, 0))
+    assert db.tick_before(np.array([100.01, 100.0, 100.01]), 3) == 0.01 and 100.01 - 100.0 != 0.01     # the float noise of the difference is dropped
+    assert db.round_to_tick(100.0 * 0.98, db.tick_before(np.array([100.01, 100.0]), 2), "buy") == pytest.approx(98.0, abs=1e-9)   # on the grid: not a tick lower
+    assert db.round_to_tick(43251.7 * 0.98, 0.1, "buy") == pytest.approx(42386.6) and db.round_to_tick(43251.7 * 1.02, 0.1, "sell") == pytest.approx(44116.8)
+    assert db.round_to_tick(98.0294, 0.01, "buy") == pytest.approx(98.02) and db.round_to_tick(102.0306, 0.01, "sell") == pytest.approx(102.04)
+    assert db.round_to_tick(98.02, 0.01, "buy") == pytest.approx(98.02) and db.round_to_tick(102.04, 0.01, "sell") == pytest.approx(102.04)   # on the grid: unmoved
+
+
+def test_a_touch_of_the_rounded_order_is_not_a_fill():
+    c = flat(40, 3)                                               # closes 100.01 / 100.00 alternating: tick 0.01
+    c[29] = 100.03                                                # the bar before the order: P = floor(98.0294 / 0.01) × 0.01 = 98.02
+    low, high = c - 0.05, c + 0.05
+    low[30] = [98.02, 98.025, 98.01]                              # A touches the rounded order; B is above it (under the raw 98.0294 only); C trades through
+    m = np.ones_like(c, dtype=bool)
+    p = db.positions(c, low, high, m, 0.02, "buy")
+    assert p[["j", "b"]].values.tolist() == [[2, 30]] and p["P"].iloc[0] == pytest.approx(98.02) and p["exit_b"].iloc[0] == 31
+    assert len(db.positions(c, low, high, m, 0.02, "buy", plain=True)) == 3          # the count's rule (no tick, the raw 98.0294): all three
+    high[30] = [102.04, 102.035, 102.05]                          # the mirror: P = ceil(102.0306 / 0.01) × 0.01 = 102.04
+    s = db.positions(c, low, high, m, 0.02, "sell")
+    assert s[["j", "b"]].values.tolist() == [[2, 30]] and s["P"].iloc[0] == pytest.approx(102.04)
+
+
+def test_the_plain_rule_is_the_counts_rule_on_random_bars():
+    rng = np.random.default_rng(3)
+    n, j = 600, 5
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.012, (n, j)), axis=0))
+    c[rng.random((n, j)) < 0.02] = np.nan
+    low, high = c * (1 - np.abs(rng.normal(0, 0.012, (n, j)))), c * (1 + np.abs(rng.normal(0, 0.012, (n, j))))
+    m = rng.random((n, j)) < 0.9
+    for side in ("buy", "sell"):
+        want = int(db.one_a_name(db.candidates(c, low, high, m, 0.02, side)).sum())
+        assert want > 20 and len(db.positions(c, low, high, m, 0.02, side, plain=True)) == want
+
+
+def test_the_exit_is_the_next_close_or_the_first_within_three_bars_or_void_and_no_order_rests_meanwhile():
+    c = flat(60, 3)
+    low, high = c - 0.05, c + 0.05
+    low[30:36] = 90.0                                             # every name trades through in bars 30 … 35
+    c[31, 1] = np.nan                                             # B: no close at b+1 → the exit is bar 32
+    c[31:35, 2] = np.nan                                          # C: no close in b+1 … b+4 → void
+    m = np.ones_like(c, dtype=bool)
+    p = db.positions(c, low, high, m, 0.02, "buy").sort_values(["j", "b"])
+    a, b_, c_ = (p[p["j"] == k] for k in range(3))
+    assert a[["b", "exit_b"]].values.tolist() == [[30, 31], [32, 33], [34, 35]]          # A: no order in the bar its position is open
+    assert b_[["b", "exit_b", "void"]].values.tolist()[0] == [30, 32, False] and 31 not in set(b_["b"]) and 32 not in set(b_["b"])
+    assert b_["b"].tolist()[1] == 33                              # B: bar 32's order needs c[31] — absent; bar 33 is the next
+    assert c_[["b", "exit_b", "void"]].values.tolist()[0] == [30, 34, True] and (c_["b"].iloc[1:] > 34).all()
+
+
+def _costs(leg=3.0, cols=("AUSDT", "BUSDT"), days=("2023-06-01", "2023-06-02")):
+    w = pd.DataFrame([{"symbol": s, "day": d, "leg": leg, "leg25": leg / 2} for s in cols for d in days])
+    mem = pd.DataFrame({"block": ["2023-05-03"] * len(cols), "symbol": list(cols)})
+    return db.Costs(w, mem)
+
+
+def test_a_planted_bounce_and_a_planted_continuation_priced_by_hand():
+    cols = ["AUSDT", "BUSDT"]
+    c = flat(40, 2)
+    idx = pd.date_range("2023-06-01 00:05", periods=40, freq="5min", tz="UTC")
+    low, high = c - 0.05, c + 0.05
+    c[29] = 100.0                                                 # P = 98.00 for both
+    low[30] = 97.0
+    c[30] = 97.5
+    c[31] = [99.0, 96.0]                                          # A bounces to 99.0, B continues to 96.0
+    m = np.ones_like(c, dtype=bool)
+    m[31:] = False                                                # no later order
+    fund = {"AUSDT": (pd.DatetimeIndex(["2023-06-01 02:30", "2023-06-01 02:35", "2023-06-01 02:40", "2023-06-01 02:45"], tz="UTC"), np.array([0.01, 0.0002, 0.0003, 0.01]))}
+    p = db.price(db.positions(c, low, high, m, 0.02, "buy"), idx, cols, c, _costs(), fund, "buy").set_index("symbol")
+    assert idx[30] == pd.Timestamp("2023-06-01 02:35", tz="UTC")  # the fill bar opens 02:30, closes 02:35; the exit bar closes 02:40
+    assert p.loc["AUSDT", "gross"] == pytest.approx((99.0 / 98.0 - 1) * 1e4) and p.loc["BUSDT", "gross"] == pytest.approx((96.0 / 98.0 - 1) * 1e4)
+    assert p.loc["AUSDT", "fund"] == pytest.approx(5.0)           # settlements in (02:30, 02:40]: 2 + 3 bps; 02:30 itself and 02:45 are outside
+    assert p.loc["AUSDT", "net"] == pytest.approx((99.0 / 98.0 - 1) * 1e4 - 2.0 - 5.0 - 2 * 3.0 - 5.0)
+    assert p.loc["BUSDT", "net"] == pytest.approx((96.0 / 98.0 - 1) * 1e4 - 2.0 - 5.0 - 2 * 3.0) and p.loc["BUSDT", "net"] < -200
+    assert (p["fold"] == "F1").all() and (p["day"] == pd.Timestamp("2023-06-01", tz="UTC")).all()
+    high[30] = 103.0                                              # the mirror: a SELL at 102.00, the short earns when the price falls back
+    s = db.price(db.positions(c, low, high, m, 0.02, "sell"), idx, cols, c, _costs(), fund, "sell").set_index("symbol")
+    assert s.loc["AUSDT", "gross"] == pytest.approx(-(99.0 / 102.0 - 1) * 1e4)
+    assert s.loc["AUSDT", "net"] == pytest.approx(-(99.0 / 102.0 - 1) * 1e4 - 13.0 + 5.0)      # a short RECEIVES a positive rate
+
+
+def test_a_name_day_without_a_cost_row_takes_its_blocks_ninetieth_percentile():
+    rows = [{"symbol": "AUSDT", "day": f"2023-06-{d:02d}", "leg": float(d), "leg25": d / 2} for d in range(1, 12)]      # block 1: legs 1 … 11
+    rows += [{"symbol": "AUSDT", "day": "2023-07-05", "leg": 50.0, "leg25": 25.0}, {"symbol": "CUSDT", "day": "2023-06-03", "leg": 999.0, "leg25": 1.0}]
+    mem = pd.DataFrame({"block": ["2023-06-01", "2023-06-01", "2023-07-01"], "symbol": ["AUSDT", "BUSDT", "AUSDT"]})    # C is no member: its row is not in the percentile
+    k = db.Costs(pd.DataFrame(rows), mem)
+    t = lambda s: pd.Timestamp(s, tz="UTC")
+    assert k.get("AUSDT", t("2023-06-04 13:00")) == (4.0, 2.0, True)
+    leg, leg25, own = k.get("BUSDT", t("2023-06-04 13:00"))
+    assert leg == pytest.approx(10.0) and leg25 == pytest.approx(5.0) and own is False       # the 90th percentile of 1 … 11
+    assert k.get("BUSDT", t("2023-07-09"))[0] == pytest.approx(50.0)                           # the later block's own percentile
+
+
+def test_the_day_clustered_error_by_hand_and_the_row_without_the_ten_largest_days():
+    rng = np.random.default_rng(5)
+    days = pd.date_range("2023-06-01", periods=40, freq="D", tz="UTC")
+    n = rng.integers(0, 6, 40)
+    n[[3, 7, 11, 13, 17, 19, 23, 29, 31, 37]] = 50 + np.arange(10)                             # ten crowded days
+    day = np.repeat(days, n)
+    x = rng.normal(5, 60, len(day)) + np.where(np.isin(day, days[[3, 7, 11, 13, 17, 19, 23, 29, 31, 37]]), 40.0, 0.0)
+    r = db.day_stats(x, day, days)
+    S, N = np.array([x[day == d].sum() for d in days]), n.astype(float)
+    mean = S.sum() / N.sum()
+    e = S - mean * N
+    d0 = e - e.mean()
+    v = d0 @ d0 / 40 + 2 * 0.5 * (d0[1:] @ d0[:-1]) / 40                                       # Bartlett, one lag
+    se = np.sqrt(v / 40) / N.mean()
+    assert r["mean"] == pytest.approx(mean) and r["se"] == pytest.approx(se) and r["t"] == pytest.approx(mean / se) and r["days"] == 40
+    p = pd.DataFrame({"day": day, "gross": x + 9, "net": x, "void": False, "fold": np.where(day < days[20], "F1", "F2")})
+    s = db.side_stats(p, days)
+    keep = ~np.isin(day, days[[3, 7, 11, 13, 17, 19, 23, 29, 31, 37]])
+    assert s["N_minus10"]["mean"] == pytest.approx(x[keep].mean()) and s["N_minus10"]["days"] == 30 and s["N_minus10"]["n"] == int(keep.sum())
+    assert s["N_by_fold"]["F1"] == pytest.approx(x[day < days[20]].mean()) and s["mde"] == pytest.approx(3.08 * s["N"]["se"])
+    assert s["G"]["mean"] == pytest.approx(mean + 9)
+
+
+def _st(n, tn, g, tg, f1=1.0, f2=1.0, n10=1.0):
+    return {"N": {"mean": n, "t": tn}, "G": {"mean": g, "t": tg}, "N_by_fold": {"F1": f1, "F2": f2}, "N_minus10": {"mean": n10}}
+
+
+def test_the_three_words():
+    assert db.word(_st(5.0, 2.24, 20, 5)) == "CLEARS"
+    assert db.word(_st(4.9, 9.0, 20, 5)) == "UNDER COST"            # under +5 net
+    assert db.word(_st(8.0, 2.23, 20, 5)) == "UNDER COST"           # the net's t under 2.24
+    assert db.word(_st(8.0, 3.0, 20, 5, f1=-0.1)) == "UNDER COST"   # one fold negative
+    assert db.word(_st(8.0, 3.0, 20, 5, n10=-0.1)) == "UNDER COST"  # carried by the ten largest days
+    assert db.word(_st(8.0, 3.0, 20, 5, f2=float("nan"))) == "UNDER COST"
+    assert db.word(_st(-3.0, -1.0, 9.0, 2.23)) == "NOT SEEN" and db.word(_st(-3.0, -1.0, -1.0, 3.0)) == "NOT SEEN"
+
+
+def test_the_guard_refuses_a_draft_a_missing_commit_and_a_second_read(tmp_path, monkeypatch):
+    plan, reads, out = tmp_path / "PLAN.md", tmp_path / "reads.csv", tmp_path / "r116"
+    monkeypatch.setattr(bt, "PLAN", plan), monkeypatch.setattr(bt, "READS", reads), monkeypatch.setattr(db, "OUT_R", out)
+    monkeypatch.delenv("FT2_COMMIT", raising=False)
+    plan.write_text("### R115 — REGISTERED\n")
+    with pytest.raises(SystemExit, match="no '### R116 ' block"):
+        db._guard()
+    plan.write_text("### R116 — DRAFT 2026-12-11, NOT REGISTERED\n")
+    with pytest.raises(SystemExit, match="DRAFT"):
+        db._guard()
+    plan.write_text('### R116 — REGISTERED 2026-12-11 12:35 UTC on Vadim\'s "Yes, let\'s go with all three as recommended" — the text as drafted\n')
+    with pytest.raises(SystemExit, match="FT2_COMMIT"):
+        db._guard()
+    monkeypatch.setenv("FT2_COMMIT", "abc1234")
+    assert db._guard() == "abc1234"
+    pd.DataFrame({"read_at": ["x"], "registration": ["R116-sell"], "fold": ["F1+F2"], "strategy": ["s"], "params": ["{}"]}).to_csv(reads, index=False)
+    with pytest.raises(SystemExit, match="once"):
+        db._guard()
+    reads.unlink(), out.mkdir(), (out / "read.json").write_text("{}")
+    with pytest.raises(SystemExit, match="once"):
+        db._guard()
+
+
+def test_the_described_rows_run_on_planted_fills_and_change_no_registered_number():
+    rng = np.random.default_rng(11)
+    cols = [f"N{i}USDT" for i in range(12)]
+    n = 288 * 25
+    idx = pd.date_range("2023-06-01 00:05", periods=n, freq="5min", tz="UTC")
+    c = np.round(100 * np.exp(np.cumsum(rng.normal(0, 0.004, (n, 12)), axis=0)), 2)
+    low, high = c * (1 - np.abs(rng.normal(0, 0.012, (n, 12)))), c * (1 + np.abs(rng.normal(0, 0.012, (n, 12))))
+    m = np.ones_like(c, dtype=bool)
+    m[0] = m[-14:] = False
+    days = pd.DatetimeIndex(sorted(set((idx[1:] - db.FIVE).normalize())))
+    costs = _costs(cols=cols, days=[str(d.date()) for d in days])
+    P = {s: db.price(db.positions(c, low, high, m, 0.02, s), idx, cols, c, costs, {}, s) for s in ("buy", "sell")}
+    before = {s: db.side_stats(P[s], days) for s in P}
+    assert all(before[s]["fills"] > 200 for s in P)
+    d = db.described(P, {"close": c, "low": low, "high": high, "member": m}, idx, cols, days, costs, {}, pd.Series(c[:, 0], index=idx))
+    assert json.loads(json.dumps(d, default=float)) and json.dumps({s: db.side_stats(P[s], days) for s in P}, default=float) == json.dumps(before, default=float)
+    b = d["buy"]
+    assert set(b["a_distances"]) == {"0.010", "0.015", "0.030", "0.050"} and b["a_distances"]["0.010"]["fills"] > before["buy"]["fills"] > b["a_distances"]["0.050"]["fills"]
+    assert b["f_leg_x1"]["mean"] == pytest.approx(before["buy"]["N"]["mean"] + 3.0, abs=0.01) and b["f_leg_x3"]["mean"] == pytest.approx(before["buy"]["N"]["mean"] - 3.0, abs=0.01)
+    assert b["f_at_2500"]["mean"] == pytest.approx(before["buy"]["N"]["mean"] + 3.0, abs=0.01)             # the 2,500 leg is half of 3.0, twice
+    assert b["h_cap10"]["fills"] <= before["buy"]["fills"] and b["h_max_open"] >= 1 and sum(v["fills"] for v in b["d_by_hour"].values()) == before["buy"]["fills"]
+    assert sum(v["fills"] for v in b["c_crowded"].values()) == before["buy"]["fills"] and len(b["g_worst20"]) == 20
+    assert b["h_resting_orders_a_bar"]["max"] == 12 and "G_own" in b["i_own_part"]
+
+
+def _planted_market(seed=21, n_days=30, j=8):
+    rng = np.random.default_rng(seed)
+    cols = [f"N{i}USDT" for i in range(j)]
+    idx = pd.date_range(db.SPAN[0] - pd.Timedelta(days=1) + db.FIVE, db.SPAN[0] + pd.Timedelta(days=n_days), freq="5min")
+    n = len(idx)
+    c = np.round(100 * np.exp(np.cumsum(rng.normal(0, 0.004, (n, j)), axis=0)), 2)
+    low, high = c * (1 - np.abs(rng.normal(0, 0.012, (n, j)))), c * (1 + np.abs(rng.normal(0, 0.012, (n, j))))
+    Pn = {k: pd.DataFrame(v, index=idx, columns=cols) for k, v in (("close", c), ("low", low), ("high", high))}
+    M = pd.DataFrame(True, index=idx, columns=cols)
+    mem = pd.DataFrame({"block": [str(db.SPAN[0].date())] * j, "symbol": cols})
+    days = pd.date_range(db.SPAN[0], periods=n_days + 1, freq="D")
+    w = pd.DataFrame([{"symbol": s, "day": d, "leg": 3.0, "leg25": 1.5} for s in cols[:-1] for d in days])      # the last name: no row → the fallback
+    fund = {cols[0]: (pd.DatetimeIndex(pd.date_range(db.SPAN[0], periods=n_days * 3, freq="8h")), np.full(n_days * 3, 0.0001))}
+    return mem, Pn, M, w, fund, Pn["close"][cols[0]], "m" * 32, "c" * 32
+
+
+def test_the_whole_read_on_a_planted_market_voids_before_the_ledger_and_then_reads_once(tmp_path, monkeypatch, capsys):
+    plan, reads, out = tmp_path / "PLAN.md", tmp_path / "bt" / "reads.csv", tmp_path / "deepbid"
+    plan.write_text("### R116 — REGISTERED 2026-12-11 12:35 UTC\n")
+    monkeypatch.setattr(bt, "PLAN", plan), monkeypatch.setattr(bt, "READS", reads)
+    monkeypatch.setattr(db, "OUT", out), monkeypatch.setattr(db, "OUT_R", out / "r116"), monkeypatch.setenv("FT2_COMMIT", "abc1234")
+    mk = _planted_market()
+    monkeypatch.setattr(db, "_load", lambda: mk)
+    out.mkdir()
+    (out / "audit.json").write_text("{}")
+    with pytest.raises(SystemExit, match=r"validity \(1\)"):                                   # the registration's 18,198 / 18,250 are not this market's
+        db.read()
+    assert not reads.exists() and not (out / "r116" / "read.json").exists() and (out / "r116" / "validity.json").exists()
+    c, lo, hi = (mk[1][k].to_numpy() for k in ("close", "low", "high"))
+    idx = mk[1]["close"].index
+    m = np.asarray((idx > db.SPAN[0]) & (idx <= db.SPAN[1] - db.FIVE))[:, None] & np.ones_like(c, dtype=bool)
+    want = {s: int(db.one_a_name(db.candidates(c, lo, hi, m, 0.02, s)).sum()) for s in ("buy", "sell")}
+    monkeypatch.setattr(db, "AUDIT_FILLS", want), monkeypatch.setattr(db, "AUDIT_MD5", db.md5_of(out / "audit.json")), monkeypatch.setattr(db, "MIN_FILLS", 100)
+    db.read()
+    said = capsys.readouterr().out
+    rec = json.loads((out / "r116" / "read.json").read_text())
+    led = pd.read_csv(reads)
+    assert led["registration"].tolist() == ["R116-buy", "R116-sell"] and (led["fold"] == "F1+F2").all()
+    assert said.index("validity (1) PASS") < said.index("validity (2)") < said.index("the ledger rows") < said.index("the MDE of the net mean") < said.index("R116 BUY:")
+    assert rec["validity"]["1_plain_fills"] == want and max(rec["validity"]["3_void"].values()) <= 1 and rec["validity"]["index_steps_not_5m"] == 0   # the planted panel ends inside the span: a fill in its last bar has no exit → void, counted
+    assert 0.8 < rec["validity"]["4_own_cost_row_share"]["buy"] < 0.95                         # one name of eight prices at the block's percentile
+    pos = pd.read_parquet(out / "r116" / "positions.parquet")
+    for s in ("buy", "sell"):
+        q = pos[(pos["side"] == s) & ~pos["void"]]
+        assert rec["sides"][s]["fills"] == len(q) == rec["validity"]["2_fills"][s] - rec["validity"]["3_void"][s] and rec["sides"][s]["N"]["mean"] == pytest.approx(q["net"].mean())
+        assert rec["sides"][s]["word"] in ("CLEARS", "UNDER COST", "NOT SEEN") and (q["t_exit"] <= db.SPAN[1]).all() and (q["t_fill"] > db.SPAN[0]).all()
+        assert (q["leg"] == 3.0).all() and "void" not in rec["described"] and rec["described"][s]["a_distances"]
+    assert (pos.loc[pos["symbol"] == "N0USDT", "fund"] != 0).any() and (pos.loc[pos["symbol"] != "N0USDT", "fund"] == 0).all()
+    with pytest.raises(SystemExit, match="once"):
+        db.read()
+    assert len(pd.read_csv(reads)) == 2

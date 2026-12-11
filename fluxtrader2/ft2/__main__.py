@@ -807,7 +807,7 @@ def main(argv=None):
     dpt.add_argument("action", choices=["read"])
     dbd = sub.add_parser("deepbid", help="P8 (decision DW, 2026-12-11): an order resting AWAY from the touch on the screener's F1+F2 members — audit: the LABEL-FREE count of strict trade-throughs "
                                          "per distance (a bar's low / high against a price fixed from the bar before; nothing after a fill is read; see ft2/deepbid.py)")
-    dbd.add_argument("action", choices=["audit"])
+    dbd.add_argument("action", choices=["audit", "read"])
     sqz = sub.add_parser("squeeze", help="P8 (decision DC1): the one-day squeeze on the training span F1+F2 — count: the LABEL-FREE count of the name-days (ranks 1–120) with an "
                                          "outcome bar, a whole path and each input known at 00:00; timestamps only → output/squeeze/ (see ft2/squeeze.py)")
     sqz.add_argument("action", choices=["count", "read", "forward"])
