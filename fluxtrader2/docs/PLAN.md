@@ -1519,6 +1519,18 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
+**Decision DY (2026-12-11, written ≈ 15:50 UTC) — R117's read is VOID before its ledger row: its validity line (3), as written, fails without a fault in the files (§8 "R117 — Void"). Amend that ONE line and read once on the stored files, or leave the quote test unread? — OPEN, Vadim's word.**
+
+The question in plain words: the check "do the trade file and the quote file tell one story" was written too strictly. It compares the last trade before 00:05:00 with the quote AT 00:05:00; on a tenth of the orders the quote had moved a tick in the 0.7 seconds between. Should the check compare that trade with the quote of the trade's own moment, so that the read can run?
+
+(ccxvii) *What is known.* The fetch is whole: 2,406 of 2,406 name-days, checksums verified. As written the line passes 2,155 of 2,408 legs (89.5 % against 95 %). The 234 legs that fail with a quote in hand are outside by a tick or two (0.9 bps at the median) and 206 of them are inside the quote of the print's own instant; 19 more legs have no quote at all (three days on which the archive's file starts after 00:20 — the Method already makes them taker legs). **Against the quote of the print's own instant — the reading "R117 — Code" named before any file was fetched — the share is 2,294 of 2,408 = 95.27 %: a PASS by 6 legs.** Of the 95 legs still outside, 90 lie between the quote before the trade and the quote rows of the next 10 milliseconds (one order taking several levels; the quote row follows): within 10 ms the files agree on 99.8 % of the legs with a quote, and the fill rule's own lag is one second. *What is NOT known:* anything of the outcome — no fill share, no d, no price after 00:05:00 has been written or looked at. *The weakness, said plainly:* the amended line's share is known before the word that amends it, and it clears its bar narrowly. That is why it is his word and not an edit.
+
+(ccxviii) *The options.* **DY1 — amend Validity (3)'s last clause to "the last print before s inside [bid, ask] of the quote state at that print's own instant (the last quote row at or before its millisecond) on ≥ 95 % of legs"; not another character of R117 changes — the positions, the Method, the Statistic, the Sentence and its thresholds, the Licenses, the stored files.** Then: the block and heading amended and committed before any code; one line of `ft2/quotefill.py` (`frames`: the gating share taken from the own-instant column) and its planted test; the file's tests and the full suite; ONE read on the stored files — no fetch, ≈ 2 VM minutes. A second validity failure, for any reason, is a void for good: no second amendment is proposed. **DY2 — leave it void.** R117 is never read; the fill-rule question goes to April's `queuefill` on the recorder's days (where an UNDECIDED would have sent it); F7 is registered taker-first unless April says otherwise; the 1.1 GB on the VM is deleted. Cost: the fetch buys nothing. *Not offered:* a line with a tolerance in milliseconds (it passes 99.0 % of legs, and was designed after the files were looked at); dropping the 253 legs (a re-selection of positions).
+
+*Recommendation: DY1.* The failing clause measures how fast the quote moves, not whether the files agree; its replacement was written down before the fetch; the files do agree; no outcome has been seen. The one thing to weigh against it is the margin (6 legs of 2,408) — if a validity line that passes by that little is not acceptable to him, DY2 is the clean alternative and costs only the answer.
+
+*Needed from Vadim:* one word — **"DY1"** (amend the line, then the one read) or **"DY2"** (leave R117 void).
+
 **Decision DX (2026-12-11) — R116 was read once and is NOT SEEN on both sides at its registered ten-minute exit (§8 "R116 — Result"); ONE described row has a sign — the same 17,743 buy fills held an hour. Is one hindsight-generated sentence on F3+F4's cells, which this line has never touched, worth registering? — WRITTEN 2026-12-11 (its "≈ 13:45 UTC" was ahead of the clock: the commit is stamped 13:26) — DECIDED 2026-12-11 ≈ 14:25 UTC: Vadim's "DX1". R119 is DRAFTED in §8 (≈ 14:45 UTC, DRAFT in its heading) after a sweep of the record's closing clauses on F3+F4 (none closes these cells to a new question; R103's, R59's and R116's are named in the draft) and one label-free precheck on the work VM (which bars, cost rows and funding rows exist — counts only; the VM stopped after). OPEN: his word on R119's TEXT — "register R119", or his edits. Two choices in the draft are his to change with one token: the bar t ≥ 1.645 (a stricter 2.24 is the alternative) and ONE position a name for the hour (the row seen on F1+F2 let a name fill again two bars later — kept as a described twin).**
 
 (ccxv) *What is known.* The order 2 % under the last five-minute close, sold out at the next bar's close: gross +4.9 bps a fill (t 0.56), net −7.8. The same fills sold out at the close of the twelfth bar after the fill: **gross +38.4 (se 8.4, t 4.58), net +25.8 (t 3.06)** after the same fees and the same doubled exit leg; at fifteen minutes +26.2 gross (t 3.23), +13.5 net (t 1.66); at the fill bar's own close −4.8. The sell side is negative at every exit and every distance. *What is hindsight, in full:* the hour was one of three exits printed on each of two sides, beside four other distances, a stale anchor and a cap — some twenty described rows, of which this is the largest t; the registration's own exit, chosen before any outcome, read nothing. *What leans against:* R37 — forced hours on these members, bought at the hour's close, earned +1.7 bps over the next hour ("the moves that stick"); the difference here is the price (the wick's own, 2 % under, instead of the close after it), not the horizon. The fills the row is made of are not alike: a name's own wick comes back (+28.2 bps gross at ten minutes on 14,379 fills), a market-wide flush goes on (−94.7 on the 3,364 fills whose bar BTC moved more than 1 %), and the order cannot know which it is when it is filled; the ten worst days cost 388,579 bps of a total of −138,037. *What no backtest of this kind shows:* that a live order gets these fills — the exchange's latency and order limits in a flush, the price band on resting orders, the margin of sixty resting orders (600,000 USDT of notional a side).
@@ -19368,7 +19380,7 @@ CLEARS needed N ≥ +5.0 with t ≥ 2.24, both folds positive and N₋₁₀ > 0
 
 *What it licenses.* By the Licenses line: NOT SEEN on both sides → the line is PARKED in §7 as read. No variant on F1+F2's cells — no other distance, anchor, scale, hold, exit, side cut, hour, crowd or market cut, name cut or statistic. No confirmation sentence is drafted on this read's authority (that needed a CLEARS). Nothing is built; no order is placed. What the described rows suggest is put before Vadim as decision DX (P8) — a NEW hindsight-generated sentence on cells this line has not touched would be his word, never this block's.
 
-### R117 — REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; the "archive quote test" of the session of 2026-12-11; committed BEFORE any code of it exists and before any file of a position's name-day is fetched: R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
+### R117 — READ VOID 2026-12-11 15:42 → 15:43 UTC BEFORE its ledger row: validity (3) FAIL — the last print before s inside the quote AT s on 89.5 % of legs against the 95 % asked, without a fault in the files; no d computed, no ledger row, nothing spent ("R117 — Void" below the Code paragraph; decision DY, P8: the amendment of that one line is Vadim's word). REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; the "archive quote test" of the session of 2026-12-11; committed BEFORE any code of it exists and before any file of a position's name-day is fetched: R115's saved F1+F2 positions RESTING instead of crossing, the fill judged on every change of the best bid / ask — ONE paired row
 
 ```
 Question:      R107 asked whether the one-day book is better off resting its orders than crossing and could only bracket
@@ -19486,6 +19498,43 @@ edited — its `queue_fill` is called as it stands).** What the text leaves open
   (`quotefill fetch --limit 1 --workers 1`: the fetch, both checksums, the reduction, the three stored files looked at for shape
   alone), then the chain in the background: `r117_precheck`, `r117_fetch`, `r117_fetch2` (a second pass for transient errors),
   `r117_read`.
+
+**R117 — Void (2026-12-11; session two; the chain `r117c` on the work VM at commit 898144d, 14:40:53 → 15:43:07 UTC).** Before the chain,
+by hand: the listing copied up (2d2343ff…), `quotefill precheck` PASS (1,204 / 142 / 316 / 2,406, 2,408 legs at 00:05, the arithmetic
+0.0), ONE name-day probed for shape alone (1000BONKUSDT 2023-12-29, 8 s: both checksums, 10,151 prints and 40,972 quote rows in order,
+one carried row). **The fetch: 2,406 of 2,406 name-days with both files and verified checksums in 61 minutes** (14:41 → 15:42; 1.1 GB
+stored, the zips deleted; the second pass had nothing to do — the estimate of 2 … 4 hours was high). **The read, 15:42 → 15:43:**
+validity (0), (1), (2) — 100 % — and (4) — 0.0 — PASS; **(3) FAIL**: `update_id` and `transaction_time` non-decreasing on 100 % of
+legs; a quote row within the 5 minutes before s on 2,389 of 2,408 legs (99.2 %); **the last print before s inside [bid, ask] of the
+quote state at s on 2,155 of 2,408 legs — 89.5 %, under the 95 % the line asks.** The read stopped there: VOID before the ledger row
+(96 lines, c06f50aa… before and after), `validity.json` and `read.md` alone written; no d, no fill share and no price after s went to
+any file or log (the fates were computed in memory and dropped unprinted; `validity.json` does print the placement — 2,389 legs placed
+at a quote row, 0 carried — and the 19 taker legs by reason). This is the risk the Code paragraph named before the fetch.
+
+*Why it failed — two label-free scripts over ssh after the void (15:45 … 15:47 UTC: per leg the ONE last print before s against the
+quote rows up to s and of the print's own 10 ms — counts, ticks and bps of that print; no fill, no d, nothing of the fifteen minutes;
+`output/quotefill/r117/void_diag.json` 33b20abf…, `void_diag2.json` 4b939877…):*
+
+- **The 19 legs without a quote:** the name's file holds no row before 00:20 on three days — 2023-05-16 and -17 (the folders' first
+  days: 14 legs) and 2023-09-22 (5 legs). By the Method they are R115's own taker legs, counted by reason; they fail (3) under any
+  reading.
+- **The 234 legs with a quote whose print is outside the quote at s:** the print is 0.7 s old at the median and 16 quote rows lie
+  between it and s; it is outside by one tick on 126 and by at most two on 164 — 0.9 bps at the median, 2.0 at the 90th percentile,
+  7.8 the largest, on legs whose median spread is 0.8 bps; 123 under the bid, 111 over the ask; 72 names, both years alike. **206 of
+  the 234 are inside the quote of the print's OWN instant.** The quote moved after the print — a sale at the bid, then a better bid —
+  and the line as written counts that as two files disagreeing.
+- **Against the quote of its own instant** (the share "R117 — Code" named before the fetch, reported beside, gating nothing):
+  **2,294 of 2,408 legs — 95.27 %** (96.0 % of the 2,389 with a quote). Of the 95 outside, 84 have several prints in that millisecond
+  (one order taking several levels) and 90 lie between the quote before the print and the quote rows of the next 10 ms: the quote row
+  follows the trade by milliseconds. With that tolerance the two files agree on 2,384 of the 2,389 legs with a quote (99.8 %) — against
+  a rule whose own lag is one second.
+
+*What stands:* the stored files (`data/r117_quotes/`, 2,406 name-days, 1.1 GB, on the work VM), their checksums, the precheck. *What is
+spent:* nothing — no ledger row; R117's one read is unused. *Not done:* no edit of the line, no second launch — the remedy is an
+amendment on Vadim's word (decision DY, P8). The files, md5 equal on the VM and the laptop: `validity.json` daebfda0…, `read.md`
+62a62990…, `fetch.json` e6e5d4f1…, `r117c.log` 5e95b7ed…, `r117_read.log` ecde3758…, `r117_fetch.log` 0c96e815…; the VM TERMINATED
+15:47 UTC. A naming note: `validity.json`'s "legs_with_a_stored_print_before_s: 2389" counts the legs with a stored print AND a quote
+at its instant — all 2,408 legs have a stored print before s.
 
 ### R118 — REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118; decision DV2's first half) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; nothing of F6 fetched or read; its code not yet written: ONE described row for the F6 session — each hedged sentence's saved positions re-priced with the other coins of the decision day's OWN block as the hedge. No gate, no word, no change to any registered sentence
 
