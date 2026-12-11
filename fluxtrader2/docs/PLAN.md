@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision DX (2026-12-11) — R116 was read once and is NOT SEEN on both sides at its registered ten-minute exit (§8 "R116 — Result"); ONE described row has a sign — the same 17,743 buy fills held an hour. Is one hindsight-generated sentence on F3+F4's cells, which this line has never touched, worth registering? Nothing drafted, nothing run beyond R116's one read. — WRITTEN 2026-12-11 ≈ 13:45 UTC — OPEN: his word.**
+**Decision DX (2026-12-11) — R116 was read once and is NOT SEEN on both sides at its registered ten-minute exit (§8 "R116 — Result"); ONE described row has a sign — the same 17,743 buy fills held an hour. Is one hindsight-generated sentence on F3+F4's cells, which this line has never touched, worth registering? — WRITTEN 2026-12-11 (its "≈ 13:45 UTC" was ahead of the clock: the commit is stamped 13:26) — DECIDED 2026-12-11 ≈ 14:25 UTC: Vadim's "DX1". R119 is DRAFTED in §8 (≈ 14:45 UTC, DRAFT in its heading) after a sweep of the record's closing clauses on F3+F4 (none closes these cells to a new question; R103's, R59's and R116's are named in the draft) and one label-free precheck on the work VM (which bars, cost rows and funding rows exist — counts only; the VM stopped after). OPEN: his word on R119's TEXT — "register R119", or his edits. Two choices in the draft are his to change with one token: the bar t ≥ 1.645 (a stricter 2.24 is the alternative) and ONE position a name for the hour (the row seen on F1+F2 let a name fill again two bars later — kept as a described twin).**
 
 (ccxv) *What is known.* The order 2 % under the last five-minute close, sold out at the next bar's close: gross +4.9 bps a fill (t 0.56), net −7.8. The same fills sold out at the close of the twelfth bar after the fill: **gross +38.4 (se 8.4, t 4.58), net +25.8 (t 3.06)** after the same fees and the same doubled exit leg; at fifteen minutes +26.2 gross (t 3.23), +13.5 net (t 1.66); at the fill bar's own close −4.8. The sell side is negative at every exit and every distance. *What is hindsight, in full:* the hour was one of three exits printed on each of two sides, beside four other distances, a stale anchor and a cap — some twenty described rows, of which this is the largest t; the registration's own exit, chosen before any outcome, read nothing. *What leans against:* R37 — forced hours on these members, bought at the hour's close, earned +1.7 bps over the next hour ("the moves that stick"); the difference here is the price (the wick's own, 2 % under, instead of the close after it), not the horizon. The fills the row is made of are not alike: a name's own wick comes back (+28.2 bps gross at ten minutes on 14,379 fills), a market-wide flush goes on (−94.7 on the 3,364 fills whose bar BTC moved more than 1 %), and the order cannot know which it is when it is filled; the ten worst days cost 388,579 bps of a total of −138,037. *What no backtest of this kind shows:* that a live order gets these fills — the exchange's latency and order limits in a flush, the price band on resting orders, the margin of sixty resting orders (600,000 USDT of notional a side).
 
@@ -19457,7 +19457,7 @@ Cost:          two sessions — the first: `ft2/quotefill.py` (the reader of the
                from R107's 2.8 files a second, the quote files being some fifty times larger) and ONE read.
 ```
 
-**R117 — Code (written 2026-12-11 ≈ 15:30 UTC, session one; after the registration's commit 40e3549, before any file of a position's
+**R117 — Code (written 2026-12-11 ≈ 13:55 UTC — the commit a112c70 is stamped 13:58; an earlier "≈ 15:30" here was ahead of the clock — session one; after the registration's commit 40e3549, before any file of a position's
 name-day is fetched; `ft2/quotefill.py`, `tests/test_p8_quotefill.py` — 7 tests, `scripts/r117_chain.sh`; `ft2/queuefill.py` not
 edited — its `queue_fill` is called as it stands).** What the text leaves open and how the code reads it, fixed here before the fetch:
 
@@ -19537,6 +19537,125 @@ What it is for: written now so that it cannot be chosen later — on any CLEARS 
 Code:          `ft2/f6rows.py` gains `rows_du1` and a soft step `f6_du1` after each read's own step in
                `scripts/r91_chain.sh read`, planted tests; written after the registration's commit, before 2027-04-01.
                One session, no VM.
+```
+
+### R119 — DRAFT 2026-12-11 ≈ 14:45 UTC, NOT REGISTERED — for Vadim's word on its text (decision DX: his "DX1"): the BUY order resting 2 % under each member's last 5-minute close, filled only by a strict trade-through, held ONE HOUR — ONE sentence on F3+F4's members, cells this line has never opened; HINDSIGHT-GENERATED (the hour was chosen on a described row of R116's read). No code of it exists; no low, high or price of an F3+F4 bar has been read for it
+
+```
+Question:      R116 left an order 2 % under the last five-minute close and sold ten minutes after the fill: nothing
+               (+4.9 bps gross, t 0.56). The same fills sold an HOUR after the fill read +38.4 gross and +25.8 net
+               (t 3.06) — a row nobody chose beforehand. In plain words: on sixteen later months and a later list of
+               coins, which this line has never opened, does a buy order filled by a 2 % wick earn its costs when the
+               coin is held for an hour and then sold at the market?
+Hindsight:     stated in full. (1) The exit and the side were CHOSEN ON DESCRIBED ROWS of F1+F2 (R116's (b)): the hour is
+               the best of three exits printed on each of two sides, beside four other distances, a stale anchor and a
+               cap — some twenty rows; the exit registered beforehand read nothing. (2) The row seen is NOT this rule:
+               it kept R116's fills — a name could be filled again two bars later, up to six positions of one name inside
+               an hour — and R116's costs (the exit leg and the funding of the ten-minute window). This sentence holds
+               ONE position a name for the hour and prices the hour's own funding and the exit day's leg. Its number on
+               F1+F2 has NOT been computed and may not be (R116's Licenses line). (3) Known on F1+F2, leaning AGAINST:
+               R37 (a forced hour bought at its close: +1.7 bps over the next hour); the fills are not alike — with BTC's
+               bar beyond 1 %: −94.7 gross at ten minutes on 3,364 fills; the ten worst days −388,579 bps of a total of
+               −138,037. (4) Known on F3+F4's members from OTHER questions, none of them a resting order and none a bar's
+               low: R63 CONFIRMED (after BTC's fall the high-beta names give back against their peers over 1 h … 1 d —
+               an IC, under its money bar); R59 (the market's fall bought on a state gate: +47.8 bps a trade, NOT
+               DETECTABLE on 330 trades); R57 (the weekly reversal has the OPPOSITE sign there). R37 was never run on
+               F3+F4. (5) Known from the news, not from any cell: 2025-10-10 / 11, the largest liquidation day on
+               record, lies inside F4 — nearly every member's order would be filled in its first minutes. The
+               day-clustered se, the row without the ten largest days and the both-folds line are the gate's answer to
+               such a day, written before it is read. (6) Label-free and seen 2026-12-11 (one precheck on the work VM,
+               counts and dates only): the Cells line's numbers. NOT seen: any low, high or price of an F3+F4 bar for
+               this line; no count of fills on F3+F4.
+Clauses read:  none closes these cells to a new question; named so that Vadim can strike this draft on any of them.
+               R116's Licenses: its F3+F4 sentence needed a CLEARS — this draft is NOT licensed by R116, it stands on his
+               word alone; its "NO variant on F1+F2's cells" is kept (F1+F2 is opened here for validity (1) only: fills
+               against the saved file, no price after a fill). R103: "nothing may be read on PRE, F3+F4 or F5. No second
+               guard and no second stop level's gate on these name-days" — the reach of R103's own licence (the squeeze
+               guard and the stop of the one-day book); no guard, stop or one-day position is read here. R101 / R107:
+               their saved positions — none is touched. R59: "F3+F4 are SPENT for R8 (and for any state variant of it)" —
+               R8 buys the basket after the market's daily fall; this is a per-name order filled inside a five-minute bar,
+               with no state and no market trigger — the nearest neighbour in spirit, not the same question. R63 / R66 /
+               R74 / R57: spent for their own quantities. The protocol: "a fold that has been read for a question cannot
+               be reused for the same question" — this read SPENDS F3+F4 for a resting order away from the touch.
+Cells:         F3+F4's members while members — `ft2/screen_members_f34.csv` (md5 9625d74d2cd79b080de0d1b158095248; 216
+               names, 17 blocks of sixty, 2024-09-03 → 2025-12-29), the 5m bars of `cb_ext.member_panel` (the archive's
+               klines), bars by their close time in (2024-09-03 00:00, 2026-01-01 00:00] UTC: 139,680 bars, 485 days. The
+               precheck (md5 112dc9f5… of its output; counts only): all 216 names have bars; 8,371,236 of 8,380,800
+               member cells have a close (99.89 %); a cost row on 99.48 % and a funding settlement on 99.85 % of the
+               29,327 member name-days. What is missing is six contracts that stopped trading while still on the list
+               (MATIC, EOS, FTM, BNX, HIFI, AIA — renamed or delisted; the archive keeps flat, volume-less bars after
+               the last trade: 35,258 of the 36,501 volume-less member cells and all 9,564 cells without a close are
+               theirs) — a flat bar cannot fill an order under its price; validity (4) counts what touches them. Nothing of F5 or F6 is opened; the twelve are not read.
+The order:     R116's, to the letter: for bar b and a member of the bar's block with a close in bar b−1, the name's TICK =
+               the smallest positive difference between distinct closes of its 288 bars before b (read to six significant
+               digits; none → no order); BUY at P = c[b−1] × 0.98 rounded DOWN to the tick. The order rests for bar b
+               only and is replaced at each bar. ONE position a name: a filled name carries no order from the bar after
+               its fill through its exit bar. No SELL side.
+The fill:      low[b] < P strictly (a print beyond P took every order resting at P first); a bar that only touches P is
+               NOT a fill. Filled in full, 10,000 USDT, at P.
+The exit:      a taker at the close of bar b+12 (sixty minutes after the fill bar's close). If bar b+12 has no close: the
+               first close within the three bars after it; none → the cell is void and counted. Orders stop twelve bars
+               before the span's end, so that every exit closes at or before 2026-01-01 00:00.
+Pricing:       R116's: entry the maker's fee 2.0 bps and nothing else; exit the taker's fee 5.0 bps + TWICE the name's own
+               taker leg of the exit bar's day (half the spread + the impact at 10,000, `data/cost_daily_wide.parquet`,
+               md5 c0f0c89c0b258fb9315f7dd6f1b3d56c — a proxy fitted on the twelve, not a measurement; a name-day without
+               a row: its block's 90th-percentile leg, twice). Funding: every settlement stamped in (the fill bar's open,
+               the exit] on the position's value. No hedge.
+               Return a fill, bps: (exit / P − 1) × 1e4 − 2.0 − 5.0 − 2 × leg − funding.
+Statistic:     G = the mean gross and N = the mean net return a fill; se and t CLUSTERED BY UTC DAY of the fill
+               (`backtest.trade_stats`, day-clustered HAC, lag 1 day; days without a fill count); N₋₁₀ = N with the ten
+               days holding the most fills removed; N by fold (F3: fills to 2025-05-01 00:00, F4 after). The MDE
+               (1.645 + 0.84 = 2.49 se) is printed from the net returns' se BEFORE N is printed.
+Gate:          validity PASS, then ONE word, written now (one sentence, one side, 0.05 one-sided: t ≥ 1.645):
+               **CONFIRMS** if N ≥ +5.0 bps a fill AND t(N) ≥ 1.645 AND N > 0 in F3 and in F4 AND N₋₁₀ > 0;
+               **UNDER COST** if G > 0 with t(G) ≥ 1.645 and the sentence does not confirm;
+               **DOES NOT CONFIRM** otherwise.
+               Why 1.645 and not a stricter bar: picking the best of twenty rows on F1+F2 lowers the PRIOR of this
+               sentence (the Expectation line), not the size of a test on cells the picking never saw — R84's and R94's
+               form; the record's stricter bars (R101's 2.39) paid for taints of the TEST cells, and there are none here.
+               A CONFIRMS buys one more registered read (F5), not money. The +5 is R116's judgment, unchanged.
+Validity:      (0) the tree clean, the commit printed; the heading without DRAFT; no (R119, ·) ledger row, no
+               `output/deepbid/r119/read.json`. (1) The code made general (the list, the span and the exit bar as
+               parameters), run on F1+F2's list with the exit at b+1, gives R116's registered BUY fills exactly — 17,743
+               rows equal in name, fill bar, P and exit bar to `output/deepbid/r116/positions.parquet` (md5 e8d95c33…);
+               no price after a fill is read for it. (2) F3+F4's panel as prechecked: 216 names, 139,680 bars, 485 days,
+               no step of the bar grid other than five minutes; the list's and the cost file's md5. (3) The fills counted
+               and printed before any outcome; under 5,000 → the sentence is described only (a floor against a broken
+               panel, not a power line: R116's rate is ≈ 17,000 before the hour's blocking). (4) Every exit bar closes at
+               or before 2026-01-01 00:00; void cells under 1 %; fills whose bar b−1 or whose exit bar is volume-less
+               (a stopped contract) counted and listed by name — over 1 % of fills → void. (5) A cost leg for 100 % of
+               fills, the fallback's share printed. (6) Funding: a fill whose name has no settlement stamped within the
+               8 hours before the fill bar's open is "funding unknown" — counted; over 1 % of fills → void. (7) Planted
+               tests green: the hour's exit and its funding by hand, no order of a name while its position is open,
+               the exit day's leg, the fold split, the word's three outcomes, R116's sixteen tests unchanged; the full
+               suite. (0)–(6) are read before the ledger row: a failure there voids the read and spends nothing; a void
+               is re-run only as a named re-execution written here first.
+Described:     deciding nothing; FEW on purpose — a described row is how this sentence arose. On the gate's fills unless
+               said: (a) the twin of the row seen: R116's fills (a name blocked for one bar only) with the exit at b+12
+               and R116's costs; (b) the exits at b+1 and b+3; (c) fills in bars where ten or more names fill, and the
+               rest; with BTC's same-bar move beyond 1 %, and the rest; (d) by fold and by block; (e) the exit leg at × 1
+               and × 3; the position at 2,500; (f) the twenty worst and best fills; the net sum, its ten best and ten
+               worst days; 2025-10-10 and 2025-10-11 by themselves; (g) the most positions open at once; with at most
+               ten open at once, first come; (h) without the six stopped contracts. NOT computed on F3+F4: any other
+               distance, the SELL side, another anchor.
+Licenses:      CONFIRMS → ONE sentence on F5's members by this form to the letter, DRAFTED for Vadim's word after every
+               closing clause on F5 is read, registered before any F5 bar is read for it; on a second CONFIRMS there —
+               and not before — the question of a live test of the fills (the smallest post-only order; DH3) is put
+               before him: his decision. UNDER COST / DOES NOT CONFIRM → the line PARKED in §7 for good; F5 is not
+               opened for it. In every case: F3+F4 are SPENT for a resting order away from the touch — no other distance,
+               anchor, exit, hold, side, cap, crowd or market cut, name cut or statistic on these cells, and the
+               described rows are not candidates; nothing more on F1+F2; nothing is built and no order is placed.
+Ledger:        one row, (R119, F3+F4) — a confirmation row, written after validity and BEFORE any exit price is read.
+Expectation:   written now. CONFIRMS one in four; UNDER COST one in five; DOES NOT CONFIRM the rest. If half of F1+F2's
+               +25.8 was the picking, the truth is near +10 to +13 a fill; with a day-clustered se near R116's 8 … 9 the
+               read can see ≈ 22 bps (the MDE) and would confirm a true +10 about one time in three — a miss would not
+               show there is nothing, and the line is parked all the same. What a CONFIRMS would NOT show: that a live
+               order gets these fills — the exchange's latency and order limits in a flush, the price band on resting
+               orders, the margin of sixty resting orders (600,000 USDT of notional), the cost file's reach into such a
+               minute.
+Cost:          one short session after his word: `ft2/deepbid.py` — the list, the span and the exit bar become parameters
+               of the read (`ft2 deepbid confirm`), planted tests, the full suite (≈ 20 min), `scripts/r119_chain.sh`;
+               ONE read, ≈ 15 minutes of the work VM (both panels); no fetch.
 ```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
