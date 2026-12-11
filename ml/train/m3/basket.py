@@ -16,6 +16,11 @@ number), then the three plateau means from the logs' per-epoch `sel@cov0.05 dir_
 the control's six, the bar `max(0.015, 2 × SE)`, the verdict, the secondary and the described
 rows. The logs are read from `output/basket/logs/X28_<seed>.log` (the analysis image mounts
 `ml/train` only — copy them there from `logs/`).
+
+With six runs (`s1` … `s6`) the same command is X28-6's read (NEXT_TRAINING_PLAN §2 X28-6,
+WALKFORWARD §10.4's six-seed rule after a MOVED under one SE over the bar): the registered
+rule unchanged on six plateau means — STANDS iff it still reads MOVED, otherwise MOVED ON
+THREE, NOT ON SIX. It writes `read6.*`; the three-seed `read.*` is never rewritten.
 """
 from __future__ import annotations
 
@@ -45,6 +50,8 @@ CONTROL_RUNS = {
     "s1": "20261001T155917Z", "s2": "20261002T053534Z", "s3": "20261003T191545Z",
     "s4": "20261017T052315Z", "s5": "20261017T120245Z", "s6": "20261017T180148Z",
 }
+# X28's own three runs, read once 2026-12-11 (MOVED, +0.74 SE over the bar): X28-6 adds s4…s6 to these.
+X28_RUNS = {"s1": "20261210T150717Z", "s2": "20261210T171305Z", "s3": "20261210T223350Z"}
 
 
 def basket_frame(rows: pd.DataFrame, min_members: int = MIN_MEMBERS) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -237,6 +244,17 @@ def verdict(x28: list[float], control: list[float]) -> dict:
             "margin_over_bar_in_se": float((abs(diff) - bar) / se) if se > 0 else float("nan")}
 
 
+def six_word(word: str) -> str:
+    """X28-6's verdict from the registered rule's word on the six plateau means: MOVED →
+    MOVED STANDS ON SIX; MOVED-BUT-NOT-EARNING keeps its name (it licenses nothing); FLAT or
+    WORSE → MOVED ON THREE, NOT ON SIX, with the six-seed word beside it."""
+    if word == "MOVED":
+        return "MOVED STANDS ON SIX"
+    if word == "MOVED-BUT-NOT-EARNING":
+        return "MOVED-BUT-NOT-EARNING ON SIX"
+    return f"MOVED ON THREE, NOT ON SIX ({word} on six)"
+
+
 def paired_day_difference(x: pd.DataFrame, c: pd.DataFrame, coverage: float) -> dict:
     """Described: both families' seed-averaged signed calls on the same bars, each cut at its
     own top-`coverage`; per UTC day the mean of (hit − miss) over the gated directional bars
@@ -256,8 +274,12 @@ def paired_day_difference(x: pd.DataFrame, c: pd.DataFrame, coverage: float) -> 
 
 def run_read(runs: dict[str, str], log_dir: str = LOG_DIR, control_runs: dict[str, str] | None = None) -> int:
     control_runs = control_runs or CONTROL_RUNS
-    if len(runs) != 3:
-        raise SystemExit(f"the registration reads three seeds, got {len(runs)}: {sorted(runs)}")
+    six = len(runs) == 6
+    want = [f"s{i}" for i in range(1, len(runs) + 1)]
+    if len(runs) not in (3, 6) or sorted(runs) != want:
+        raise SystemExit(f"the registrations read s1…s3 (X28) or s1…s6 (X28-6), got {sorted(runs)}")
+    if six and {k: runs[k] for k in ("s1", "s2", "s3")} != X28_RUNS:
+        raise SystemExit(f"X28-6 reads X28's own three runs plus s4…s6: s1…s3 must be {X28_RUNS}")
     os.makedirs(OUT_DIR, exist_ok=True)
     # the control, recomputed from its own dumps (prerequisite 2's numbers must come back)
     ctrl, ctrl_pairs = {}, {}
@@ -282,7 +304,7 @@ def run_read(runs: dict[str, str], log_dir: str = LOG_DIR, control_runs: dict[st
         fails += [f"{seed} {run_id}: {x}" for x in f]
         per[seed], frames[seed] = {"run_id": run_id, "log": log}, b
 
-    L = ["=" * 96, "X28 READ — the market-level model against the six X8″ dumps' basket-averaged call "
+    L = ["=" * 96, f"{'X28-6 READ (six seeds)' if six else 'X28 READ'} — the market-level model against the six X8″ dumps' basket-averaged call "
          f"(240m, cov {COV_VERDICT}, band ±{FLAT_BAND:.3f})"]
     L.append(f"control recomputed: {' / '.join(f'{a:.4f}' for a in c_acc)} → mean {np.mean(c_acc):.4f}, "
              f"sd {np.std(c_acc, ddof=1):.4f}; {len(c_ref):,} validation basket bars")
@@ -290,7 +312,7 @@ def run_read(runs: dict[str, str], log_dir: str = LOG_DIR, control_runs: dict[st
         L += ["", "VALIDITY FAILED — VOID, no verdict number is printed:"] + [f"  {x}" for x in fails]
         text = "\n".join(L)
         print(text)
-        with open(os.path.join(OUT_DIR, "read_void.md"), "w") as fh:
+        with open(os.path.join(OUT_DIR, "read6_void.md" if six else "read_void.md"), "w") as fh:
             fh.write(text + "\n")
         return 2
     L.append("validity: PASS — (1) every dump on the control's bars with the control's basket return; "
@@ -312,15 +334,20 @@ def run_read(runs: dict[str, str], log_dir: str = LOG_DIR, control_runs: dict[st
                  + ", ".join(f"@{x['coverage']} {x['dir_acc']:.4f}" for x in o["described"]))
     v = verdict([o["log"]["plateau_mean"] for o in per.values()], c_acc)
     L.append("")
-    L.append(f"X28 {v['x28_mean']:.4f} (sd {v['x28_sd']:.4f}, n=3) − control {v['control_mean']:.4f} (sd {v['control_sd']:.4f}, n={len(c_acc)}) "
+    L.append(f"X28 {v['x28_mean']:.4f} (sd {v['x28_sd']:.4f}, n={len(per)}) − control {v['control_mean']:.4f} (sd {v['control_sd']:.4f}, n={len(c_acc)}) "
              f"= {v['diff']:+.4f}; SE {v['se']:.4f}, bar max({BAR_FLOOR}, 2 × SE) = {v['bar']:.4f}; "
              f"every X28 seed above the control's mean: {v['every_seed_above_control_mean']}")
     word = v["verdict"]
     sec_x, sec_c = float(np.mean(x_sec)), float(np.mean(c_sec))
     if word == "MOVED" and sec_x < sec_c:
         word = "MOVED-BUT-NOT-EARNING"
-    L.append(f"VERDICT: {word}" + (f" (margin over the bar {v['margin_over_bar_in_se']:+.2f} SE — under one SE means "
-                                   "three more seeds first, WALKFORWARD §10.4)" if v["verdict"] == "MOVED" else ""))
+    if six:
+        word = six_word(word)
+        L.append(f"VERDICT: {word} (the six-seed rule: the registered rule unchanged on six plateau means; "
+                 f"margin over the bar {v['margin_over_bar_in_se']:+.2f} SE, described)")
+    else:
+        L.append(f"VERDICT: {word}" + (f" (margin over the bar {v['margin_over_bar_in_se']:+.2f} SE — under one SE means "
+                                       "three more seeds first, WALKFORWARD §10.4)" if v["verdict"] == "MOVED" else ""))
     L.append(f"secondary (qualifies a MOVED only): X28 {sec_x:+.2f} bps against the control's {sec_c:+.2f}")
     # described, no verdict: the two families' seed-averaged signed calls on the same bars
     xs = np.mean([b["p_up"].to_numpy() - 0.5 for b in frames.values()], axis=0)
@@ -335,9 +362,10 @@ def run_read(runs: dict[str, str], log_dir: str = LOG_DIR, control_runs: dict[st
              f"label shares down {share.get(-1, 0):.3f} / flat {share.get(0, 0):.3f} / up {share.get(1, 0):.3f}")
     text = "\n".join(L)
     print(text)
-    with open(os.path.join(OUT_DIR, "read.md"), "w") as fh:
+    stem = "read6" if six else "read"
+    with open(os.path.join(OUT_DIR, f"{stem}.md"), "w") as fh:
         fh.write(text + "\n")
-    with open(os.path.join(OUT_DIR, "read.json"), "w") as fh:
+    with open(os.path.join(OUT_DIR, f"{stem}.json"), "w") as fh:
         json.dump({"runs": per, "control": c_acc, "verdict": {**v, "word": word}, "secondary": {"x28": sec_x, "control": sec_c},
                    "paired_day_difference": pd_}, fh, indent=1)
     return 0
@@ -347,8 +375,9 @@ def add_parser(sub) -> None:
     ap = sub.add_parser("basket", help="X28 — the market-level model's control (NEXT_TRAINING_PLAN §2 X28)")
     s = ap.add_subparsers(dest="job", required=True)
     s.add_parser("control", help="prerequisite 2: the six X8″ dumps' basket-averaged call on the basket label")
-    r = s.add_parser("read", help="the read of X28's three runs against the control — once, after all three are accepted")
-    r.add_argument("--runs", required=True, help="s1=<run_id>,s2=<run_id>,s3=<run_id>")
+    r = s.add_parser("read", help="the read of X28's three runs against the control — once, after all three are accepted; "
+                                  "with s1…s6, X28-6's six-seed read — once, after s4…s6 are accepted")
+    r.add_argument("--runs", required=True, help="s1=<run_id>,s2=<run_id>,s3=<run_id>[,s4=…,s5=…,s6=…]")
     r.add_argument("--log-dir", default=LOG_DIR, help=f"where X28_<seed>.log sit (default {LOG_DIR})")
     ap.set_defaults(fn=_main)
 
