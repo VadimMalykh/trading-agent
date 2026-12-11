@@ -19457,6 +19457,36 @@ Cost:          two sessions — the first: `ft2/quotefill.py` (the reader of the
                from R107's 2.8 files a second, the quote files being some fifty times larger) and ONE read.
 ```
 
+**R117 — Code (written 2026-12-11 ≈ 15:30 UTC, session one; after the registration's commit 40e3549, before any file of a position's
+name-day is fetched; `ft2/quotefill.py`, `tests/test_p8_quotefill.py` — 7 tests, `scripts/r117_chain.sh`; `ft2/queuefill.py` not
+edited — its `queue_fill` is called as it stands).** What the text leaves open and how the code reads it, fixed here before the fetch:
+
+- **The placement.** "The first quote state at or after s": the first quote ROW stamped in [s, s + 35 s) — the order rests from that
+  row's time + 1 s behind the size it shows. A quote that has not changed since before s has no such row: with a row in [s − 5 min, s)
+  the order goes in at s with that state and rests from s + 1 s (counted apart as `carried`); with neither, the leg is R115's own taker
+  leg, counted by reason — the Method's "[s − 5 min, s + 35 s)".
+- **One row more than the Data line's window is stored:** the last quote row before 00:04:00, flagged `carry`. Without it a quote still
+  since 00:03 could not be told from no quote, and validity (3)'s "a quote row within the 5 minutes before s" could not be read.
+- **The remainder.** A leg not filled in full keeps the part the rule filled (`share`) at P with 2 bps and no other cost; the rest pays
+  the window's last print, 5 bps and the coin's taker leg of that day. R93's four rules stay all-or-nothing, as R107 ran them
+  (`allbook.maker_books` on `allbook.tape_day`'s fates from the whole day's prints).
+- **The quote file is read from its head:** the rows are in time order, so decompression stops at the first row at or after 00:20:01
+  (the checksum is still verified on the whole zip). Every row read is checked for order; a file out of order fails validity (3).
+- **Thinned to 30 s** (validity (5), described (d)): the state at each 30-second clock instant, carried at most 5 minutes — on such
+  rows the module's fates equal `queuefill.queue_day`'s `q`, `q_P`, `q_share`, `q_s` on 40 planted days (183 filled legs, 57 not).
+- **Checked on the laptop, names and days only:** the Positions rule gives 1,204 / 142 / 316 / 2,406 from the two files (2,408 legs,
+  every one at 00:05). Validity (4) needs the cost rows and runs on the VM (`ft2 quotefill precheck`, the chain's first step).
+- **A risk named before the fetch — validity (3)'s 95 %.** The text asks that the last print before s lie inside [bid, ask] of the
+  quote state AT s. On a name that trades every few seconds the quote can move a tick between that print and s, and the share may
+  fall under 95 % without any fault in the files. The code applies the line as written; beside it, gating nothing, it reports the
+  same print against the quote of ITS OWN instant (`reported_only` in validity.json; among the stored prints, 00:04:00 on). If (3)
+  fails, the read is VOID before its ledger row — no d computed, nothing spent — and a changed line is an amendment on Vadim's word
+  with both shares before him, never a quiet edit.
+- **Session two's order** (README HANDOFF): the listing copied to the VM, `quotefill precheck`, ONE name-day probed
+  (`quotefill fetch --limit 1 --workers 1`: the fetch, both checksums, the reduction, the three stored files looked at for shape
+  alone), then the chain in the background: `r117_precheck`, `r117_fetch`, `r117_fetch2` (a second pass for transient errors),
+  `r117_read`.
+
 ### R118 — REGISTERED 2026-12-11 12:35 UTC on Vadim's "Yes, let's go with all three as recommended" (decision DW: DW1 + DW2 + R118; decision DV2's first half) — the text as drafted the same day (commit 786b87e), not a character of the block changed, the AMENDMENT its second line names GIVEN with it; nothing of F6 fetched or read; its code not yet written: ONE described row for the F6 session — each hedged sentence's saved positions re-priced with the other coins of the decision day's OWN block as the hedge. No gate, no word, no change to any registered sentence
 
 ```
