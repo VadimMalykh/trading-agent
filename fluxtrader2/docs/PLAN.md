@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision ED (2026-12-22, written ≈ 09:50 UTC) — Vadim, after "what's next" listed four calendar dates: "all sounds like we relate to live data. Why can't we use historical data instead of keep collecting our own and waiting for that?" and "Do we really have nothing to do before 2027-01-01? Any other ideas to try?" — WRITTEN, OPEN. R121's code was written the same session on his "Yes go with code" (§8 "R121 — Code"). Nothing read, nothing fetched, the work VM not started.**
+**Decision ED (2026-12-22, written ≈ 09:50 UTC) — Vadim, after "what's next" listed four calendar dates: "all sounds like we relate to live data. Why can't we use historical data instead of keep collecting our own and waiting for that?" and "Do we really have nothing to do before 2027-01-01? Any other ideas to try?" — **DECIDED 2026-12-22 10:07 UTC: Vadim's "Go ED3 and with R123' as drafted"** — R123 REGISTERED the same minute (the heading alone); R121's AMENDMENT 1 written next, before any code or fetch of either. As written: R121's code was written the same session on his "Yes go with code" (§8 "R121 — Code"). Nothing read, nothing fetched, the work VM not started.**
 
 The question in plain words: is there history nobody has looked at, so that an answer comes this month and not in April?
 
@@ -20212,7 +20212,7 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 
 **By the Licenses line:** the delistings' last hour is PARKED (§7): no other hour, threshold, side, size, settlement proxy or cost on these rows, and no described row is a candidate. R113's and R114's sentences stand again, whole. Nothing is drafted for F6's delistings.
 
-### R123 — DRAFT 2026-12-22, NOT REGISTERED (decision ED; nothing coded; no bar, volume, funding row or quote of these names fetched or read): R109's book (A), not a token changed, on the 126 US stock perpetuals that traded through R109's 18 weekends and were not in its list — a replication on other names, the same weeks
+### R123 — REGISTERED 2026-12-22 10:07 UTC on Vadim's "Go ED3 and with R123' as drafted" (the question put to him: ED3 — register R123 as drafted and amend R121 for its first half —, ED1, ED2 or ED4; the bar's t, 1.645 or 2.0: as drafted, 1.645) — the text as drafted 2026-12-22 (commit e292e3b), not a character of the block changed; before any code of it and before any bar, volume, funding row or quote of these names is fetched or read (decision ED1; read —): R109's book (A), not a token changed, on the 126 US stock perpetuals that traded through R109's 18 weekends and were not in its list — a replication on other names, the same weeks
 
 ```
  Question:      R109 found that a US stock perpetual's own weekend move comes back at the reopening — on 29 names, the ones
