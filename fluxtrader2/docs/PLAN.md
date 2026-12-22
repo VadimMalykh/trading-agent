@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision EF (2026-12-22, written ≈ 11:55 UTC) — OPEN. The draft owed by EE1-a is written; reading R110's code for it found one gap in R110's own step. Two questions, each his. (R121's half E is locked by its code until 2026-12-23 00:30 UTC and needs no word.)**
+**Decision EF (2026-12-22, written ≈ 11:55 UTC) — DECIDED 2026-12-22 12:45 UTC: Vadim's "Go as recommended" = EF1-a and EF2-a.** (1) the amendment REGISTERED as drafted (§8, the heading alone changed), its code after the registration's commit; (2) the text of R110's funding-count amendment is DRAFTED under it for his word — "I draft its text for your word first" was the offer he answered — and is not coded before that word. **As written: the draft owed by EE1-a is written; reading R110's code for it found one gap in R110's own step. Two questions, each his. (R121's half E is locked by its code until 2026-12-23 00:30 UTC and needs no word.)**
 
 (ccxxxviii) *What happened since EE.* §8 now carries "R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — DRAFT" under R123's Result. Nothing was fetched, opened or run for it; the counts in it come from the exchange's contract list saved 2026-12-22 (215 US stock perpetuals quoted in USDT: R109's 29, R123's 126, 60 listed since).
 
@@ -20389,7 +20389,7 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 
 **By the Licenses line:** nothing is traded; R110 is read in April exactly as registered, not a word of it changed; these cells are SPENT for this rule — no other lead, exit, fifth, beta, group, size, side or cost on them, and no described row (the fills table included) is a candidate. Never re-run `ft2 tradfi wread`. The ONE decision the line hands to Vadim — F6's weekends of the EQUITY names outside F6's list — is decision EE (1).
 
-**R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — DRAFT 2026-12-22 for Vadim's word (decision EE1-a; decision EF (1)); NOT registered, NOT coded; no bar, quote or funding row of any US stock perpetual on an F6 day fetched or read, the recorder's files not opened for them. R110's own block above is not edited by a character.**
+**R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — REGISTERED 2026-12-22 12:45 UTC on Vadim's "Go as recommended" (the question put to him, decision EF (1): "EF1-a" register as drafted — recommended — / "EF1-b" with changes / "EF1-c" hold; decision EE1-a before it) — the text as drafted 2026-12-22 (commit 9d29f85), not a character of the block changed; his word is the AMENDMENT its third line names; before any code of it and before any bar, quote or funding row of any US stock perpetual on an F6 day is fetched or read, the recorder's files not opened for them (read —). R110's own block above is not edited by a character.**
 
 ```
  Question:      R123 found the weekend comeback on 106 US stock perpetuals the screener had never listed (+63.5 bps a position
@@ -20470,6 +20470,16 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
  Code:          after his word, before 2027-04-01: one section at the end of `ft2/tradfi.py` (`ft2 tradfi xread`; `w_volume`,
                 `build_cells`, `price110`, `sides`, `book` and `n_fund_ok` called as they are), planted tests, the soft chain step.
 ```
+
+**R110 — AMENDMENT (the funding count before M) — DRAFT 2026-12-22 for Vadim's word (decision EF2-a); NOT registered, NOT coded. R110's own block is not edited by a character; this adds one validity line to it.**
+
+> *Why:* R110's `price` sums the settlements stamped inside a position's hold and gives 0.0 to a name with no funding rows; `tradfi confirm` counts funding nowhere (written 2026-12-06; the lesson — a hole is read as zero — is R113's, 2026-12-09). A hole in an F6 member's funding file would enter R110's M unseen. The size is small (on R109's sample funding is about 1 of the 18 bps between gross and net); the purpose is that the one gate that cleared before April is not read with a silent zero in it.
+>
+> *The line, Validity (5):* "After the cells are built and BEFORE the MDE and M: for every position of the gate (a cell with a side), its name has a funding stamp within one funding interval before the entry (the interval = the last step between its stamps at or before it) and no stamp due inside the hold by that interval is missing (`n_fund_ok`, R121's AMENDMENT 2 (iii)). The count of positions failing it and their names are printed. If the count is not zero: those names' settlements from F6's start to 2027-03-16 00:00 UTC are fetched by the exchange's `fundingRate` call with that end time (R123's September form), merged with the archive's rows (one row a stamp), the cells priced again and the count taken again — the sides do not move: funding is in no feature. If a position still fails, the step STOPS before M (exit 3): no MDE, no M, no ledger row, nothing spent; what follows is a question to Vadim, not a relaunch word chosen in the session."
+>
+> *Not changed, not a token:* the question, the fold, the cells, the feature, the rule, the pricing, the statistic, the bar, the described rows, validity (0)–(4), the ledger, the Licenses line. The call's rows are fetched in the session only, after R106's read — validity (3) as it stands. The described rows of the amendment above (the names outside F6's list) already carry their own funding clause.
+>
+> *Code, after his word:* the count and the repair inside `confirm` between `cells110` and the MDE (the functions above it are not edited), two planted tests (a hole repaired by the call → the gate is read; a hole that stays → exit 3, no ledger row), the chain's pause line beside the FAQ's.
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
