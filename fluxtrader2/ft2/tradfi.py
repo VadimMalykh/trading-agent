@@ -2653,3 +2653,432 @@ def wread() -> None:
 
 
 ACTIONS.update({"wfetch": wfetch, "wcheck": wcheck, "wread": wread})
+
+
+# ================================================================================================ R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — PLAN §8, registered 2026-12-22 12:45 UTC
+# `ft2 tradfi xread`: ONCE, in R91's session, a soft step after `f6_r121`. DESCRIBED rows — no gate, no bar, no verdict word, no ledger
+# row. Nothing above this line is edited: `w_volume`, `build_cells`, `price110`, `sides`, `book` and `n_fund_ok` are called as they are.
+# What the registration left to the code, written before any bar, quote or funding row of these names on an F6 day:
+#   - The names: `r110x_contracts_20261222.csv` (the 215 TRADIFI_PERPETUAL / EQUITY / USDT rows of the exchangeInfo saved 2026-12-22,
+#     md5 d26aff04…) and the same rows of exchangeInfo as it answers in the session, whatever the status, LESS every symbol of F6's
+#     contract-type file. A failed call voids the step before any bar (it can be relaunched: nothing is spent).
+#   - The fetch, into this block's own root: monthly 5m files from the month the first betas reach back to, the last month by daily
+#     files to the fold's last day, the funding months before the last one, and the last month's settlements by the exchange's
+#     `fundingRate` call with endTime = F6's end − 1 ms. No file of a day at or after F6's end is asked for.
+#   - The two lines that drop a plan row BEFORE the feature, in this order: R123's volume line, then the funding clause (`n_fund_ok` on
+#     the hold of book (A): the entry bar's close → exit (A)'s bar's close). A dropped name is not among "the others" of that weekend.
+#   - Validity (1): the same path with both lines off and no quote (R109 had neither) on R109's sample must return +90.506.
+#   - Validity (2): the FAQ is not fetched again — the cut is R110's own (`r110/read.json`), or FT2_R110_FAQ after a void of R110.
+#   - The order: R110's row in the ledger first (after a VOID of R110: FT2_R110X_R110=void, a person's word).
+#   - The standing quote: for a leg with no recorder row inside its bar, the name's last row polled before the bar's close and not
+#     before the weekend's window (entry − 30 min). The reprice puts that row at the bar's open and calls `price110` again — the legs
+#     and the hedge then read it as the bar's quote. The sides do not move (no quote is in the feature).
+#   - Row (6)'s "showed at the touch": the leg's quote inside its bar, else its standing quote; a leg with neither is in "the rest".
+#   - The counts (validity (5)) are printed and written BEFORE any return is computed into a row; `cells.parquet` and `read.json` are
+#     written together at the end, so a crash in between leaves nothing that was looked at.
+REGX = "R110's AMENDMENT (the names outside F6's list)"
+HEAD_X = "R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — REGISTERED"
+RX = OUT / "r110x"
+RAWX = Path("data/raw/external/binance_tradfi_outside")
+LISTX, LISTX_MD5 = HERE / "r110x_contracts_20261222.csv", "d4560b1dbc2df44b941f10fe261280f9"
+R123_BESIDE = {"positions": 418, "weekends": 17, "M_gross": 106.2, "M_fee": 96.2, "M_net": 63.5, "se_w": 9.2, "t_w": 7.29}        # R123's Result, as written
+XCOLS = ["symbol", "contract_type", "underlying_type", "quote", "onboard_date", "status"]
+
+
+def _regx() -> str:
+    import os
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REGX}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (RX / "read.json").exists():
+        raise SystemExit(f"{REGX} is READ — {RX / 'read.json'} exists; it is read once")
+    if HEAD_X not in PLAN_MD.read_text(encoding="utf-8"):
+        raise SystemExit(f"{REGX}: {PLAN_MD} does not carry '{HEAD_X}' — a DRAFT is not fetched for or read")
+    return commit
+
+
+def x_session_list(get=None) -> pd.DataFrame:
+    """exchangeInfo as it answers in the session: the stock-type contracts, saved under RULES. A failed call raises."""
+    from . import archive
+    S = json.loads((archive._get if get is None else get)("https://fapi.binance.com/fapi/v1/exchangeInfo"))["symbols"]
+    rows = [{"symbol": s["symbol"], "contract_type": s.get("contractType"), "underlying_type": s.get("underlyingType"), "quote": s.get("quoteAsset"),
+             "onboard_date": s.get("onboardDate"), "status": s.get("status")} for s in S if s.get("contractType") == "TRADIFI_PERPETUAL"]
+    RULES.mkdir(parents=True, exist_ok=True)
+    (RULES / f"exchangeinfo_tradfi_{pd.Timestamp.now('UTC'):%Y%m%d}_r110x.json").write_text(json.dumps(rows, indent=0))
+    return pd.DataFrame(rows, columns=XCOLS)
+
+
+def x_names(session: pd.DataFrame | None = None, types: Path | str | None = None, frozen: Path | str | None = None) -> tuple[pd.DataFrame, dict]:
+    """The Cells line's names: the EQUITY / USDT stock perpetuals of the 2026-12-22 list or of the session's, whatever the status, that
+    are NOT a row of F6's contract-type file → symbol, utype, onboard, new (listed after 2026-12-22); and the counts."""
+    import hashlib
+    p = LISTX if frozen is None else Path(frozen)
+    if frozen is None and hashlib.md5(p.read_bytes()).hexdigest() != LISTX_MD5:
+        raise SystemExit(f"{REGX} VOID: {p} is not the registered list ({LISTX_MD5})")
+    if types is None:
+        from . import f6
+        types = f6.TYPES_CSV
+    d = pd.read_csv(p)[XCOLS].assign(new=False)
+    if session is not None and len(session):
+        d = pd.concat([d, session[~session.symbol.isin(set(d.symbol))][XCOLS].assign(new=True)], ignore_index=True)
+    d = d[(d.contract_type == "TRADIFI_PERPETUAL") & (d.underlying_type == "EQUITY") & (d.quote == "USDT")].copy()
+    inside = set(pd.read_csv(types).symbol)
+    info = {"stock_perpetuals_in_usdt": int(len(d)), "of_them_listed_after_2026-12-22": int(d.new.sum()), "of_them_rows_of_F6s_file": sorted(set(d.symbol) & inside)}
+    d = d[~d.symbol.isin(inside)].copy()
+    d["onboard"] = pd.to_datetime(d.onboard_date.astype("int64"), unit="ms", utc=True)
+    nm = d.rename(columns={"underlying_type": "utype"})[["symbol", "utype", "onboard", "new"]].sort_values(["onboard", "symbol"]).reset_index(drop=True)
+    info["outside_F6s_list"] = int(len(nm))
+    return nm, info
+
+
+def x_fetch_rest_funding(symbols: list[str], a: pd.Timestamp, end: pd.Timestamp, root: Path | None = None, get=None) -> dict:
+    """The last month's settlements from `a` to `end` − 1 ms by the exchange's own call (the archive's monthly file of that month holds
+    the days after F6's end): one JSON a name under <root>/fundingRest/. A name whose call fails is an error — never an empty file."""
+    import time as _time
+    from . import archive
+    root = RAWX if root is None else root
+    get = archive._get if get is None else get
+    lo, hi = int(a.value // 10**6), int(end.value // 10**6) - 1
+    tot = {"ok": 0, "skip": 0, "err": 0}
+    (root / "fundingRest").mkdir(parents=True, exist_ok=True)
+    for s in symbols:
+        f = root / "fundingRest" / f"{s}-{a:%Y%m%d}_{end - pd.Timedelta(days=1):%Y%m%d}.json"
+        if f.exists():
+            tot["skip"] += 1
+            continue
+        try:
+            rows = json.loads(get(f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={s}&startTime={lo}&endTime={hi}&limit=1000"))
+            assert isinstance(rows, list) and all(lo <= int(r["fundingTime"]) <= hi for r in rows) and len(rows) < 1000
+        except Exception as e:                                     # noqa: BLE001
+            print(f"  err fundingRate {s}: {e!r}", flush=True)
+            tot["err"] += 1
+            continue
+        f.write_text(json.dumps([{"fundingTime": int(r["fundingTime"]), "fundingRate": r["fundingRate"]} for r in rows]))
+        tot["ok"] += 1
+        _time.sleep(0.25)
+    return tot
+
+
+def x_fetch(nm: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp, root: Path | None = None) -> dict:
+    """Validity (3): the names' 5m bars (monthly files, the last month by daily files to the fold's last day) and funding (the months
+    before the last, then the last month by the call) → this block's own root. A failed or corrupt file is exit 2 — nothing is read yet."""
+    from . import archive
+    root = RAWX if root is None else root
+    last = (end - pd.Timedelta(days=1)).date()
+    months = [m for m in archive.months_between((start - pd.Timedelta(days=45)).date(), last) if m < f"{last:%Y-%m}"]
+    fmonths = [m for m in archive.months_between(start.date(), last) if m < f"{last:%Y-%m}"]
+    per, tot = {}, {}
+    for r in nm.itertuples():
+        a = archive.fetch_monthly("klines", r.symbol, sub="5m", months=months, root=root)
+        b = archive.fetch_daily("klines", r.symbol, last.replace(day=1), last, sub="5m", root=root)
+        f = archive.fetch_monthly("fundingRate", r.symbol, months=fmonths, root=root)
+        per[r.symbol] = {"months": a, "days": b, "funding": f}
+        for x in (a, b, f):
+            for k, v in x.items():
+                tot[k] = tot.get(k, 0) + v
+        print(f"{r.symbol:14s} months {a} | days {b} | funding {f}", flush=True)
+    rest = x_fetch_rest_funding(list(nm.symbol), pd.Timestamp(last.replace(day=1), tz="UTC"), end, root)
+    asked_late = int(sum(m >= f"{end:%Y-%m}" for m in months + fmonths) + (last >= end.date()))
+    rep = {"root": str(root), "months": [months[0], months[-1]], "days": [str(last.replace(day=1)), str(last)], "funding_months": [fmonths[0], fmonths[-1]],
+           "totals": tot, "last_months_funding_by_the_call": rest, "files_of_a_day_at_or_after_the_folds_end_asked_for": asked_late, "per_name": per}
+    print("fetch totals", tot, "| the last month's funding by the call", rest, f"| files of a day at or after {end:%Y-%m-%d} asked for (must be 0): {asked_late}", flush=True)
+    if tot.get("err", 0) or tot.get("bad", 0) or rest["err"] or asked_late:
+        raise SystemExit(2)
+    return rep
+
+
+def x_funding(symbols: list[str], end: pd.Timestamp, root: Path | None = None) -> pd.DataFrame:
+    """The archive's months and the last month's call as one table (symbol, ts, rate), a stamp once, nothing at or after `end`."""
+    root = RAWX if root is None else root
+    parts = [_load_f6_funding(symbols, end, root)]
+    for s in symbols:
+        for f in sorted((root / "fundingRest").glob(f"{s}-*.json")):
+            rows = json.loads(f.read_text())
+            if rows:
+                parts.append(pd.DataFrame({"symbol": s, "ts": pd.to_datetime([r["fundingTime"] for r in rows], unit="ms", utc=True).round("s"),
+                                           "rate": [float(r["fundingRate"]) for r in rows]}))
+    out = pd.concat([p for p in parts if len(p)], ignore_index=True) if any(len(p) for p in parts) else parts[0]
+    return out[out.ts < end].drop_duplicates(["symbol", "ts"], keep="last").sort_values(["symbol", "ts"]).reset_index(drop=True)
+
+
+def x_fund_line(plan: pd.DataFrame, funding: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Validity (4): a plan row stays only if its name has a stamp within one funding interval before the entry bar's close and no stamp
+    due inside book (A)'s hold is missing (`n_fund_ok`) — stamps only, no price. Dropped BEFORE the feature, counted, never zero."""
+    F = {k: pd.DatetimeIndex(g.ts).sort_values() for k, g in funding.groupby("symbol")}
+    keep = np.array([(r.symbol in F) and n_fund_ok(F[r.symbol], r.reopen - LEAD + BAR, r.reopen + EXIT_A + BAR) for r in plan.itertuples()], dtype=bool)
+    gone = plan[~keep]
+    info = {"plan_rows": int(len(plan)), "dropped": int((~keep).sum()), "names_without_any_funding_row": sorted(set(plan.symbol) - set(F)),
+            "dropped_rows_a_name": {k: int(v) for k, v in gone.groupby("symbol").size().sort_values(ascending=False).head(20).items()}}
+    return plan[keep].reset_index(drop=True), info
+
+
+def x_build(plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, funding: pd.DataFrame, vol_line: bool = True, fund_line: bool = True) -> tuple[pd.DataFrame, dict]:
+    """(The volume line, the funding line,) `build_cells` — the cells before any price of theirs."""
+    info = {}
+    if vol_line:
+        plan, info["volume_line"] = w_volume(plan, perp)
+    if fund_line:
+        plan, info["funding_line"] = x_fund_line(plan, funding)
+    return build_cells(plan, perp, cal), info
+
+
+def x_price(c0: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict | None = None, recorder_from: date = RECORDER_FROM) -> pd.DataFrame:
+    """R110's pricing and R109's sides on built cells — `cells110`'s two last calls."""
+    if c0.empty:
+        return c0
+    c = price110(c0, legs, funding, Q or {}, recorder_from)
+    c["side"] = sides(c.x.to_numpy(), c.saturday.to_numpy())
+    return c
+
+
+def x_r109() -> dict:
+    """Validity (1), before any of these names is priced: this block's path (both lines off, no quote) on R109's 29 names and bars."""
+    import hashlib
+    p = R109 / "read.json"
+    md5 = hashlib.md5(p.read_bytes()).hexdigest() if p.exists() else None
+    if md5 != R109_READ_MD5:
+        raise SystemExit(f"{REGX} VOID (validity (1)): {p} is {md5}, R109's read is {R109_READ_MD5}")
+    want = json.loads(p.read_text())["books"]["A"]
+    nm = names()
+    eq = list(nm.symbol[nm.utype == "EQUITY"])
+    plan = cells_plan(nm)
+    plan = plan[(plan.utype == "EQUITY") & (plan["mode"] == "orderbook")]
+    pe = _load_perp(eq)
+    fund = pd.read_parquet(FUNDING, columns=["symbol", "ts", "rate"])
+    fund = fund[fund.symbol.astype(str).isin(eq) & (fund.ts < END)].assign(symbol=lambda d: d.symbol.astype(str))
+    c0, _ = x_build(plan, pe, closures("EQUITY", date(2025, 12, 1), END.date()), fund, vol_line=False, fund_line=False)
+    c = x_price(c0, cost_rows(pe), fund)
+    k = book(c, "A", c.side.to_numpy())
+    rep = {"read_json_md5": md5, "cells": int(len(c)), "positions": int(k["on"].sum()), "weekends": int(c.saturday.nunique()), "M_gross": float(k["gross"].mean()),
+           "M_gross_read": float(want["M_gross"])}
+    rep["pass"] = bool(abs(rep["M_gross"] - rep["M_gross_read"]) <= 1e-6 and abs(rep["M_gross_read"] - R109_GROSS_A) < 1e-3)
+    print(f"validity (1): this block's path on R109's sample — book (A) gross {rep['M_gross']:+.6f} against the read's {rep['M_gross_read']:+.6f} on {rep['positions']} positions, "
+          f"{rep['weekends']} weekends — {'PASS' if rep['pass'] else 'FAIL'}", flush=True)
+    if not rep["pass"]:
+        raise SystemExit(f"{REGX} VOID (validity (1)): the code does not reproduce R109's gross mean — none of these names was fetched or priced")
+    return rep
+
+
+def x_cut() -> tuple[date | None, str]:
+    """Validity (2): R110's own FAQ word — the Saturday from which the weekends are printed apart, or None."""
+    import os
+    p = R110 / "read.json"
+    if p.exists():
+        cut = (json.loads(p.read_text()).get("validity_2") or {}).get("cut")
+        return (date.fromisoformat(str(cut)[:10]) if cut else None), "R110's read"
+    word = os.environ.get("FT2_R110_FAQ", "").strip()
+    if word and word.lower() != "none":
+        return date.fromisoformat(word), "FT2_R110_FAQ"
+    return None, "no word (R110 has no read.json; FT2_R110_FAQ is not a date)"
+
+
+def x_standing(Q: dict, c0: pd.DataFrame, recorder_from: date = RECORDER_FROM) -> tuple[dict, pd.DataFrame]:
+    """Row (4). Per recorder-weekend cell and bar (e = entry, A = exit (A)) WITHOUT a row polled inside the bar: the name's last row
+    polled before the bar's close and not before the weekend's window (entry − 30 min) — the recorder writes a row only when the quote's
+    stamp changes, so that row still stands. Returns the quotes with each such row repeated at its bar's open (for `price110`), and one
+    line a leg: symbol, saturday, bar, found, age_s (the bar's close − the poll), half, bid_usd, ask_usd."""
+    add, rows = {}, []
+    for r in c0.itertuples():
+        if r.saturday < recorder_from:
+            continue
+        q = Q.get(r.symbol)
+        for k, t in (("e", r.t1), ("A", r.ta)):
+            if quote_bar(Q, r.symbol, t) is not None:
+                continue
+            row = {"symbol": r.symbol, "saturday": r.saturday, "bar": k, "found": False, "age_s": np.nan, "half": np.nan, "bid_usd": np.nan, "ask_usd": np.nan}
+            if q is not None:
+                i = q.index.searchsorted(t + BAR, side="left") - 1
+                if i >= 0 and q.index[i] >= r.t1 - pd.Timedelta(minutes=30):
+                    last = q.iloc[i]
+                    row.update(found=True, age_s=float((t + BAR - q.index[i]).total_seconds()), half=float(last.half), bid_usd=float(last.bid_usd), ask_usd=float(last.ask_usd))
+                    add.setdefault(r.symbol, {})[t] = (float(last.mid), float(last.half), float(last.bid_usd), float(last.ask_usd))
+            rows.append(row)
+    Q2 = dict(Q)
+    for s, v in add.items():
+        extra = pd.DataFrame.from_dict(v, orient="index", columns=["mid", "half", "bid_usd", "ask_usd"])
+        extra.index = pd.DatetimeIndex(extra.index, name=Q[s].index.name)
+        Q2[s] = pd.concat([Q[s], extra]).sort_index()
+    st = pd.DataFrame(rows, columns=["symbol", "saturday", "bar", "found", "age_s", "half", "bid_usd", "ask_usd"])
+    return Q2, st
+
+
+def _xq(v) -> dict | None:
+    v = np.asarray(v, dtype=float)
+    v = v[np.isfinite(v)]
+    return {f"p{int(k * 100):02d}": round(float(np.quantile(v, k)), 2) for k in (0.25, 0.5, 0.75)} if len(v) else None
+
+
+def _xrow(c: pd.DataFrame) -> dict:
+    """One printed row of book (A): positions, weekends, the means a position (gross, net of fee, net of all), the weekend standard error
+    of the net and its t, the gross's t. Numbers, no word."""
+    on = c.side.to_numpy() != 0 if len(c) else np.zeros(0, dtype=bool)
+    if not on.any():
+        return {"cells": int(len(c)), "positions": 0}
+    k = book(c, "A", c.side.to_numpy())
+    m, se, nw = _tw(k["net"], k["week"])
+    gm, gse, _ = _tw(k["gross"], k["week"])
+    ok = lambda a, b: round(a / b, 2) if b and b > 0 else None     # noqa: E731
+    return {"cells": int(len(c)), "positions": int(on.sum()), "weekends": nw, "M_gross": round(float(k["gross"].mean()), 1), "M_fee": round(float(k["fee"].mean()), 1),
+            "M_net": round(float(k["net"].mean()), 1), "se_w": round(se, 1) if np.isfinite(se) else None, "t_w": ok(m, se), "t_w_gross": ok(gm, gse)}
+
+
+def _xtouch(p: pd.DataFrame, k: str) -> np.ndarray:
+    """The USD at the touch on the side the order takes: at the entry a SELL hits the bid and a BUY lifts the ask; at the exit the reverse."""
+    s = p.side.to_numpy()
+    sell_takes, buy_takes = ("bid_usd", "ask_usd") if k == "e" else ("ask_usd", "bid_usd")
+    return np.where(s < 0, p[f"{sell_takes}_{k}"].to_numpy(), p[f"{buy_takes}_{k}"].to_numpy())
+
+
+def _xshare(v: np.ndarray, under: float) -> float | None:
+    v = v[np.isfinite(v)]
+    return round(float((v < under).mean()), 3) if len(v) else None
+
+
+def x_rows(c: pd.DataFrame, c_st: pd.DataFrame, st: pd.DataFrame, perp: pd.DataFrame, cut: date | None = None, r110: dict | None = None,
+           recorder_from: date = RECORDER_FROM) -> dict:
+    """The registration's rows (1)–(6). `c`: every entered cell, priced as registered, with its side; `c_st`: the same cells priced with
+    the standing quote in place of the proxy (the same order of rows); `st`: `x_standing`'s lines."""
+    d = {}
+    sub = lambda m, f=c: f[np.asarray(m, dtype=bool)].reset_index(drop=True)       # noqa: E731
+    sat = c.saturday.to_numpy()
+    rec = np.array([s >= recorder_from for s in sat])
+    # (1)
+    d["1_book_A_on_all_weekends"] = _xrow(c)
+    d["1_beside_R123_same_rule_R109s_weekends"] = R123_BESIDE
+    d["1_beside_R110s_own_rows_never_pooled"] = r110
+    # (2)
+    d["2_recorder_weekends"], d["2_weekends_before_the_recorder"] = _xrow(sub(rec)), _xrow(sub(~rec))
+    hol = c.holiday.to_numpy()
+    d["2_holiday_weekends"], d["2_plain_weekends"] = _xrow(sub(hol)), _xrow(sub(~hol))
+    if cut is not None:
+        late = np.array([s >= cut for s in sat])
+        d["2_weekends_from_the_rule_change"], d["2_weekends_before_the_rule_change"] = _xrow(sub(late)), _xrow(sub(~late))
+    p = c[c.side != 0].reset_index(drop=True)
+    s = p.side.to_numpy()
+    gu = s * p.rA.to_numpy()
+    nu = gu - 2 * FEE_BPS - p.legs110A.to_numpy() - s * p.fundA.to_numpy()
+    m, se, _ = _tw(nu, p.saturday.to_numpy())
+    d["2_without_the_hedge"] = {"positions": int(len(p)), "M_gross": round(float(gu.mean()), 1), "M_net": round(float(nu.mean()), 1), "se_w": round(se, 1) if np.isfinite(se) else None,
+                                "t_w": round(m / se, 2) if se and se > 0 else None}
+    in123, in_f5 = set(pd.read_csv(NAMES123).symbol), set(pd.read_csv(TYPES).symbol)
+    g123, g109 = c.symbol.isin(in123).to_numpy(), c.symbol.isin(in_f5).to_numpy()
+    d["2_R123s_126_names"], d["2_names_listed_after_R109s_weekends"] = _xrow(sub(g123)), _xrow(sub(~g123 & ~g109))
+    d["2_R109s_names_that_F6s_list_does_not_hold"] = _xrow(sub(g109))
+    # (3)
+    pr = p[np.array([x >= recorder_from for x in p.saturday], dtype=bool)].reset_index(drop=True)
+    for k, lab in (("e", "3_entry_legs_on_recorder_weekends"), ("A", "3_exit_legs_on_recorder_weekends")):
+        t = _xtouch(pr, k) if len(pr) else np.zeros(0)
+        have = int(np.isfinite(pr[f"half_{k}"]).sum()) if len(pr) else 0
+        d[lab] = {"legs": int(len(pr)), "with_a_quote_inside_the_bar": have, "share": round(have / len(pr), 3) if len(pr) else None,
+                  "half_spread_bps": _xq(pr[f"half_{k}"]) if len(pr) else None, "touch_usd": _xq(t), "touch_under_10000_share": _xshare(t, NOTIONAL),
+                  "touch_under_1000_share": _xshare(t, 1000.0)}
+    # (4)
+    side_of = {(a, b): v for a, b, v in zip(p.symbol, p.saturday, p.side)}
+    sp = st[[(a, b) in side_of for a, b in zip(st.symbol, st.saturday)]].copy() if len(st) else st
+    if len(sp):
+        sv = np.array([side_of[(a, b)] for a, b in zip(sp.symbol, sp.saturday)])
+        entry = (sp.bar == "e").to_numpy()
+        sp["touch"] = np.where((sv < 0) == entry, sp.bid_usd, sp.ask_usd)                  # the side the order takes (a SELL: the bid at the entry, the ask at the exit)
+    for k, lab in (("e", "4_entry_legs_without_a_quote_inside_the_bar"), ("A", "4_exit_legs_without_a_quote_inside_the_bar")):
+        g = sp[sp.bar == k] if len(sp) else sp
+        f = g[g.found] if len(g) else g
+        d[lab] = {"legs": int(len(g)), "with_a_standing_quote": int(len(f)), "age_s": _xq(f.age_s) if len(f) else None, "half_spread_bps": _xq(f.half) if len(f) else None,
+                  "touch_usd": _xq(f.touch) if len(f) else None, "touch_under_10000_share": _xshare(f.touch.to_numpy(), NOTIONAL) if len(f) else None,
+                  "touch_under_1000_share": _xshare(f.touch.to_numpy(), 1000.0) if len(f) else None}
+    d["4_book_A_with_the_standing_quote_in_place_of_the_proxy"] = _xrow(c_st)
+    d["4_the_same_on_recorder_weekends"] = _xrow(sub(rec, c_st))
+    # (5)
+    V = {k: g.set_index("open_time").quote_volume.sort_index() for k, g in perp.groupby("symbol")}
+    ue = np.array([float(V[a].get(t, np.nan)) for a, t in zip(p.symbol, p.t1)])
+    ux = np.array([float(V[a].get(t, np.nan)) for a, t in zip(p.symbol, p.ta)])
+    lo = np.minimum(ue, ux)
+    d["5_dollars_traded_in_the_fill_bars"] = {"positions": int(len(p)), "entry_bar_usd": _xq(ue), "exit_bar_usd": _xq(ux), "share_entry_bar_under_the_order": _xshare(ue, NOTIONAL),
+                                              "share_either_bar_under_the_order": _xshare(lo, NOTIONAL), "share_either_bar_under_100000": _xshare(lo, 100_000.0)}
+    # (6)
+    ps = c_st[c_st.side != 0].reset_index(drop=True)                                       # the same positions; its quote columns: inside the bar, else standing
+    rs = np.array([x >= recorder_from for x in ps.saturday], dtype=bool)
+    te, tx = _xtouch(ps, "e"), _xtouch(ps, "A")
+    both = rs & np.isfinite(te) & np.isfinite(tx) & (te >= NOTIONAL) & (tx >= NOTIONAL)
+    d["6_both_legs_showed_the_order_at_the_touch"], d["6_the_rest_on_recorder_weekends"] = _xrow(sub(both, p)), _xrow(sub(rs & ~both, p))
+    d["6_positions_with_a_leg_without_any_quote"] = int((rs & ~(np.isfinite(te) & np.isfinite(tx))).sum())
+    return d
+
+
+def xread() -> None:
+    """R110's AMENDMENT, ONCE, in R91's session after R110's row: the guards, the names and the counts, validity (1) and (2), the fetch,
+    the cells, the counts-only print, then the rows → output/tradfi/r110x/. No gate, no ledger row."""
+    import os
+    from . import backtest as bt
+    from . import f6
+    commit = _regx()
+    f6._after("tradfi xread")
+    r = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    word = os.environ.get("FT2_R110X_R110", "").strip().lower()
+    if not (r["registration"] == REG110).any() and word != "void":
+        raise SystemExit(f"{REGX} is read after R110: no {REG110} row in {bt.READS} (after a VOID of R110: FT2_R110X_R110=void in the launch line, a person's word)")
+    lists = f6.frozen()
+    start, end = f6.START, f6.END
+    cal = closures("EQUITY", date(2025, 12, 1), end.date())
+    fold_w = cal[(cal.close >= start) & (cal.reopen + EXIT_A + BAR <= end)]
+    if len(fold_w) != WEEKENDS110:
+        raise SystemExit(f"{REGX} VOID: the calendar gives {len(fold_w)} weekends in F6, registered {WEEKENDS110}")
+    try:
+        session = x_session_list()
+    except Exception as e:                                         # noqa: BLE001
+        raise SystemExit(f"{REGX} VOID before any bar: exchangeInfo did not answer ({e!r}) — nothing is spent; relaunch")
+    nm, ninfo = x_names(session)
+    if nm.empty:
+        raise SystemExit(f"{REGX} VOID: no US stock perpetual outside {f6.TYPES_CSV}")
+    plan = f6_plan(nm, start, end)
+    order = sorted(plan.saturday.unique())
+    RX.mkdir(parents=True, exist_ok=True)
+    print(f"{REGX}: commit {commit}; lists {lists}; {json.dumps(ninfo)}; {len(nm)} names outside F6's list; cells planned {len(plan)} on {len(order)} weekends "
+          f"({order[0]} … {order[-1]}) — printed before any bar of theirs is fetched\n  names: {', '.join(nm.symbol)}", flush=True)
+    v1 = x_r109()
+    cut, basis = x_cut()
+    print(f"validity (2): {basis}; " + (f"the weekends from {cut} are printed apart" if cut else "no dated rule change — no weekend is printed apart"), flush=True)
+    fetch = x_fetch(nm, start, end)
+    have = [s for s in nm.symbol if _ok_zips(RAWX / "klines" / s, f"{s}-5m-*.zip")]
+    perp = _load_f6(have, end, RAWX)
+    legs, fund = cost_rows(perp), x_funding(list(nm.symbol), end, RAWX)
+    Q, qinfo = load_quotes(list(nm.symbol), quote_windows(plan))
+    c0, lines = x_build(plan, perp, cal, fund)
+    if c0.empty:
+        raise SystemExit(f"{REGX} VOID: no cell enters")
+    c = x_price(c0, legs, fund, Q)
+    on = c.side.to_numpy() != 0
+    if not on.any():
+        raise SystemExit(f"{REGX} VOID: no weekend with {MIN_N} entered cells")
+    if c.legsA[on].isna().any():
+        raise SystemExit(f"{REGX} VOID: {int(c.legsA[on].isna().sum())} positions without a cost row")
+    Q2, st = x_standing(Q, c0)
+    c_st = x_price(c0, legs, fund, Q2)
+    assert (c_st.symbol.to_numpy() == c.symbol.to_numpy()).all() and (c_st.side.to_numpy() == c.side.to_numpy()).all()
+    n_w, p_w = c.groupby("saturday").size(), c[on].groupby("saturday").size()
+    recp = on & np.array([s >= RECORDER_FROM for s in c.saturday])
+    counts = {"registration": HEAD_X, "counted_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "names": ninfo,
+              "names_with_bars": int(perp.symbol.nunique()), "names_without_bars": sorted(set(nm.symbol) - set(perp.symbol)), "bars": int(len(perp)),
+              "first_bar": str(perp.open_time.min()), "last_bar": str(perp.open_time.max()), "plan_rows": int(len(plan)), "weekends_planned": int(len(order)),
+              "volume_line": lines["volume_line"], "funding_line": lines["funding_line"], "cells": int(len(c)), "names_with_a_cell": int(c.symbol.nunique()),
+              "weekends_with_cells": int(len(n_w)), "positions": int(on.sum()), "weekends_with_a_book": int(len(p_w)),
+              "cells_a_weekend": {str(k): int(v) for k, v in n_w.items()}, "positions_a_weekend": {str(k): int(v) for k, v in p_w.items()},
+              "legs_on_recorder_weekends": int(2 * recp.sum()), "of_them_with_a_quote_inside_the_bar": int(c.qlegsA[recp].sum()),
+              "of_them_with_a_quote_inside_the_bar_or_standing": int(c_st.qlegsA[recp].sum()), "quotes": qinfo,
+              "fetch": {k: v for k, v in fetch.items() if k != "per_name"}}
+    (RX / "counts.json").write_text(json.dumps(counts, indent=1, default=str))
+    print("counts (validity (5): no return is read yet):", json.dumps(counts, indent=1, default=str), flush=True)
+    r110 = None
+    if (R110 / "read.json").exists():
+        j = json.loads((R110 / "read.json").read_text())
+        b = j.get("book_A") or {}
+        r110 = {"verdict": j.get("verdict"), **{k: b.get(k) for k in ("positions", "weekends", "M_gross", "M_fee", "M_net", "se_w", "t_w", "t_w_gross")}}
+    rows = x_rows(c, c_st, st, perp, cut, r110)
+    rec = {"registration": HEAD_X, "read_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "lists_md5": lists, "names": list(nm.symbol),
+           "weekends": [str(w) for w in order], "validity_1": v1, "validity_2": {"cut": cut, "basis": basis}, "counts": counts, "rows": rows,
+           "note": "DESCRIBED rows: no gate, no verdict, nothing licensed; no row is a candidate (the registration's Licenses line)"}
+    c.to_parquet(RX / "cells.parquet", index=False)
+    (RX / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REGX} READ — described rows, no gate, no verdict, no ledger row:", json.dumps(rows, indent=1, default=str), flush=True)
+
+
+ACTIONS["xread"] = xread

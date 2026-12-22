@@ -132,6 +132,10 @@ case "${1:-}" in
       echo "$(date -u +%H:%M:%S) WAITS f6_r121 — R110 has no read (after a void of R110: FT2_R121_R110=void in the launch line)"
     fi
     ledger
+    # R110's AMENDMENT (registered 2026-12-22 12:45 UTC): R110's 26 weekends on the US stock perpetuals F6's list does NOT hold —
+    # DESCRIBED rows only (no gate, no ledger row), SOFT, after f6_r121 whatever its line. It needs R110's row in the ledger; after a
+    # VOID of R110, FT2_R110X_R110=void is a person's word. Its own fetch (≈ 40 minutes) goes to data/raw/external/binance_tradfi_outside/.
+    soft f6_r110x python -u -m ft2 tradfi xread
     # The DESCRIBED rows of R91 / R93 / R98 / R99 (ft2/f6rows.py, written 2026-12-06) — after every gated sentence, each SOFT: they decide
     # nothing and write no ledger row; a table that cannot be made is printed VOID inside its file, a step that fails leaves every read
     # standing. rows99 makes R99's Described (c)(D) (R99's rule on R98's forecast → output/allbook/r99c/); its (E) needs the archive's
