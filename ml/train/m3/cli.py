@@ -1130,6 +1130,13 @@ def cmd_magsize(args) -> int:
                           exploration_recorded=args.exploration_recorded)
 
 
+def cmd_basketcall(args) -> int:
+    """WALKFORWARD_PROTOCOL §9.11 — X30: the averaged call traded on the ten non-BTC/ETH pairs."""
+    from . import basketcall
+    return basketcall.report(WINNER_SPEC, stage=args.stage,
+                             exploration_recorded=args.exploration_recorded)
+
+
 def cmd_pairkey(args) -> int:
     """WALKFORWARD_PROTOCOL §9.10 — X25: the traded set and the ladder key on the incumbent's trades."""
     from . import pairkey
@@ -1771,6 +1778,14 @@ def main() -> int:
     pk.add_argument("--fetch-dvol", action="store_true",
                     help="fetch Deribit's hourly BTC DVOL to output/dvol/btc_dvol_1h.csv and exit")
     pk.set_defaults(fn=cmd_pairkey)
+
+    bc = sub.add_parser("basketcall", help="WALKFORWARD_PROTOCOL §9.11 (X30): the members' averaged "
+                        "240m call at its top 2 % entering the ten non-BTC/ETH pairs, against §9.10 A's "
+                        "kept ten; explore on F0+F1, confirm once on F2+F3 (needs M3_ERA=walkforward_x8)")
+    bc.add_argument("--stage", choices=["explore", "confirm"], required=True)
+    bc.add_argument("--exploration-recorded", action="store_true",
+                    help="required by --stage confirm: the table and a PASSED gate are in §9.11")
+    bc.set_defaults(fn=cmd_basketcall)
 
     ex = sub.add_parser("exits", help="WALKFORWARD_PROTOCOL §9.7 (X4): the incumbent's entries "
                         "with signal-conditioned exits — flip at hourly marks, or hold extension "
