@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision EB (2026-12-22, written ≈ 08:00 UTC) — R120 was read once: NOT DETECTABLE, with the weekend's sign and size (§8 "R120 — Result"). Its Licenses line leaves one thing to Vadim: are the Asian stock perpetuals' nights inside F6 asked in April, once, as their own exploration-and-confirmation? — OPEN, Vadim's word.**
+**Decision EB (2026-12-22, written 07:46 UTC) — R120 was read once: NOT DETECTABLE, with the weekend's sign and size (§8 "R120 — Result"). Its Licenses line leaves one thing to Vadim: are the Asian stock perpetuals' nights inside F6 asked in April, once, as their own exploration-and-confirmation? — DECIDED 2026-12-22 ≈ 07:48 UTC: Vadim's "go EB1". The audit is DONE the same hour ("EB1's audit" below, (ccxxix)–(ccxxxii)) and R121 is DRAFTED in §8, NOT registered: it waits for his word on its text, and that word is also the amendment of R108's sentence the draft names.**
 
 The question in plain words: two names and 35 nights could not tell a comeback of a fifth of the move from nothing. About thirty Asian stock perpetuals have been closing every night since the autumn; all of that is F6's days and can only be read in April. Is a registration written for them now?
 
@@ -1534,6 +1534,17 @@ The question in plain words: two names and 35 nights could not tell a comeback o
 *Needed from Vadim (fluxtrader2):* one word — **"EB1"**, **"EB2"** or **"EB3"**. It blocks nothing and has no date before March.
 
 *Said about this block: every number of (ccxxvii) is this block's estimate; nothing of F6 was read. The 12-11 count is DW (ccx)'s.*
+
+**EB1's audit, DONE 2026-12-22 (the work VM ≈ 07:50 → 07:55 UTC, stopped after; `scripts/eb1_asia_audit.py`, committed a3b8452 before it ran). METADATA ONLY: the public contract list, the exchange's rules text, announcement titles — no bar, price, volume, funding or quote of any name on any day.** Files, md5 equal on the VM and the laptop: `data/raw/external/binance_tradfi_rules/exchangeinfo_tradfi_20261222.json` d26aff04…, `faq_tradfi_20261222.txt` e32b08f2… (**identical to 2026-12-04's**, character for character), `output/tradfi/eb1_asia_audit.json` c8462a1e…, `output/logs/eb1_asia_audit.log` 29a04d0f….
+
+- **(ccxxix) What trades (the contract list, 2026-12-22).** 32 Asian stock contracts, all USDT, all TRADING: **Korean 8** — SKHYNIX, SAMSUNG, HYUNDAI (from 2026-06-02), SAMSUNGEM, HANMI, LGELECTRONICS, NAVER, KODEX200 (2026-08-14; the last is an index fund); **Hong Kong 18** — MINIMAX, ZHIPU (07-17), HK0700, HK1810, TENCENT (07-22), POPMART (07-23), GIGADEV (08-03), KUAISHOU, MEITUAN, CSOPSKHYNIX2L, CSOPSAMSUNG2L (08-11; the two are leveraged products on the Korean pair), ZHONGJI (08-14), HK0625 (09-01), BYD, HK0992 (09-07), XIAOMI, HK1888 (11-27), JD (12-17); **Taiwanese 4** — MEDIATEK, FOXCONN, ASE (12-03), TSMC (12-17); **mainland-Chinese 2** — CXMT (08-18), UNITREE (08-19). The US-type family is 224 contracts (215 USDT trading). **Two sentences of this record corrected:** DW (ccx) (c) counted 17 Hong Kong and 3 Taiwanese on 12-11 — two were listed on 12-17; and EA (ccxxii) said these names were listed "after the fold closed" — **wrong: 15 of the Hong Kong names, all 8 Korean and both Chinese were listed before 2026-09-15.** Their bars before F6 are not F6's days; they are on no disk here (not members). Counted from the onboard dates alone: under the draft's rule (a twenty-day beta, five names a night) those earlier nights give ≈ 26 positions on 13 Hong Kong nights and none in Korea — nothing a read could use; they feed the first betas and are otherwise left.
+- **(ccxxx) The closed-hours rule, the exchange's own text.** Every one of the four markets: "Index is calculated in Orderbook EWMA mode during market closed session, weekends and holidays" — the Korean pair's rule. The hours: **Korea** main session 09:00–15:20 (UTC+9), closed 15:20–09:00; **Hong Kong** 09:30–12:00 and 13:00–16:00 (UTC+8), a lunch break in order-book mode, closed 16:00–09:30; **Taiwan** 09:00–13:25 (UTC+8); **mainland China** 09:30–11:30 and 13:00–14:57 (UTC+8). No clock change in any of them. Hong Kong has two contract kinds on one stock — USDT-priced (TENCENT) and "quanto" (HK0700: the HKD price read as USDT) — so HK0700 / TENCENT and HK1810 / XIAOMI are the same stock twice (the second pair by the Hong Kong stock code, from memory — to be confirmed from the contract's description in the session). Dated rule lines inside F6: 2026-12-03 03:30 UTC, the premium index is halved in off-hours (a funding rule; in the 12-04 text already). The mark's band: ± 3 % in weekends and holidays, ± 5 % otherwise — the text gives no separate line for the nightly closure. The holiday calendars are a link, not text: NOT read.
+- **(ccxxxi) What could stand for the outside price.** Perpetuals of US-listed country funds: EWY (Korea, 03-16), EWT (Taiwan, 06-01), EWJ, EWZ; ADRs: TSM, BABA, PDD, NIO; KORU and KSTR by name (a leveraged Korea fund and a mainland-China fund — from memory, NOT checked). **No Hong Kong or China country fund's perpetual trades** (no FXI, KWEB, MCHI, EWH). Consequence: R120's feature — the move beyond a fund that kept trading — can be built for 12 of the 32 names; EB (ccxxviii)'s "R120's rule unchanged" does not carry to Hong Kong. R109's does: its own part is the move beyond the OTHER names' mean, no outside instrument, and it is the form that cleared.
+- **(ccxxxii) The counts a registration would have (onboard dates and weekdays only; no holiday removed — about one night in ten will go).** F6 = 2026-09-17 → 2027-03-16. Monday-to-Thursday nights with T0 before 2026-12-22: 54; from 2026-12-22: 47. Names a night after the two funds' kind and the twins are taken out and a 28-day warm-up: Korea 7 throughout; Hong Kong 9 → 12 in the first half, 12 → 14 in the second; Taiwan 0 then 4; China 2. With R109's rule at five names or more (one fifth sold, one fifth bought): **≈ 312 positions on 54 nights before 12-22, ≈ 282 on 47 after** (Korea 2 a night, Hong Kong 4). *This block's estimate, from R120's one number (≈ 190 bps a position across the open):* a night's mean of six balanced positions moves by ≈ 80, so a half's standard error is ≈ 11 … 12 — a half sees a net of ≈ 31 … 33 at the exploration's bar and ≈ 20 at the confirmation's. R120's gross was +35 (+43 without its hedge leg), the fee 10: on that number the first half is a coin toss.
+
+*Said about this block: (ccxxix)–(ccxxx) are the files' lines, quoted; the stock behind a Hong Kong code, KORU's and KSTR's nature are from memory; every standard error is this block's estimate. Not known and not knowable before April: these names' night volume, their quoted spread two hours before the open (the recorder holds every contract's touch from 2026-11-17 — unopened), whether one market's names share the open's surprise.*
+
+*Needed from Vadim (fluxtrader2):* **"register R121"** (the draft in §8 as it stands — the word is also the one amendment of R108's sentence), edits to its text, or **"hold"**. No date before March; a later word costs nothing (the split date is written in the text, not tied to the registration's day).
 
 **Decision EA (2026-12-22) — the modelling brainstorm Vadim asked for ("Let's go with brainstorm", after "Fluxtrader2, what's next?"): nothing is owed before April and every line of DM, DR and DW is read and closed; is there a bet left on bars in hand, or a thing that can only be started now? The record swept first (2026-12-22, read-only: §7's rows whole, §9's eighteen sources whole, decisions DW, DR, DM whole and DK's (clxx)–(clxxiii), R109's and R110's Cells / Described / Licenses / AMENDMENT lines, `ft2/tradfi.py`'s calendar; fifty-odd candidate terms grepped through PLAN, DATA and `ft2/` + `scripts/` — the hit counts in the text). Then label-free steps, none joining anything to a later price: one count of nights from the contract file's onboard dates and the code's calendar (no bar); three pages read from outside (two fetched, one refused). Nothing registered, no VM, no ledger row. — WRITTEN 2026-12-22 07:07 UTC — DECIDED 2026-12-22 ≈ 07:09 UTC: Vadim's "EA1" (the clock: this block first said "≈ 07:20" and "≈ 07:40", and the count below "≈ 07:45 → 08:15" — estimates written ahead of the clock, corrected 07:25 UTC from the commits' stamps: 55f4b98 07:07, 43ae812 07:13, a08a0a8 07:18). Done on it the same session: the stamp check and ONE label-free count on the work VM (the block's end, (ccxxiv)); R120 DRAFTED in §8 on that count and put to him — nothing of its read is coded or run before his word on the text. EA2 … EA5 not taken. R120 REGISTERED 07:22 UTC on his "yes go with R120" and READ ONCE 07:42 UTC: NOT DETECTABLE (§8 "R120 — Result"); what follows is decision EB, above.**
 
@@ -19962,6 +19973,98 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 **What it says, and what it does not.** The fade has R109's sign and about R109's size — a fifth of the night's own move is back an hour after Seoul opens (+35 of ≈ 175, the second number this block's estimate), positive in both halves, at every threshold and on both names — and the read cannot tell it from nothing: 42 positions whose three hours across the open move by ≈ 190 bps each give a standard error of 32 a night-mean, so only a net of ≈ 85 would have been seen. **Decision EA's (ccxxv) put the MDE at 40 … 55; it was 85 — the noise of the open was taken as 90 … 130 bps and is about 190. The registration's Expectation line carried the same guess.** Even R109's weekend book (+72) would have read NOT DETECTABLE here. On the money: the two legs' fee is 22 of the 35 gross; the hedge leg costs 14 of it and cuts the noise by half (the unhedged row's t is no better). Nothing here says the comeback is real, and nothing says it is not.
 
 **By the Licenses line:** these nights are PARKED (§7) — no other lead, exit, threshold as a gate, beta window, anchor, hedge, size or side on them, and none of the described rows is a candidate. The Asian stock perpetuals' nights inside F6 may be asked ONCE as a new question, registered before 2027-04-01 with its own exploration and confirmation halves — his word (decision EB, P8). **Two things found on the way, recorded:** (i) 2026-07-17 was a Seoul holiday and is not in `tradfi.KR_HOLIDAYS`: R109's described Korean row took that weekend's close as Friday 15:20 instead of Thursday's — one of its 30 cells, a described row, no gate touched; the set is to be corrected before any April sentence on Korean names. (ii) The count's beta divides a covariance with n in its denominator by a variance with n − 1 — a factor of ≈ 0.998 on every beta, registered as counted (validity (1)) and too small to matter; a later registration states one convention.
+
+### R121 — DRAFT 2026-12-22, NOT REGISTERED (decision EB1; it waits for Vadim's word on this text — that word is also the AMENDMENT its second line names): the Korean and Hong Kong stock perpetuals' weeknight own move, faded across the home market's open — R109's book on F6's nights, an exploration half before 2026-12-22 and a confirmation half from it, read in R91's session after R110
+
+```
+ Question:      A stock perpetual keeps trading while its home market sleeps. In those hours the price is the perpetual's own
+                crowd's. In plain words: when one Korean or Hong Kong name has moved through the night by more than its
+                neighbours, does that extra move come back in the three hours around its market's open — enough to pay a
+                taker — and does it do so again on nights nobody had lived through when this was written?
+ AMENDMENT:     asked by decision EB1 (Vadim's "go EB1", 2026-12-22); his word on THIS text is the explicit yes. What it sets
+                aside, for this one block: R108's "After this block: NOTHING further on F6's cells or days, by anyone's word,
+                before F6 is read." Why it can: these names are in none of F6's cells, lists, forecasts or books, and no
+                number of this block enters any of F6's sentences or R110's. What it does not touch: F6's six gates and their
+                2.39 bar, R104's, R106's, R108's and R110's rows, the session's order up to R110. After this block R108's
+                sentence stands again, whole.
+ Hindsight:     the form is R109's book (A), which CLEARED on 18 US weekends before F6 (+72 bps a position net, t 3.35; its
+                confirmation R110 is April's) — its feature, rule and statistic are copied. SEEN and used: R120 (the Korean
+                pair's nights before F6, 2026-12-22: gross +34.9, net +7.5, NOT DETECTABLE), from which come (i) no outside
+                hedge leg — its fee was 14 of 35 — and (ii) the size of the noise in the Expectation line. New choices, made
+                without a number of these names: five names a night instead of ten (no market here has ten before November);
+                the split date. Nothing of F6's days has been fetched or read for these names; the quote recorder's files
+                are unopened; the audit (decision EB, (ccxxix)–(ccxxxii)) read the contract list and the rules text only.
+ Fold:          F6 = 2026-09-17 00:00 → 2027-03-16 00:00 UTC. A NIGHT of a market: a home trading day d, Monday … Thursday,
+                from its close T0 to the open of d + 1, both trading days of that market. Korea: 15:20 → 09:00 UTC+9
+                (06:20 → 00:00 UTC). Hong Kong: 16:00 → 09:30 UTC+8 (08:00 → 01:30 UTC). The exchange's hours (FAQ md5
+                e32b08f2…); no clock change. Half E (exploration): T0 on or after F6's start and before 2026-12-22 00:00
+                UTC. Half C (confirmation): T0 on or after 2026-12-22 00:00 UTC, the exit bar closed before F6's end.
+                Before holidays: 54 and 47 weeknights.
+ Cells:         the contracts of type TRADIFI_PERPETUAL with underlying type KR_EQUITY or HK_EQUITY in the contract list of
+                2026-12-22 (md5 d26aff04…) or in the session's, whatever their status. OUT, named: KODEX200USDT (an index
+                fund), CSOPSKHYNIX2LUSDT and CSOPSAMSUNG2LUSDT (leveraged products); HK0700USDT on every night TENCENTUSDT
+                is a cell, HK1810USDT on every night XIAOMIUSDT is (one stock, two contracts — the USDT-priced one stays).
+                A contract listed after 2026-12-22 that is a fund, a leveraged product or a second contract on a stock
+                already in is out by the same lines, NAMED before any bar of it is fetched. A cell = a name × a night of
+                its market; it enters with a beta, 5m bars at T0, T1, the entry and the exit, and traded volume in the entry
+                and the exit bar. A market's night enters with at least 5 cells. The names and the cells of each half are
+                printed before any statistic.
+ Feature:       R109's arithmetic on the night. T1 = the open − 2 h. m = the name's log move from T0 to T1 (bars ending at
+                or before each). g = the mean m of the OTHER cells of that market's night. beta = the slope of the name's
+                hourly log return on the others' mean hourly return over the hours of the 20 home weekdays ending with d
+                that are not that market's holiday (at least 10 days and 20 paired hours; `tradfi.beta_window` and `betas`
+                with the home calendar in New York's place), clipped to [−4, 4]. x = m − beta × g. Bars before F6's start
+                enter the first betas only.
+ Rule:          R109's (`tradfi.sides`, the fifth unchanged, the floor 5 in place of 10): per market and night with n ≥ 5
+                cells, k = ⌊n / 5⌋; SELL the k highest x, BUY the k lowest; 10,000 USDT a position; in at the close of the
+                5m bar that opens at T1, out at the close of the bar that opens at the open + 1 h. NO other leg: a
+                position's return = side × the name's own log move from entry to exit.
+ Pricing:       a taker: 5 bps a side. A leg's half-spread: where the recorder holds the name's quotes (from 2026-11-17) the
+                median quoted half-spread over the quotes stamped inside the entry (exit) bar, by R110's rule; before, and
+                for the impact throughout, the proxy row (`tradfi.cost_rows` on the names' own bars). Funding settled inside
+                the hold, from the session's funding rows. Rows printed: gross, net of fee, net of all.
+ Statistic:     M = the mean net-of-all return a position. t_n = the mean of the UTC-date means (a date holds both markets'
+                nights) over their standard error. u and p from 2,000 draws with x shuffled within each market's night,
+                one-sided. The MDE (2.8 × the date standard error, the median over the draws) printed BEFORE M.
+ Bar:           E first. E CLEARS: M > 0, p ≤ 0.05, t_n ≥ 2.0, and the gross mean positive in both halves of E's own
+                nights by date. Then, and ONLY then, C is read: CONFIRMED: M > 0, t_n ≥ 1.645, p ≤ 0.05. If E does not
+                clear, C's gate is NOT READ and no return of C's nights is computed. E's other words: UNDER THE BAR (the
+                gross passes p ≤ 0.05 and M ≤ 0), else NOT DETECTABLE with the MDE beside it. One line, its own bars — not
+                one of F6's six.
+ Described:     no gate, on a half that has been read: Korea and Hong Kong apart; the nights before and from the recorder's
+                first day; the proxy cost throughout; the fee at 4.0 a side (the page's taker rate on 2026-12-11); R109's
+                hedged label (the move less beta × the others'); R120's rule on the same cells (|x| ≥ 100, 75, 150); the
+                Korean names with EWYUSDT as the outside price, R120's feature; the Taiwanese names (four, from 2026-12:
+                the highest x sold, the lowest bought) and the two mainland-Chinese (the raw move faded) — rows, nothing
+                licensed; the rank correlation of x with the move; from the recorder's mid-quotes, where the gross is made —
+                before the opening minute, within ± 1 minute, after; the share of legs whose touch held under 10,000 USDT.
+ Validity:      (0) the tree clean, the commit printed; (1) the planted tests green — the calendar, the feature's cut at
+                T1, the rule, the shuffle, a planted comeback that clears and none that does not; C's bars are not loaded by
+                E's run (asserted on the frame's last timestamp); (2) the exchange's FAQ re-fetched: a dated change of the
+                Korean or Hong Kong closed-hours index, hours or band inside F6 makes that market's nights from that date
+                described only; a half left with fewer than 25 dates is NOT READ; (3) each market's trading days from two of
+                its stocks' own daily bar dates (as R120's (3)): a non-night dropped and NAMED before M; (4) the names' 5m
+                bars and funding fetched in the session only, after R110's read, into their own root — never
+                `candles_5m_archive`; (5) every position has a cost row or quotes at both bars, and the funding file holds
+                each of its names on both sides of the hold — a hole voids the half, it is never read as zero. A failure
+                before M voids this block alone — nothing of R91 … R110.
+ Ledger:        one row, (R121, F6 — the Korean and Hong Kong stock perpetuals' weeknights).
+ Expectation:   prior that E clears AND C confirms: one in seven. ≈ 312 positions on ≈ 50 dates in E, ≈ 282 on ≈ 43 in C
+                (counted from onboard dates, a tenth taken off for holidays). If a position moves by ≈ 190 bps across the
+                open (R120's one number, two names) E sees a net of ≈ 31 … 33 and C one of ≈ 20. R120's gross was +35 with
+                its hedge and +43 without; the fee is 10; the spread two hours before the open is unknown and is the
+                likeliest way under. E's likeliest single word: NOT DETECTABLE. These are estimates of this block, not
+                counts — the label's spread cannot be counted before April.
+ Licenses:      CONFIRMED → a paper book on the serve host (no order — DH3-no stands) and a decision for Vadim on what, if
+                anything, follows. Anything else → PARKED in §7. Either way F6's Korean and Hong Kong weeknights are SPENT
+                for this rule: no other lead, exit, fifth, floor, beta, group, threshold, size, side or cost on them, and no
+                described row is a candidate. Not asked by this block and not licensed by it: these names' weekends (R110
+                takes the US type only), the Taiwanese and Chinese names as a gate.
+ Code:          one session before April: `ft2 tradfi nread` (the night calendar per market, the cells, R109's `sides` with
+                the floor as a parameter, the two-step read with C locked behind E's line), planted tests, the full suite;
+                the session's step after `f6_r110`, its fetch R110's into the same kind of root. Before it: 2026-07-17
+                added to `tradfi.KR_HOLIDAYS` with R110's code checked against the change (R120's Result (i)).
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
