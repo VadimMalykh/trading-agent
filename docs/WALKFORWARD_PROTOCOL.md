@@ -2185,7 +2185,55 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 basketcall --stage confirm --explora
 
 ---
 
-### 9.12 X31 and X31-B — is the fold result timing or being on the right side of a drifting market, and do the short trades earn anything: the registration — 🔵 REGISTERED 2026-12-22, nothing built, nothing read
+### 9.12 X31 and X31-B — is the fold result timing or being on the right side of a drifting market, and do the short trades earn anything: the registration — 🔵 EXPLORATION RECORDED 2026-12-22 (A on F0+F1: the control is negative, T +54.7; B: gate PASSED); F2+F3 not yet read
+
+**EXPLORATION, read 2026-12-22 from `logs/x31_explore_20261222.log` (harness `ddf0407`, written
+after the registration's commit `7646616`; `m3 validate` PASS; `tests/test_drift.py` 8 green).**
+Checks: (1) PASS — the incumbent is §9.10's (F0 2,080, F1 1,441; 2,666 long / 855 short);
+(2) PASS — the exact control against the seeded 200-draw one: F0 −11.58 against −12.27 ± 0.39,
+F1 −16.79 against −15.99 ± 0.50; whole-fold identity exact on six fold-seeds; no trade without
+a control; (3) PASS — `LONG` holds no short and equals the incumbent on all 28 (fold-seed,
+pair) groups that have no incumbent short (all in F1; every F0 group has one).
+
+*A on F0 + F1 — recorded, gates nothing, not the verdict.*
+
+| bps per unit of notional | G (gross) | P (the control) | **T = G − P** |
+|---|---:|---:|---:|
+| F0 (168 days) | +18.34 [+2.46, +34.22] | −11.57 [−16.69, −6.46] | +29.92 [+15.35, +44.48] |
+| F1 (108 days) | +67.02 [−0.23, +134.27] | −16.79 [−22.76, −10.81] | +83.80 [+15.66, +151.94] |
+| **F0+F1 (276 days, n 3,521)** | **+40.75 [+8.11, +73.39]** | **−13.97 [−17.91, −10.04]** | **+54.72 [+21.75, +87.69]**, se 16.82 |
+| s1 / s2 / s3 | +46.09 / +30.03 / +46.51 | −12.22 / −11.78 / −17.95 | +58.31 / +41.80 / +64.46 |
+| longs (n 2,666) | +49.95 | −13.06 [−17.85, −8.26] | +63.01 [+21.83, +104.18] |
+| shorts (n 855) | +7.10 [−29.41, +43.61] | −17.33 [−28.75, −5.92] | +24.43 [−5.93, +54.80] |
+| the kept ten | +49.63 | −14.23 | +63.85 [+23.55, +104.15] |
+| window ±12 h | +40.82 | −46.23 [−62.28, −30.18] | +87.05 [+55.84, +118.27] |
+| window = the whole fold | +40.75 | −0.99 [−1.80, −0.19] | +41.74 [+8.94, +74.55] |
+
+G net of the per-pair cost +28.83 [−3.79, +61.46]. On these two folds the words would read
+TIMING. **What the table says, and what was not expected:** the control is *negative* on both
+folds, every seed and both sides — a position on the trade's side opened at an arbitrary
+moment of the same week lost 14 bps per four hours, and of the same day (±12 h) 46. The rule
+does not ride the week's drift; it enters against the recent move (long into a falling week,
+short into a rising one) and the four hours after its entry go its way. The whole-fold line
+(−1) says the folds themselves had no drift to ride. The recorded expectation named a
+*positive* control on rising windows; on F0 + F1 it is the opposite sign.
+
+*B on F0 + F1.*
+
+| `LONG` − incumbent, net per notional at per-pair cost | F0 (168 clusters) | F1 (108) | **F0+F1 pooled (276)** | s1 / s2 / s3 → median |
+|---|---:|---:|---:|---:|
+| without short entries | +9.85 [−8.99, +28.70] | +0.38 [−1.07, +1.82] | **+9.97 [−2.71, +22.66]**, se 6.47 | +5.19 / +2.62 / +25.93 → **+5.19** |
+
+`LONG` 2,683 trades against 3,521. For information, net per notional at per-pair cost: the
+incumbent's shorts (n 855) −5.86 [−42.36, +30.63]; its longs (n 2,666) +38.32 [−2.17,
++78.82]; the longs `LONG` takes and the incumbent could not (n 25) +84.75; the incumbent
+longs `LONG` does not take (n 8) +33.04. Per calendar day: `LONG` +133.6 against +125.6, D
++8.1 [−27.7, +43.8]. Forecast for the confirmation: SE 6.17, MDE at z 2.241 = 13.8.
+**Exploration gate: PASSED** (pooled > 0, median seed-number > 0) — F2 + F3 are read for B,
+once, with A. The shorts' own net is not distinguishable from zero in either direction; F1
+holds 27 of them, so this is F0's reading.
+
+*The registration as written on 2026-12-22 follows, unchanged.*
 
 **Written 2026-12-22 on Vadim's "Yes, please go as recommended" (the 2026-12-22 brainstorm,
 BACKLOG rows X31 and X31-B), after §9.11 was read and closed and before any line of this
