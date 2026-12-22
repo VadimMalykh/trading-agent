@@ -487,6 +487,8 @@ not because it was answered.
 
 ## §6 — Phase 3: the paired freshness test — 🔴 **BLOCKED, needs a redesign before it is run**
 
+🔵 **2026-12-22: the redesign exists and is registered as X29** ([NEXT_TRAINING_PLAN §2 X29](./NEXT_TRAINING_PLAN.md)) — the same question (does a model trained on newer data do better on the same recent bars?) read on the model's score at matched training size instead of on trade P&L, which is what made this section's design underpowered. What follows is the blocked design, kept as the record.
+
 **Phase 2 ran and its gate did not open.** §5.3's verdict is `NOT DECIDABLE`, and §5.4 prices
 this section's own gate at a **~111–118 bps/trade** minimum detectable effect against a ~9–17
 bps edge. The design below is kept because it is the right *shape* — a paired comparison on the
