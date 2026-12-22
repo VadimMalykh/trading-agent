@@ -8,6 +8,12 @@
 # reads nil in the VM's own environment BEFORE the ledger is touched; the health check after
 # the start is an assertion, not a print.
 #
+# Version 3, 2026-12-22. Version 2 deployed the sixth start on 2026-12-12 (in force since
+# 08:16:06 UTC) and ended `FAILED rc=7`: it asserted on the first health answer, 43 s after
+# the start, before the checkpoint was bound. The health wait now polls for the binding.
+# Nothing else changed. For the NEXT start: copy this file, change TAG, FIX_MARK and the
+# .env / probe lines to that start's switch — the stages and the health wait carry over.
+#
 # Touches nothing unless paper_trades has no open row at a quiet second of the bar; the
 # `live` rows stay (E11's recorded deviation). rc: 3 = not flat (retry), 0 = in force,
 # anything else = stopped, read the log.
@@ -84,12 +90,22 @@ echo "after the clear: paper_trades=$pt2 (expected $lv, all live) policy_bars=$p
 stage=starting
 docker compose up -d --no-deps app
 echo "app up issued at $(date -u +%FT%TZ)"
-ok=0
+# Version 3: health answers before the first inference answer binds the checkpoint (43 s
+# after the start on 2026-12-12, bound at 76 s), so poll until the binding shows, for at most
+# 10 minutes; the assertion below reads the last answer and stays strict.
+bound_now() { python3 -c 'import json, sys
+p = json.load(open(sys.argv[1]))["policy"]
+sys.exit(0 if p.get("checkpoint_bound") is True and len(p.get("served_pairs", [])) == 12 else 1)' "$1" 2>/dev/null; }
+ok=0; bound=0
 for i in $(seq 1 60); do
-  sleep 10
-  if curl -sf localhost:4000/api/health > /tmp/health_sixth.json 2>/dev/null; then ok=1; break; fi
+  sleep "${HEALTH_POLL_S:-10}"
+  if curl -sf "${HEALTH_URL:-localhost:4000/api/health}" > /tmp/health_sixth.json.new 2>/dev/null; then
+    mv /tmp/health_sixth.json.new /tmp/health_sixth.json; ok=1
+    if bound_now /tmp/health_sixth.json; then bound=1; break; fi
+  fi
 done
 [ "$ok" = 1 ] || { echo "health did not answer in 10 minutes"; false; }
+echo "health read at $(date -u +%FT%TZ), poll $i; checkpoint bound: $([ "$bound" = 1 ] && echo yes || echo "NOT within 10 minutes")"
 docker inspect -f 'app container started {{.State.StartedAt}}' "$(docker compose ps -q app)"
 python3 - <<'PY'
 import json, sys
