@@ -53,8 +53,10 @@ US_HOLIDAYS = {date(2025, 12, 25), date(2026, 1, 1), date(2026, 1, 19), date(202
                date(2026, 7, 3), date(2026, 9, 7), date(2026, 11, 26), date(2026, 12, 25), date(2027, 1, 1), date(2027, 1, 18), date(2027, 2, 15),
                date(2027, 3, 26)}
 # Korea: only what the audit's span needs (2026-06 … 09-14); the list is re-read against the exchange's holiday calendar before any
-# sentence on later days
-KR_HOLIDAYS = {date(2026, 6, 3), date(2026, 8, 17)}
+# sentence on later days. 2026-07-17 (Constitution Day) added 2026-12-22 — R120's Result (i): the two stocks' own daily bars have no
+# bar on it. R109's described Korean row took that weekend's close as Friday's (one of its 30 cells; read, never re-run); R110 takes the
+# EQUITY rows only and `closures("EQUITY")` does not read this set.
+KR_HOLIDAYS = {date(2026, 6, 3), date(2026, 7, 17), date(2026, 8, 17)}
 
 
 def names() -> pd.DataFrame:
@@ -404,12 +406,13 @@ def open_hours(idx: pd.DatetimeIndex, cal: pd.DataFrame) -> np.ndarray:
     return ok
 
 
-def beta_window(hr: pd.DataFrame, cal: pd.DataFrame, t0: pd.Timestamp) -> pd.DataFrame:
-    """The hourly returns of the open hours of the BETA_DAYS New York weekdays (Monday–Friday, not a holiday) that end with t0's own."""
+def beta_window(hr: pd.DataFrame, cal: pd.DataFrame, t0: pd.Timestamp, tz: ZoneInfo = NY, holidays: set | frozenset = US_HOLIDAYS) -> pd.DataFrame:
+    """The hourly returns of the open hours of the BETA_DAYS New York weekdays (Monday–Friday, not a holiday) that end with t0's own.
+    `tz`, `holidays` (added for R121, the defaults are R109's and R110's calls): another market's home calendar in New York's place."""
     h = hr[hr.index <= t0]
     h = h[open_hours(h.index, cal)]
-    day = pd.Series((h.index - pd.Timedelta(hours=1)).tz_convert(NY).date, index=h.index)
-    good = day.map(lambda d: d.weekday() < 5 and d not in US_HOLIDAYS)
+    day = pd.Series((h.index - pd.Timedelta(hours=1)).tz_convert(tz).date, index=h.index)
+    good = day.map(lambda d: d.weekday() < 5 and d not in holidays)
     h, day = h[good.to_numpy()], day[good.to_numpy()]
     keep = sorted(set(day))[-BETA_DAYS:]
     m = day.isin(keep).to_numpy()
@@ -513,12 +516,14 @@ def price(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame) -> pd.Data
     return c
 
 
-def sides(x: np.ndarray, wk: np.ndarray) -> np.ndarray:
-    """The rule: per weekend with n >= MIN_N cells, −1 (SELL) for the k = n // FIFTH highest x, +1 (BUY) for the k lowest, else 0."""
+def sides(x: np.ndarray, wk: np.ndarray, min_n: int | None = None) -> np.ndarray:
+    """The rule: per weekend with n >= MIN_N cells, −1 (SELL) for the k = n // FIFTH highest x, +1 (BUY) for the k lowest, else 0.
+    `min_n` (added for R121: the floor 5 in place of 10; None = MIN_N, R109's and R110's calls)."""
+    min_n = MIN_N if min_n is None else min_n
     s = np.zeros(len(x))
     for w in np.unique(wk):
         i = np.flatnonzero(wk == w)
-        if len(i) < MIN_N:
+        if len(i) < min_n:
             continue
         k = len(i) // FIFTH
         o = i[np.argsort(x[i], kind="stable")]
@@ -1419,3 +1424,644 @@ def kread() -> None:
 
 
 ACTIONS["kread"] = kread
+
+
+# ================================================================================================ R121 — the Korean and Hong Kong weeknights on F6 (PLAN §8, registered 2026-12-22)
+# `ft2 tradfi nread`: R109's book on F6's Korean and Hong Kong weeknights, in two steps — the exploration half E (T0 before 2026-12-22
+# 00:00 UTC) first; the confirmation half C is loaded and read ONLY if E's line is CLEARS. In R91's session, after R110's read. Above this
+# line two functions gained a parameter with R109's value as its default (`beta_window`: tz, holidays; `sides`: min_n) and KR_HOLIDAYS
+# gained 2026-07-17; nothing else is edited. How the registration's lines are read where they leave a choice — written before any bar:
+#   - Cells. The names: the KR_EQUITY / HK_EQUITY rows of the 2026-12-22 contract list (ft2/r121_contracts_20261222.csv, the rows of the
+#     saved exchangeInfo file md5 d26aff04…) and of exchangeInfo as it answers in the session. A name listed after 2026-12-22 STOPS the
+#     run (exit 3, nothing fetched) until a person has NAMED what is out: FT2_R121_NEW=none | SYM (a fund or a leveraged product: out) |
+#     SYM=PRIMARY (a second contract on PRIMARY's stock: out on every night PRIMARY is a cell), comma-separated.
+#   - The twin rule. A night's cells are built WITHOUT the second contracts first; a second contract comes back only on a night its
+#     primary is not a cell, and then the primary is not among "the others" of that night's betas either.
+#   - The home calendar. FT2_R121_HOLIDAYS_KR / _HK (validity (3): a person's reading of two stocks' own daily bar dates —
+#     scripts/r121_days.py prints the two words): the market's weekday holidays 2026-08-01 … 2027-03-16, or "none". A night needs d and
+#     d + 1 both trading days. The beta's hours are `beta_window`'s with the home zone and holidays and with the home market's weekend and
+#     holiday closures (`n_closures`: every gap longer than a night) in the US weekends' place; the nights' own hours stay in.
+#   - The hours are the registration's (the exchange's FAQ), fixed; a day the home exchange itself opens late is not modelled.
+#   - Pricing. A leg = the quoted median half-spread of its bar + the proxy's impact (the day's row, else the name's median row — R110's
+#     rule) where the recorder holds a quote; without a quote the proxy's row of the bar's UTC day, and NO fallback: validity (5) voids the
+#     half on a position with neither. Funding: the settlements in (entry, exit]; the name's funding rows must reach both sides of the hold.
+#   - The statistic clusters by the home day d (both markets' T0 fall on that UTC date); the shuffle is within a market's night.
+#   - E's frame stops at the close of E's last exit bar (2026-12-22 02:35 UTC) — asserted before C's first T0. That day has no proxy row
+#     in E's run: the last night's exit legs need the recorder's quotes of 2026-12-22 (check the file is there before the run).
+#   - One ledger row, written with E's line. A second run goes on to C only if `e_read.json` says CLEARS and C is unread; else it refuses.
+REG121 = "R121"
+R121 = OUT / "r121"
+RAW121 = Path("data/raw/external/binance_tradfi_asia")          # validity (4): these names' own root — never `candles_5m_archive`, never R110's
+FOLD121 = "F6 — the Korean and Hong Kong stock perpetuals' weeknights"       # the ledger's row, as registered
+SPLIT121 = pd.Timestamp("2026-12-22", tz="UTC")
+MIN_N121, SEED121 = 5, 121
+T_E121, T_C121, P121, MIN_DATES121 = 2.0, 1.645, 0.05, 25
+NIGHTS121 = {"E": 54, "C": 47}                                   # the registration's count before holidays, each market
+REC121_FROM = date(2026, 11, 17)                                 # the recorder's first day
+LIST121, LIST121_MD5, LIST121_SRC_MD5 = HERE / "r121_contracts_20261222.csv", "ade1340308b627b61d15c006baec2fdf", "d26aff04f56a36f60a8db720d3c37423"
+MARKETS121 = {"KR_EQUITY": ("KR", SEOUL, time(15, 20), time(9, 0)), "HK_EQUITY": ("HK", ZoneInfo("Asia/Hong_Kong"), time(16, 0), time(9, 30)),
+              "TW_EQUITY": ("TW", ZoneInfo("Asia/Taipei"), time(13, 25), time(9, 0)), "CN_EQUITY": ("CN", ZoneInfo("Asia/Shanghai"), time(14, 57), time(9, 30))}
+GATE121 = ("KR_EQUITY", "HK_EQUITY")                             # Taiwan and mainland China: described rows only
+OUT121 = {"KODEX200USDT": "an index fund", "CSOPSKHYNIX2LUSDT": "a leveraged product", "CSOPSAMSUNG2LUSDT": "a leveraged product"}
+TWINS121 = {"HK0700USDT": "TENCENTUSDT", "HK1810USDT": "XIAOMIUSDT"}       # the second contract → the one that stays
+HOL121_SPAN = (date(2026, 8, 1), date(2027, 3, 16))
+
+
+def _stop121(why: str) -> None:
+    """A person's word is missing: exit 3 — not a void, nothing fetched, nothing spent; the step is relaunched with the word."""
+    print(f"{REG121} STOPPED before any bar of these names is fetched — {why} Nothing is spent.", flush=True)
+    raise SystemExit(3)
+
+
+def n_holidays(env: dict | None = None) -> dict:
+    """Validity (3): per market the weekday holidays a person read from two of its stocks' own daily bar dates — FT2_R121_HOLIDAYS_<KR|HK|
+    TW|CN> = "none" or ISO dates, comma-separated, inside HOL121_SPAN. Korea's and Hong Kong's are needed (exit 3 without); Taiwan's and
+    China's are optional (None: their described rows are not made)."""
+    import os
+    env = os.environ if env is None else env
+    out = {}
+    for ut, (code, *_) in MARKETS121.items():
+        w = (env.get(f"FT2_R121_HOLIDAYS_{code}") or "").strip()
+        if not w:
+            if ut in GATE121:
+                _stop121(f"validity (3): FT2_R121_HOLIDAYS_{code} is not set ('none', or the market's weekday holidays {HOL121_SPAN[0]} … {HOL121_SPAN[1]} as ISO dates; "
+                         "scripts/r121_days.py prints the word from two stocks' own daily bar dates).")
+            out[ut] = None
+            continue
+        days = set() if w.lower() == "none" else {date.fromisoformat(x.strip()) for x in w.split(",") if x.strip()}
+        bad = sorted(d for d in days if d.weekday() >= 5 or not HOL121_SPAN[0] <= d <= HOL121_SPAN[1])
+        if bad:
+            raise SystemExit(f"{REG121}: FT2_R121_HOLIDAYS_{code} holds {[str(d) for d in bad]} — a weekend day or a day outside {HOL121_SPAN[0]} … {HOL121_SPAN[1]}")
+        out[ut] = days | (KR_HOLIDAYS if ut == "KR_EQUITY" else set())
+    return out
+
+
+def _open_days(hol: set | frozenset, start: date, end: date) -> list[date]:
+    return [d for d in (start + timedelta(days=i) for i in range((end - start).days + 1)) if d.weekday() < 5 and d not in hol]
+
+
+def n_closures(utype: str, hol: set | frozenset, start: date, end: date) -> pd.DataFrame:
+    """The home market's closures longer than a night: from the close of a trading day to the open of the next one whenever a weekend or
+    a holiday lies between — `open_hours`' calendar for the betas."""
+    _, tz, tc, to = MARKETS121[utype]
+    days = _open_days(hol, start, end)
+    return pd.DataFrame([{"close": _utc(a, tc, tz), "reopen": _utc(b, to, tz)} for a, b in zip(days, days[1:]) if (b - a).days > 1], columns=["close", "reopen"])
+
+
+def n_nights(utype: str, hol: set | frozenset = frozenset(), start: pd.Timestamp | None = None, end: pd.Timestamp | None = None, split: pd.Timestamp = SPLIT121) -> pd.DataFrame:
+    """The Fold line: a home trading day d, Monday … Thursday, with d + 1 a trading day — T0 = d's close, the open of d + 1, T1 = the
+    open − LEAD, tx = the open + EXIT_A (the exit bar opens there). Half E: start ≤ T0 < split; half C: T0 ≥ split and the exit bar closed
+    by `end`. No price."""
+    if start is None or end is None:
+        start, end = _f6_span()
+    code, tz, tc, to = MARKETS121[utype]
+    rows, d = [], (start - pd.Timedelta(days=1)).date()
+    while d <= end.date():
+        n = d + timedelta(days=1)
+        if d.weekday() < 4 and d not in hol and n not in hol:
+            t0, ro = _utc(d, tc, tz), _utc(n, to, tz)
+            half = "E" if start <= t0 < split else ("C" if t0 >= split and ro + EXIT_A + BAR <= end else None)
+            if half:
+                rows.append({"utype": utype, "day": d, "t0": t0, "reopen": ro, "t1": ro - LEAD, "tx": ro + EXIT_A, "half": half, "grp": f"{code}|{d}"})
+        d = n
+    return pd.DataFrame(rows, columns=["utype", "day", "t0", "reopen", "t1", "tx", "half", "grp"])
+
+
+def n_session_list() -> pd.DataFrame:
+    """exchangeInfo as it answers in the session (the work VM): the stock-type contracts, saved beside the 2026-12-22 file."""
+    import urllib.request
+    with urllib.request.urlopen("https://fapi.binance.com/fapi/v1/exchangeInfo", timeout=60) as r:
+        S = json.loads(r.read())["symbols"]
+    rows = [{"symbol": s["symbol"], "contract_type": s.get("contractType"), "underlying_type": s.get("underlyingType"), "onboard_date": s.get("onboardDate"),
+             "status": s.get("status")} for s in S if s.get("contractType") == "TRADIFI_PERPETUAL"]
+    RULES.mkdir(parents=True, exist_ok=True)
+    (RULES / f"exchangeinfo_tradfi_{pd.Timestamp.now('UTC'):%Y%m%d}_r121.json").write_text(json.dumps(rows, indent=0))
+    return pd.DataFrame(rows, columns=["symbol", "contract_type", "underlying_type", "onboard_date", "status"])
+
+
+def n_names(session: pd.DataFrame | None = None, word: str | None = None, frozen: Path | str | None = None) -> tuple[pd.DataFrame, dict]:
+    """The Cells line's names: the Asian stock rows of the 2026-12-22 list or of the session's, whatever their status → symbol, utype,
+    onboard, new (listed after 2026-12-22), out (the reason a name is never a cell, else ""), twin (the contract whose cell puts this one
+    out, else ""). A new Korean or Hong Kong name without a person's word (FT2_R121_NEW) stops the run."""
+    import os
+    cols = ["symbol", "contract_type", "underlying_type", "onboard_date"]
+    d = pd.read_csv(LIST121 if frozen is None else frozen)[cols].assign(new=False)
+    if session is not None and len(session):
+        s = session[(session.contract_type == "TRADIFI_PERPETUAL") & session.underlying_type.isin(list(MARKETS121)) & ~session.symbol.isin(set(d.symbol))]
+        d = pd.concat([d, s[cols].assign(new=True)], ignore_index=True)
+    d = d[(d.contract_type == "TRADIFI_PERPETUAL") & d.underlying_type.isin(list(MARKETS121))].copy()
+    out, twin = dict(OUT121), dict(TWINS121)
+    new = sorted(d.symbol[d.new])
+    new_gate = sorted(d.symbol[d.new & d.underlying_type.isin(GATE121)])
+    word = (os.environ.get("FT2_R121_NEW", "") if word is None else word).strip()
+    if new_gate and not word:
+        _stop121(f"the Cells line: {len(new_gate)} Korean / Hong Kong contracts were listed after 2026-12-22 ({', '.join(new_gate)}). Read what each is, then relaunch with "
+                 "FT2_R121_NEW=none (every one a plain stock, in) or with the ones that are out NAMED: SYM (a fund, a leveraged product) or SYM=PRIMARY (a second contract "
+                 "on PRIMARY's stock), comma-separated.")
+    if word and word.lower() != "none":
+        for e in (x.strip() for x in word.split(",")):
+            if not e:
+                continue
+            sym, _, prim = e.partition("=")
+            if sym not in new:
+                raise SystemExit(f"{REG121}: FT2_R121_NEW names {sym}, not a contract listed after 2026-12-22 ({new}) — the 2026-12-22 list's exclusions are the registration's")
+            if prim and prim not in set(d.symbol):
+                raise SystemExit(f"{REG121}: FT2_R121_NEW gives {sym} the primary {prim}, which is not in the list")
+            if prim:
+                twin[sym] = prim
+            else:
+                out[sym] = "named in the session (FT2_R121_NEW)"
+    d["onboard"] = pd.to_datetime(d.onboard_date.astype("int64"), unit="ms", utc=True)
+    d["out"], d["twin"] = d.symbol.map(out).fillna(""), d.symbol.map(twin).fillna("")
+    d = d.rename(columns={"underlying_type": "utype"})[["symbol", "utype", "onboard", "new", "out", "twin"]].sort_values(["utype", "onboard", "symbol"]).reset_index(drop=True)
+    return d, {"new": new, "word": word or None}
+
+
+def n_fetch(symbols: list[str], start: pd.Timestamp, end: pd.Timestamp, root: Path | None = None) -> dict:
+    """Validity (4): the names' 5m bars (monthly files from the month the first betas reach back to, the last month by daily files) and
+    their funding months → this line's own root, in the session only. A failed or corrupt file is exit 2 — nothing is read yet."""
+    from . import archive
+    root = RAW121 if root is None else root
+    last = (end - pd.Timedelta(days=1)).date()
+    months = [m for m in archive.months_between((start - pd.Timedelta(days=45)).date(), last) if m < f"{last:%Y-%m}"]
+    fmonths = archive.months_between(start.date(), last)
+    per, tot = {}, {}
+    for s in symbols:
+        a = archive.fetch_monthly("klines", s, sub="5m", months=months, root=root)
+        b = archive.fetch_daily("klines", s, last.replace(day=1), last, sub="5m", root=root)
+        f = archive.fetch_monthly("fundingRate", s, months=fmonths, root=root)
+        per[s] = {"months": a, "days": b, "funding": f}
+        for x in (a, b, f):
+            for k, v in x.items():
+                tot[k] = tot.get(k, 0) + v
+        print(f"{s:18s} months {a} | days {b} | funding {f}", flush=True)
+    rep = {"root": str(root), "months": [months[0], months[-1]], "days": [str(last.replace(day=1)), str(last)], "funding_months": [fmonths[0], fmonths[-1]], "totals": tot, "per_name": per}
+    print("fetch totals", tot, flush=True)
+    if tot.get("err", 0) or tot.get("bad", 0):
+        raise SystemExit(2)
+    return rep
+
+
+def ncells(nights: pd.DataFrame, perp: pd.DataFrame, names_: list[str], hol: set | frozenset, utype: str, twins: dict | None = None, raw: bool = False,
+           min_n: int = MIN_N121) -> pd.DataFrame:
+    """Per (name, night of the market) that ENTERS: beta (hours up to T0 only), m = the log move T0 → T1 from bars ENDING at or before
+    each, g = the other cells' mean m, x = m − beta·g — and the LABELS, read only here: r = the name's own log move from the close of the
+    bar that opens at T1 to the close of the bar that opens at tx (the open + 1 h); gr, h = the others' mean r and r − beta·gr (a described
+    row's label). A cell needs its beta, the four bars and traded volume in the entry and the exit bar; a night needs `min_n` cells.
+    `twins` (second contract → primary): see the section's head. `raw`: no beta, no others (x = m) — the mainland-Chinese described row."""
+    _, tz, _, _ = MARKETS121[utype]
+    twins = {s: p for s, p in (twins or {}).items() if s in names_}
+    sub = perp[perp.symbol.isin(names_)]
+    P = {k: g.set_index("open_time").close.sort_index() for k, g in sub.groupby("symbol")}
+    V = {k: g.set_index("open_time").volume.sort_index() for k, g in sub.groupby("symbol")}
+    if not len(nights) or not P:
+        return pd.DataFrame()
+    hr = None if raw else hourly(sub)
+    cal = None if raw else n_closures(utype, hol, nights.day.min() - timedelta(days=90), nights.day.max() + timedelta(days=7))
+
+    def build(n, cands: list[str]) -> list[dict]:
+        cands = [s for s in cands if s in P]
+        if not cands:
+            return []
+        bt = {s: 0.0 for s in cands} if raw else betas(beta_window(hr.reindex(columns=cands), cal, n.t0, tz, hol), cands)
+        rows = []
+        for s in cands:
+            if s not in bt:
+                continue
+            r = {"symbol": s, "beta": bt[s], "p0": _at(P[s], n.t0), "p1": _at(P[s], n.t1), "pe": _bar_close(P[s], n.t1), "px": _bar_close(P[s], n.tx),
+                 "ve": _bar_close(V[s], n.t1), "vx": _bar_close(V[s], n.tx)}
+            if all(np.isfinite(r[k]) and r[k] > 0 for k in ("p0", "p1", "pe", "px", "ve", "vx")):
+                rows.append(r)
+        return rows
+
+    prim = [s for s in names_ if s not in twins]
+    out = []
+    for n in nights.itertuples():
+        rows = build(n, prim)
+        inn = {r["symbol"] for r in rows}
+        back = [s for s, p in twins.items() if p not in inn]
+        if back:                                                   # a second contract whose primary is not a cell tonight
+            gone = {twins[s] for s in back}
+            rows = build(n, [s for s in prim if s not in gone] + back)
+        if len(rows) < max(min_n, 1):
+            continue
+        c = pd.DataFrame(rows)
+        k = len(c)
+        c["m"], c["r"] = np.log(c.p1 / c.p0) * 1e4, np.log(c.px / c.pe) * 1e4
+        for col, o in (("m", "g"), ("r", "gr")):
+            c[o] = (c[col].sum() - c[col]) / (k - 1) if k > 1 else 0.0
+        c["x"], c["h"] = c.m - c.beta * c.g, c.r - c.beta * c.gr
+        for col in ("utype", "day", "t0", "reopen", "t1", "tx", "half", "grp"):
+            c[col] = getattr(n, col)
+        c["n"] = k
+        out.append(c)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def nprice(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict | None = None, rec_from: date = REC121_FROM) -> pd.DataFrame:
+    """The Pricing line. Per bar (e = entry, x = exit): `half_*` the recorder's median half-spread (NaN: none) and each side's touch;
+    `leg_*` = the quoted half-spread + the proxy's impact (the day's row, else the name's median row), or without a quote the proxy's leg
+    of the bar's UTC day — NaN where the day has no row (validity (5)); `legp_*` the proxy alone with R109's median fallback (a described
+    row). `fund` = the funding settled in (entry, exit], bps of a LONG's cost; `nset` the settlements; `fund_ok`: the name's funding rows
+    reach both sides of the hold."""
+    imp = f"imp_{NOTIONAL}"
+    L = legs.set_index(["symbol", "day"])[["leg", imp]]
+    med = legs.groupby("symbol")[["leg", imp]].median()
+    F = {k: g.set_index("ts").rate.sort_index() for k, g in funding.groupby("symbol")}
+    Q = Q or {}
+    c = c.reset_index(drop=True).copy()
+    rec = [d >= rec_from for d in c.day]
+    for k, t in (("e", c.t1), ("x", c.tx)):
+        qb = [quote_bar(Q, s, x) if r else None for s, x, r in zip(c.symbol, t, rec)]
+        for col in ("half", "bid_usd", "ask_usd"):
+            c[f"{col}_{k}"] = [q[col] if q else np.nan for q in qb]
+        row, pimp, pmed = [], [], []
+        for s, x in zip(c.symbol, t + BAR):
+            key = (s, x.normalize())
+            has = key in L.index
+            row.append(float(L.at[key, "leg"]) if has else np.nan)
+            pimp.append(float(L.at[key, imp]) if has else float(med[imp].get(s, np.nan)))
+            pmed.append(float(L.at[key, "leg"]) if has else float(med["leg"].get(s, np.nan)))
+        c[f"leg_{k}"] = np.where(c[f"half_{k}"].notna(), c[f"half_{k}"] + np.asarray(pimp), np.asarray(row))
+        c[f"legp_{k}"] = pmed
+    c["legs"], c["legs_proxy"] = c.leg_e + c.leg_x, c.legp_e + c.legp_x
+    c["qlegs"] = c.half_e.notna().astype(int) + c.half_x.notna().astype(int)
+    fund, nset, ok = [], [], []
+    for s, a, z in zip(c.symbol, c.t1 + BAR, c.tx + BAR):
+        f = F.get(s)
+        if f is None or not len(f):
+            fund.append(0.0); nset.append(0); ok.append(False)
+            continue
+        w = f[(f.index > a) & (f.index <= z)]
+        fund.append(float(w.sum()) * 1e4); nset.append(int(len(w))); ok.append(bool(f.index[0] <= a and f.index[-1] >= z))
+    c["fund"], c["nset"], c["fund_ok"] = fund, nset, ok
+    return c
+
+
+def nbook(c: pd.DataFrame, s: np.ndarray, fee: float = FEE_BPS, legs: str = "legs", label: str = "r") -> dict:
+    """The positions' returns in bps — NO other leg: gross = side × the name's own move; fee = gross − 2 fees; net = fee − the two legs −
+    side × funding."""
+    on = s != 0
+    gross = s[on] * c[label].to_numpy()[on]
+    f = gross - 2 * fee
+    return {"on": on, "gross": gross, "fee": f, "net": f - c[legs].to_numpy()[on] - s[on] * c.fund.to_numpy()[on], "date": c.day.to_numpy()[on]}
+
+
+def nsides(c: pd.DataFrame, x: np.ndarray | None = None, min_n: int = MIN_N121) -> np.ndarray:
+    """R109's `sides` per market's night (the fifth unchanged, the floor `min_n`)."""
+    return sides(c.x.to_numpy() if x is None else x, pd.factorize(c.grp)[0], min_n)
+
+
+def nstats(c: pd.DataFrame, order: list, draws: int | None = None, seed: int = SEED121, min_n: int = MIN_N121) -> dict:
+    """The Statistic line on one half's gate cells. The MDE comes FIRST, from the shuffles alone (x shuffled within each market's night —
+    the labels' spread; the real pairing is not used). t_n: the mean of the date means over their standard error."""
+    draws = DRAWS if draws is None else draws
+    rng = np.random.default_rng(seed)
+    x, gi = c.x.to_numpy(), pd.factorize(c.grp)[0]
+    idx = [np.flatnonzero(gi == g) for g in np.unique(gi)]
+    dg, dn, ds_ = np.full(draws, np.nan), np.full(draws, np.nan), np.full(draws, np.nan)
+    for j in range(draws):
+        xs = x.copy()
+        for i in idx:
+            xs[i] = x[rng.permutation(i)]
+        d = nbook(c, sides(xs, gi, min_n))
+        dg[j], dn[j], ds_[j] = d["gross"].mean(), d["net"].mean(), _tw(d["net"], d["date"])[1]
+    out = {"draws": draws, "null_mean_gross": float(dg.mean()), "null_mean_net": float(dn.mean()), "null_sd_gross": float(dg.std(ddof=1)), "null_sd_net": float(dn.std(ddof=1)),
+           "mde": 2.8 * float(np.nanmedian(ds_))}
+    print(f"  MDE (2.8 × the date standard error of the net mean, the median over {draws} shuffles within a market's night — no real x) = {out['mde']:.1f} bps a position; "
+          f"the shuffle's net mean {out['null_mean_net']:+.1f} (sd {out['null_sd_net']:.1f})", flush=True)
+    k = nbook(c, sides(x, gi, min_n))
+    nm_, nse, nd = _tw(k["net"], k["date"])
+    gm, gse, _ = _tw(k["gross"], k["date"])
+    half = {w: (0 if i < len(order) / 2 else 1) for i, w in enumerate(order)}
+    hv = np.array([half[w] for w in k["date"]])
+    out.update({"positions": int(k["on"].sum()), "dates": nd, "M_gross": float(k["gross"].mean()), "M_fee": float(k["fee"].mean()), "M_net": float(k["net"].mean()),
+                "date_mean_net": nm_, "se_n": nse, "t_n": nm_ / nse if nse and nse > 0 else np.nan, "t_n_gross": gm / gse if gse and gse > 0 else np.nan,
+                "u_net": float((k["net"].mean() - dn.mean()) / dn.std(ddof=1)), "p_net": float((dn >= k["net"].mean()).mean()),
+                "u_gross": float((k["gross"].mean() - dg.mean()) / dg.std(ddof=1)), "p_gross": float((dg >= k["gross"].mean()).mean()),
+                "half1_gross": float(k["gross"][hv == 0].mean()) if (hv == 0).any() else np.nan,
+                "half2_gross": float(k["gross"][hv == 1].mean()) if (hv == 1).any() else np.nan})
+    return out
+
+
+def verdict121(s: dict, half: str) -> str:
+    """The Bar line. E: CLEARS | UNDER THE BAR | NOT DETECTABLE. C (read only after E CLEARS): CONFIRMED | NOT CONFIRMED."""
+    if half == "C":
+        return "CONFIRMED" if s["M_net"] > 0 and s["t_n"] >= T_C121 and s["p_net"] <= P121 else "NOT CONFIRMED"
+    if s["M_net"] > 0 and s["p_net"] <= P121 and s["t_n"] >= T_E121 and s["half1_gross"] > 0 and s["half2_gross"] > 0:
+        return "CLEARS"
+    if s["p_gross"] <= P121 and s["M_net"] <= 0:
+        return "UNDER THE BAR"
+    return "NOT DETECTABLE"
+
+
+def faq_check121(word: str | None = None, fetch=None) -> dict:
+    """Validity (2). The FAQ's text unchanged since 2026-12-04 (2026-12-22's was identical) → every night is read. Changed, or not
+    fetched: the diff is written and the run STOPS (exit 3) until a person's word is in FT2_R121_FAQ — `none` (no dated change of the
+    Korean or Hong Kong closed-hours index, hours or band inside F6), or `KR=YYYY-MM-DD` / `HK=YYYY-MM-DD` (comma-separated): that
+    market's nights from that home day on are described only. Returns the record with `cut` (market → date)."""
+    import hashlib
+    import os
+    word = (os.environ.get("FT2_R121_FAQ", "") if word is None else word).strip()
+    rec = {"word": word or None, "old_file": str(FAQ_1204), "changed": None, "cut": {}}
+    old = FAQ_1204.read_text() if FAQ_1204.exists() and hashlib.md5(FAQ_1204.read_bytes()).hexdigest().startswith(FAQ_1204_MD5) else None
+    try:
+        new = (faq_fetch if fetch is None else fetch)()
+    except Exception as e:                                         # noqa: BLE001
+        new, rec["fetch_error"] = None, repr(e)[:300]
+    if old is not None and new:
+        df = faq_diff(old, new)
+        rec.update({k: v for k, v in df.items() if k != "diff"})
+        rec["new_md5"] = hashlib.md5(new.encode()).hexdigest()
+        if df["changed"]:
+            R121.mkdir(parents=True, exist_ok=True)
+            (R121 / "faq_diff.txt").write_text(df["diff"])
+            print(f"validity (2): the FAQ's text CHANGED since 2026-12-04 — {df['changed_lines']} lines, {df['watched_lines']} of them on the index / the band / the closed hours (»):\n"
+                  + df["diff"], flush=True)
+    codes = {v[0]: k for k, v in MARKETS121.items() if k in GATE121}
+    if word:
+        if word.lower() != "none":
+            for e in (x.strip() for x in word.split(",")):
+                code, _, day = e.partition("=")
+                if code not in codes:
+                    raise SystemExit(f"{REG121}: FT2_R121_FAQ entry {e!r} — expected none, KR=YYYY-MM-DD or HK=YYYY-MM-DD")
+                rec["cut"][codes[code]] = date.fromisoformat(day)
+        rec["basis"] = "a person's word in FT2_R121_FAQ"
+    elif rec["changed"] is False:
+        rec["basis"] = "the text is 2026-12-04's"
+    else:
+        _stop121("validity (2): " + ("the FAQ's text changed" if rec["changed"] else f"no comparison was possible (the 2026-12-04 file as recorded: {old is not None}; fetch: "
+                 f"{rec.get('fetch_error', 'empty' if not new else 'ok')})") + ". Read the diff (a dated change of the Korean or Hong Kong closed-hours index, hours or band inside F6), "
+                 "then relaunch with FT2_R121_FAQ=none, or KR=YYYY-MM-DD / HK=YYYY-MM-DD (that market's nights from that day are described only).")
+    print(f"validity (2): {rec['basis']}; " + ("; ".join(f"{MARKETS121[k][0]}'s nights from {v} are described only" for k, v in rec["cut"].items()) or "every night is read"), flush=True)
+    return rec
+
+
+def n_quote_windows(nights: pd.DataFrame, rec_from: date = REC121_FROM) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Per recorder night of a market: half an hour before the entry bar … five minutes after the exit bar."""
+    return [(n.t1 - pd.Timedelta(minutes=30), n.tx + 2 * BAR) for n in nights.drop_duplicates("grp").itertuples() if n.day >= rec_from]
+
+
+# ---------------------------------------------------------------------------------------------------------------- the described rows
+def _nrow(c: pd.DataFrame, s: np.ndarray, fee: float = FEE_BPS, legs: str = "legs", label: str = "r") -> dict:
+    if not len(c) or not (s != 0).any():
+        return {"cells": int(len(c)), "positions": 0}
+    k = nbook(c, s, fee, legs, label)
+    m, se, nd = _tw(k["net"], k["date"])
+    return {"cells": int(len(c)), "positions": int(k["on"].sum()), "dates": nd, "M_gross": round(float(k["gross"].mean()), 1), "M_fee": round(float(k["fee"].mean()), 1),
+            "M_net": round(float(np.nanmean(k["net"])), 1), "t_n": round(m / se, 2) if se and se > 0 else None}
+
+
+def ndescribed(c: pd.DataFrame, Q: dict | None = None, rec_from: date = REC121_FROM) -> dict:
+    """The Described line's rows on one half's cells (with `side`, and `gate` where a rule change cut a market) — no gate."""
+    from scipy.stats import spearmanr
+    Q = Q or {}
+    d = {}
+    s = c.side.to_numpy()
+    sub = lambda m: (c[m].reset_index(drop=True), s[m])            # noqa: E731
+    for ut in GATE121:
+        d[MARKETS121[ut][0]] = _nrow(*sub((c.utype == ut).to_numpy()))
+    rec = np.array([x >= rec_from for x in c.day])
+    d["nights_from_the_recorder"], d["nights_before_the_recorder"] = _nrow(*sub(rec)), _nrow(*sub(~rec))
+    d["proxy_cost_throughout"] = _nrow(c, s, legs="legs_proxy")
+    d["fee_4_a_side"] = _nrow(c, s, fee=4.0)
+    d["r109_hedged_label_no_hedge_cost"] = _nrow(c, s, label="h")
+    for t in (100.0, 75.0, 150.0):
+        d[f"r120_rule_{int(t)}"] = _nrow(c, ksides(c.x.to_numpy(), t))
+    d["rank_corr_x_move"] = round(float(spearmanr(c.x, c.r).statistic), 4)
+    d["rank_corr_x_hedged_move"] = round(float(spearmanr(c.x, c.h).statistic), 4)
+    if "gate" in c.columns and (~c.gate).any():
+        d["nights_from_the_rule_change"] = _nrow(*sub(~c.gate.to_numpy()))
+    # the legs on recorder nights: the touch on the side the leg crosses (a SELL hits the bid going in and lifts the ask coming out)
+    p = c[(s != 0) & rec].reset_index(drop=True)
+    sr = p.side.to_numpy()
+    touch = np.concatenate([np.where(sr < 0, p.bid_usd_e, p.ask_usd_e), np.where(sr < 0, p.ask_usd_x, p.bid_usd_x)]) if len(p) else np.array([])
+    have = np.isfinite(touch)
+    d["legs"] = {"legs": int(2 * (s != 0).sum()), "on_recorder_nights": int(2 * len(p)), "priced_from_a_quote": int(have.sum()),
+                 "half_spread_bps_median_quoted": round(float(np.nanmedian(np.concatenate([p.half_e, p.half_x]))), 2) if have.any() else None,
+                 "touch_under_notional_share": round(float((touch[have] < NOTIONAL).mean()), 3) if have.any() else None}
+    # where the gross is made, from the recorder's mid-quotes: the entry bar's close → the open − 1 min → + 1 min → the exit bar's close
+    if len(p):
+        one = pd.Timedelta(minutes=1)
+        T = [p.t1 + BAR, p.reopen - one, p.reopen + one, p.tx + BAR]
+        M = np.array([[quote_mid(Q, s_, t, a) for s_, t, a in zip(p.symbol, ts, p.t1 - pd.Timedelta(minutes=30))] for ts in T], dtype="float64")
+        seg = np.diff(np.log(M), axis=0) * 1e4
+        ok = np.isfinite(seg).all(axis=0)
+        d["where_the_gross_is_made"] = {"positions_with_mids": int(ok.sum())}
+        if ok.any():
+            g = sr[ok] * seg[:, ok]
+            d["where_the_gross_is_made"].update({"before_the_opening_minute": round(float(g[0].mean()), 1), "within_a_minute_of_it": round(float(g[1].mean()), 1),
+                                                 "after": round(float(g[2].mean()), 1), "sum_from_mids": round(float(g.sum(axis=0).mean()), 1),
+                                                 "same_positions_from_the_bars": round(float((sr[ok] * p.r.to_numpy()[ok]).mean()), 1)})
+    return d
+
+
+def n_side_rows(half: str, nm: pd.DataFrame, perp: pd.DataFrame, hol: dict, start: pd.Timestamp, end: pd.Timestamp) -> dict:
+    """The Taiwanese names (R109's feature among them; the highest x sold, the lowest bought) and the mainland-Chinese (the raw move
+    faded) on one half's nights: gross and net of the fee only — rows, nothing licensed."""
+    d = {}
+    for ut, key, raw, min_n in (("TW_EQUITY", "taiwan", False, 3), ("CN_EQUITY", "mainland_china_raw_fade", True, 1)):
+        if hol.get(ut) is None:
+            d[key] = f"not made: FT2_R121_HOLIDAYS_{MARKETS121[ut][0]} was not given"
+            continue
+        names_ = list(nm.symbol[(nm.utype == ut) & (nm.out == "")])
+        nights = n_nights(ut, hol[ut], start, end)
+        c = ncells(nights[nights.half == half], perp, names_, hol[ut], ut, raw=raw, min_n=min_n)
+        if c.empty:
+            d[key] = {"cells": 0}
+            continue
+        if raw:
+            s = -np.sign(c.x.to_numpy())
+        else:
+            s, x = np.zeros(len(c)), c.x.to_numpy()
+            for i in c.groupby("grp").indices.values():
+                o = i[np.argsort(x[i], kind="stable")]
+                s[o[0]], s[o[-1]] = 1.0, -1.0
+        on = s != 0
+        g = s[on] * c.r.to_numpy()[on]
+        d[key] = {"cells": int(len(c)), "positions": int(on.sum()), "nights": int(c.grp[on].nunique()), "names": sorted(c.symbol.unique()),
+                  "M_gross": round(float(g.mean()), 1) if on.any() else None, "M_fee": round(float(g.mean() - 2 * FEE_BPS), 1) if on.any() else None}
+    return d
+
+
+def n_ewy_row(nights: pd.DataFrame, names_: list[str], perp: pd.DataFrame, fundp: pd.DataFrame) -> dict:
+    """The Korean names with EWYUSDT as the outside price — R120's feature and rule (`kcells`, `ksides`) on one half's Korean nights:
+    gross with the fund's leg, without it, and net of both legs' fee."""
+    pair = tuple(s for s in names_ if s in set(perp.symbol))
+    both = pd.concat([perp[perp.symbol.isin(pair)], fundp[fundp.symbol == KR_FUND]], ignore_index=True)
+    c = kcells(nights, both, closures("EQUITY", date(2026, 6, 1), nights.day.max() + timedelta(days=14)), pair=pair, fund=KR_FUND)
+    if c.empty:
+        return {"cells": 0}
+    s = ksides(c.x.to_numpy())
+    on = s != 0
+    if not on.any():
+        return {"cells": int(len(c)), "positions": 0}
+    b = c.beta.to_numpy()[on]
+    gh, gu = s[on] * c.h.to_numpy()[on], s[on] * c.r.to_numpy()[on]
+    return {"cells": int(len(c)), "positions": int(on.sum()), "nights": int(c.day[on].nunique()), "M_gross_hedged": round(float(gh.mean()), 1),
+            "M_gross_unhedged": round(float(gu.mean()), 1), "M_fee_hedged": round(float((gh - 2 * K_FEE * (1 + np.abs(b))).mean()), 1)}
+
+
+# ---------------------------------------------------------------------------------------------------------------- the session's step
+def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, hol: dict, cut: dict) -> tuple:
+    """One half from bars to its line: the cells of both markets with their prices and sides — the names and the cells PRINTED before any
+    statistic — then validity (5) and the 25-date floor on the gate's positions, the MDE, M. Returns (cells, statistics or None, line)."""
+    parts = []
+    for ut in GATE121:
+        k = nm[(nm.utype == ut) & (nm.out == "")]
+        parts.append(ncells(nights[(nights.utype == ut) & (nights.half == half)], perp, list(k.symbol), hol[ut], ut, twins=dict(zip(k.symbol[k.twin != ""], k.twin[k.twin != ""]))))
+    parts = [p for p in parts if len(p)]
+    if not parts:
+        raise SystemExit(f"{REG121} VOID (half {half}): no market's night with {MIN_N121} cells")
+    c = nprice(pd.concat(parts, ignore_index=True), legs, fund, Q)
+    c["side"] = nsides(c)
+    c["gate"] = [cut.get(u) is None or d < cut[u] for u, d in zip(c.utype, c.day)]
+    for ut in GATE121:
+        code, m = MARKETS121[ut][0], c[c.utype == ut]
+        planned = nights[(nights.utype == ut) & (nights.half == half)]
+        out_n = sorted(set(planned.day) - set(m.day))
+        print(f"  half {half}, {code}: {len(m)} cells of {m.symbol.nunique()} names on {m.day.nunique()} of {len(planned)} nights"
+              + (f" (per night {m.groupby('day').size().min()} … {m.groupby('day').size().max()})" if len(m) else "")
+              + f"; names: {', '.join(sorted(m.symbol.unique()))}; nights without {MIN_N121} cells: {[str(d) for d in out_n]}", flush=True)
+        for day, g in m.groupby("day"):
+            print(f"    {code} {day}: " + " ".join(sorted(g.symbol)), flush=True)
+    g = c[c.gate].reset_index(drop=True)
+    pos = g[g.side != 0]
+    n_dates = int(pos.day.nunique())
+    print(f"  half {half}: gate cells {len(g)} of {len(c)}; positions {len(pos)} on {n_dates} dates (sells {int((pos.side < 0).sum())}, buys {int((pos.side > 0).sum())}); beta median "
+          f"{g.beta.median():.2f}; legs priced from a quote {int(pos.qlegs.sum())} of {2 * len(pos)}; positions with no settlement in the hold {int((pos.nset < 1).sum())}", flush=True)
+    if n_dates < MIN_DATES121:
+        print(f"  half {half} is NOT READ: {n_dates} dates under the gate (fewer than {MIN_DATES121})", flush=True)
+        return c, None, "NOT READ"
+    bad_cost, bad_fund = int(pos.legs.isna().sum()), int((~pos.fund_ok).sum())
+    if bad_cost or bad_fund:
+        raise SystemExit(f"{REG121} VOID (validity (5), half {half}): {bad_cost} positions without a cost row or quotes at both bars, {bad_fund} whose name's funding rows do not "
+                         "reach both sides of the hold — a hole is never read as zero")
+    print(f"the MDE, before M (half {half}):", flush=True)
+    s = nstats(g, sorted(g.day.unique()))
+    s["verdict"] = verdict121(s, half)
+    print(f"  half {half} — **{s['verdict']}**: net of all {s['M_net']:+.1f} bps a position (net of fee {s['M_fee']:+.1f}, gross {s['M_gross']:+.1f}) on {s['positions']} positions, "
+          f"{s['dates']} dates; t_n {s['t_n']:+.2f} (se {s['se_n']:.1f}; gross t_n {s['t_n_gross']:+.2f}); shuffle: net u {s['u_net']:+.2f} p {s['p_net']:.4f}, gross u {s['u_gross']:+.2f} "
+          f"p {s['p_gross']:.4f}; halves gross {s['half1_gross']:+.1f} / {s['half2_gross']:+.1f}", flush=True)
+    return c, s, s["verdict"]
+
+
+def nread() -> None:
+    """R121, in R91's session after R110's read: the guards, the names and the nights, validity (2), the fetch — then E; C only if E
+    CLEARS (or, on a later launch, only if `e_read.json` says so). → output/tradfi/r121/."""
+    import os
+    from . import backtest as bt
+    from . import f6
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG121}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if f"### {REG121} — REGISTERED" not in PLAN_MD.read_text(encoding="utf-8"):
+        raise SystemExit(f"{REG121}: docs/PLAN.md does not carry '### {REG121} — REGISTERED' — a DRAFT is not read")
+    e_path, c_path = R121 / "e_read.json", R121 / "c_read.json"
+    if c_path.exists():
+        raise SystemExit(f"{REG121} is READ — {c_path} exists; each half is read once")
+    e_line = json.loads(e_path.read_text()).get("verdict") if e_path.exists() else None
+    if e_line is not None and e_line != "CLEARS":
+        raise SystemExit(f"{REG121} is READ — E's line is {e_line}: C's gate is NOT READ and no return of C's nights is computed")
+    stages = ["C"] if e_line == "CLEARS" else ["E", "C"]
+    f6._after("tradfi nread")
+    led = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    has_row = bool((led["registration"] == REG121).any())
+    if has_row != (stages == ["C"]):
+        raise SystemExit(f"{REG121}: the ledger {'has' if has_row else 'has no'} ({REG121}) row and {e_path} {'does not exist' if e_line is None else 'says ' + e_line} — "
+                         "E is read once; a half-written E is a person's to settle, not a relaunch's")
+    if not (led["registration"] == REG110).any() and os.environ.get("FT2_R121_R110", "").strip().lower() != "void":
+        raise SystemExit(f"{REG121} is read after R110: no ({REG110}) row in {bt.READS} (FT2_R121_R110=void is a person's word that R110 was voided in this session)")
+    start, end = f6.START, f6.END
+    import hashlib
+    if hashlib.md5(LIST121.read_bytes()).hexdigest() != LIST121_MD5:
+        raise SystemExit(f"{REG121} VOID: {LIST121} is not the 2026-12-22 list as frozen ({LIST121_MD5})")
+    hol = n_holidays()                                             # exit 3 without a person's word — before anything is fetched
+    try:
+        session = n_session_list()
+    except Exception as e:                                         # noqa: BLE001 — the exchange did not answer: not a void, nothing is fetched yet
+        _stop121(f"the session's contract list could not be fetched ({e!r}); relaunch.")
+    nm, ninfo = n_names(session)                                   # exit 3 on a new name nobody has named
+    gate_nm = nm[nm.utype.isin(GATE121)]
+    print(f"{REG121}: commit {commit}; stages {stages}; the list of 2026-12-22 md5 {LIST121_MD5[:8]}… (of exchangeInfo {LIST121_SRC_MD5[:8]}…); listed after it: {ninfo['new']} "
+          f"(FT2_R121_NEW: {ninfo['word']})", flush=True)
+    for ut in MARKETS121:
+        k = nm[nm.utype == ut]
+        print(f"  {MARKETS121[ut][0]}{'' if ut in GATE121 else ' (described rows only)'}: in — {', '.join(k.symbol[(k.out == '') & (k.twin == '')])}; second contracts — "
+              f"{', '.join(f'{a} (out when {b} is a cell)' for a, b in zip(k.symbol[k.twin != ''], k.twin[k.twin != ''])) or 'none'}; OUT — "
+              f"{', '.join(f'{a} ({b})' for a, b in zip(k.symbol[k.out != ''], k.out[k.out != ''])) or 'none'}", flush=True)
+    plain = {ut: n_nights(ut, frozenset(), start, end) for ut in GATE121}
+    nights = pd.concat([n_nights(ut, hol[ut], start, end) for ut in GATE121], ignore_index=True)
+    for ut in GATE121:
+        cnt = plain[ut].half.value_counts().to_dict()
+        if cnt != NIGHTS121:
+            raise SystemExit(f"{REG121} VOID: the calendar gives {cnt} weeknights before holidays for {ut}, registered {NIGHTS121}")
+        mine = nights[nights.utype == ut]
+        print(f"  {MARKETS121[ut][0]}: holidays given {sorted(map(str, hol[ut]))}; nights E {int((mine.half == 'E').sum())} of {NIGHTS121['E']}, C {int((mine.half == 'C').sum())} of "
+              f"{NIGHTS121['C']}; NOT nights (validity (3)): {sorted(str(d) for d in set(plain[ut].day) - set(mine.day))}", flush=True)
+    print("  — the names and the nights are printed before any bar of theirs is fetched", flush=True)
+    v2 = faq_check121()                                            # exit 3 on a changed text without a person's word
+    R121.mkdir(parents=True, exist_ok=True)
+    syms = sorted(nm.symbol[nm.out == ""])
+    fetch = n_fetch(syms, start, end)                              # validity (4): in the session only, after R110
+    fund = _load_f6_funding(syms, end, RAW121)
+    gsyms = sorted(gate_nm.symbol[gate_nm.out == ""])
+    for half in stages:
+        hn = nights[nights.half == half]
+        stop = hn.tx.max() + BAR if half == "E" else end
+        perp = _load_f6(syms, stop, RAW121)
+        if half == "E":                                            # validity (1): C's bars are not loaded by E's run
+            first_c = nights.t0[nights.half == "C"].min()
+            assert perp.open_time.max() + BAR <= stop and (pd.isna(first_c) or perp.open_time.max() < first_c), "E's frame reaches C's nights"
+        legs = cost_rows(perp[perp.symbol.isin(gsyms)])
+        Q, qinfo = load_quotes(gsyms, n_quote_windows(hn))
+        print(f"half {half}: bars {len(perp)} rows of {perp.symbol.nunique()} names, {perp.open_time.min()} → {perp.open_time.max()}; funding rows {len(fund)} of {fund.symbol.nunique()} names; "
+              f"quotes: {json.dumps(qinfo)} on {len(Q)} names", flush=True)
+        c, res, line = n_half(half, nm, nights, perp, legs, fund, Q, hol, v2["cut"])
+        c.to_parquet(R121 / f"{half.lower()}_cells.parquet", index=False)
+        now = f"{pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC"
+        rec = {"registration": REG121, "half": half, "read_at": now, "commit": commit, "verdict": line, "book": res, "names": gsyms, "new_names": ninfo, "holidays": {k: sorted(map(str, v)) for k, v in hol.items() if v is not None},
+               "nights_planned": int(len(hn)), "cells_entered": int(len(c)), "validity_2": v2, "fetch": {k: v for k, v in fetch.items() if k != "per_name"}, "quotes": qinfo,
+               "frame_last_bar": str(perp.open_time.max()), "leg_bps_median_proxy": float(legs.leg.median())}
+        path = e_path if half == "E" else c_path
+        path.write_text(json.dumps(rec, indent=1, default=str))    # the gate's record first: a failure below cannot lose it
+        if half == "E":
+            bt.READS.parent.mkdir(parents=True, exist_ok=True)
+            pd.DataFrame({"read_at": [now], "registration": REG121, "fold": FOLD121, "strategy": "tradfi_night_fade",
+                          "params": json.dumps({"lead_h": LEAD.total_seconds() / 3600, "fifth": FIFTH, "min_n": MIN_N121, "E": line, "commit": commit})}).to_csv(
+                bt.READS, mode="a", header=not bt.READS.exists(), index=False)
+        d = {}
+        for name, fn in (("rows", lambda: ndescribed(c, Q)), ("side_markets", lambda: n_side_rows(half, nm, perp, hol, start, end)),
+                         ("korea_with_the_fund", lambda: _n_ewy(hn, nm, perp, stop, end))):
+            try:
+                d[name] = fn()
+            except Exception as e:                                 # noqa: BLE001 — the described rows carry no gate
+                d[name] = f"not made: {e!r}"[:400]
+        rec["described"] = d
+        path.write_text(json.dumps(rec, indent=1, default=str))
+        print(f"\n{REG121} half {half} READ — **{line}**" + (f"; the ledger's row ({REG121}, {FOLD121}) is written" if half == "E" else ""))
+        print("described (no gate):", json.dumps(d, indent=1, default=str), flush=True)
+        if half == "E" and line != "CLEARS":
+            print(f"E does not clear: C's gate is NOT READ and no return of C's nights is computed — {REG121} is closed by its Licenses line", flush=True)
+            break
+
+
+def _n_ewy(hn: pd.DataFrame, nm: pd.DataFrame, perp: pd.DataFrame, stop: pd.Timestamp, end: pd.Timestamp) -> dict | str:
+    """The fund's F6 bars are R110's (an EQUITY name): taken from R110's root where its session fetched them, fetched into this line's
+    root only after R110's read; otherwise the row is not made."""
+    kr = hn[hn.utype == "KR_EQUITY"]
+    names_ = list(nm.symbol[(nm.utype == "KR_EQUITY") & (nm.out == "")])
+    fundp = None
+    for root in (RAW, RAW121):
+        if _ok_zips(root / "klines" / KR_FUND, f"{KR_FUND}-5m-*.zip"):
+            fundp = _load_f6([KR_FUND], stop, root)
+            break
+    if fundp is None:
+        if not (R110 / "read.json").exists():
+            return f"not made: {KR_FUND}'s F6 bars are R110's until its read"
+        n_fetch([KR_FUND], hn.t0.min().normalize() - pd.Timedelta(days=45), end)
+        fundp = _load_f6([KR_FUND], stop, RAW121)
+    return n_ewy_row(kr, names_, perp, fundp)
+
+
+ACTIONS["nread"] = nread

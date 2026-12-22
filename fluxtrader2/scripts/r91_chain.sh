@@ -112,6 +112,20 @@ case "${1:-}" in
       echo "$(date -u +%H:%M:%S) PAUSED f6_r110 (not a void) — the FAQ changed: read output/logs/f6_r110.log, then relaunch with FT2_R110_FAQ=none|YYYY-MM-DD"
     fi
     ledger
+    # R121 (registered 2026-12-22): R109's book on F6's Korean and Hong Kong weeknights — after R110's read, SOFT, two steps inside one
+    # command (half E; half C only if E CLEARS). The launch line carries a person's words: FT2_R121_HOLIDAYS_KR and FT2_R121_HOLIDAYS_HK
+    # (validity (3): `python scripts/r121_days.py` prints both from two stocks' own daily bar dates; _TW / _CN are optional). Exit 3 is not
+    # a void — a word is missing (the holidays; a contract listed after 2026-12-22: FT2_R121_NEW; a changed FAQ: FT2_R121_FAQ) and nothing
+    # of these names is fetched yet. Without R110's read it waits; after a VOID of R110, FT2_R121_R110=void is a person's word.
+    if [[ -e output/tradfi/r110/read.json || "${FT2_R121_R110:-}" == "void" ]]; then
+      soft f6_r121 python -u -m ft2 tradfi nread
+      if grep -q "R121 STOPPED before any bar" output/logs/f6_r121.log 2>/dev/null; then
+        echo "$(date -u +%H:%M:%S) PAUSED f6_r121 (not a void) — a person's word is missing: read output/logs/f6_r121.log, then relaunch with it in the launch line"
+      fi
+    else
+      echo "$(date -u +%H:%M:%S) WAITS f6_r121 — R110 has no read (after a void of R110: FT2_R121_R110=void in the launch line)"
+    fi
+    ledger
     # The DESCRIBED rows of R91 / R93 / R98 / R99 (ft2/f6rows.py, written 2026-12-06) — after every gated sentence, each SOFT: they decide
     # nothing and write no ledger row; a table that cannot be made is printed VOID inside its file, a step that fails leaves every read
     # standing. rows99 makes R99's Described (c)(D) (R99's rule on R98's forecast → output/allbook/r99c/); its (E) needs the archive's

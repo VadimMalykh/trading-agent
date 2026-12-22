@@ -812,7 +812,7 @@ def main(argv=None):
     sec.add_argument("action", choices=["fetch", "build"])
     tfi = sub.add_parser("tradfi", help="P8 (decision DK1): the stock / ETF / commodity perpetuals around their cash market's closed hours, the label-free audit — cal: the closure calendar; "
                                         "fetch / ingest: the 5m index bars before F6 (the work VM); audit: counts and spreads of the closure move to two hours before the reopening (see ft2/tradfi.py)")
-    tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "wkaudit", "read", "confirm", "kread"])
+    tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "wkaudit", "read", "confirm", "kread", "nread"])
     dpt = sub.add_parser("daypart", help="P8 (R111, decision DM1): a coin's return by part of the day on the screener's F1+F2 members — read: the registered read, ONCE, on the work VM (see ft2/daypart.py)")
     dpt.add_argument("action", choices=["read"])
     dbd = sub.add_parser("deepbid", help="P8 (decision DW, 2026-12-11): an order resting AWAY from the touch on the screener's F1+F2 members — audit: the LABEL-FREE count of strict trade-throughs "
