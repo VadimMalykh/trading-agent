@@ -1137,6 +1137,13 @@ def cmd_basketcall(args) -> int:
                              exploration_recorded=args.exploration_recorded)
 
 
+def cmd_drift(args) -> int:
+    """WALKFORWARD_PROTOCOL §9.12 — X31 (the random-entry control) and X31-B (no short entries)."""
+    from . import drift
+    return drift.report(WINNER_SPEC, stage=args.stage,
+                        exploration_recorded=args.exploration_recorded, questions=args.questions)
+
+
 def cmd_pairkey(args) -> int:
     """WALKFORWARD_PROTOCOL §9.10 — X25: the traded set and the ladder key on the incumbent's trades."""
     from . import pairkey
@@ -1786,6 +1793,17 @@ def main() -> int:
     bc.add_argument("--exploration-recorded", action="store_true",
                     help="required by --stage confirm: the table and a PASSED gate are in §9.11")
     bc.set_defaults(fn=cmd_basketcall)
+
+    dr = sub.add_parser("drift", help="WALKFORWARD_PROTOCOL §9.12: A (X31) the incumbent's trades against "
+                        "the same pair, side, size and hold entered at a random bar of the ±3.5-day "
+                        "window; B (X31-B) the rule without short entries against the incumbent "
+                        "(needs M3_ERA=walkforward_x8)")
+    dr.add_argument("--stage", choices=["explore", "confirm"], required=True)
+    dr.add_argument("--exploration-recorded", action="store_true",
+                    help="required by --stage confirm: A's F0+F1 table and B's gate verdict are in §9.12")
+    dr.add_argument("--questions", default=None,
+                    help="--stage confirm only: A, or A,B if B's exploration gate passed")
+    dr.set_defaults(fn=cmd_drift)
 
     ex = sub.add_parser("exits", help="WALKFORWARD_PROTOCOL §9.7 (X4): the incumbent's entries "
                         "with signal-conditioned exits — flip at hourly marks, or hold extension "
