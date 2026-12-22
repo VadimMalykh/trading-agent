@@ -1519,6 +1519,32 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
+**Decision ED (2026-12-22, written ≈ 09:50 UTC) — Vadim, after "what's next" listed four calendar dates: "all sounds like we relate to live data. Why can't we use historical data instead of keep collecting our own and waiting for that?" and "Do we really have nothing to do before 2027-01-01? Any other ideas to try?" — WRITTEN, OPEN. R121's code was written the same session on his "Yes go with code" (§8 "R121 — Code"). Nothing read, nothing fetched, the work VM not started.**
+
+The question in plain words: is there history nobody has looked at, so that an answer comes this month and not in April?
+
+(ccxxxiii) *What the four dates wait for — said plainly.* Almost nothing waits for our own collection: bars, funding and trades are the exchange's public archive, and every question that could be put to days already seen was read the day it was written (R116 … R122). April waits for UNSEEN days — F6, on which the coin book and R109's weekend book get their one test — and the bars of those days already sit in the archive; they are held back by this project's own rule (R108), not by a download. Two things are live-collected: R96's exchange-balance points (the known-at clock began with the first saved file) and the quote recorder, which only sharpens a cost and has a proxy behind it.
+
+(ccxxxiv) *The record check for unread history (re-read today: EA's not-proposed list, DW's, DK (clxx), §7's row of R77 … R79; DR (cxciv), §9 and DATA.md by a sub-agent's inventory only).* Everything on spent cells stays closed by those lists. Two samples are historical, unread and outside every closing clause:
+- **(a) The US stock perpetuals R109 never read — 0 hits in the record ("non-member", "outside the list", "not members" with stock / weekend: none).** R109's cells were the 29 EQUITY names of F5's member list. The contract list of 2026-12-22 holds 215 USDT-quoted US stock contracts; 155 were listed before 2026-09-15; **126 of them are not in F5's list and traded a day before at least one of R109's 18 weekends — 1,418 planned cells against R109's 467 (11 names on the first weekend, 126 on the last), ≈ 470 positions against 156** (counted from onboard dates alone; no bar read). They are not thin leftovers: AMZN, MSFT, AVGO, TSM, PLTR, ORCL, JPM are among them. Their bars are on no disk here. No F6 day is involved; R108 is not touched.
+- **(b) R121's half E.** Its nights (2026-09-17 … 12-21) are in the archive now; the names are in none of F6's lists or books. It waits for April by the registration's own lines (validity (4): "fetched in the session only, after R110's read"; R108's sentence, set aside for the registration and standing again). **Earliest clean date: 2027-01-01** — December's funding file is published then, and validity (5) needs it.
+
+*What is not known:* for (a) — how many cells enter (a beta needs ten weekdays), these names' weekend volume and width, and how much of R109's result was its weekends rather than its names: **the 18 weekends are the same, so (a) is a replication across names, not across time**; for (b) — everything its registration says.
+
+(ccxxxv) *The options.*
+- **ED1 — the replication (a): "register R123"** (drafted in §8). R109's book (A) by R109's own functions on the 126 names; one line new (a cell needs traded volume in its entry and exit bar). Then the same session: the code (`wcheck`, `wread`, planted tests), the fetch on the work VM (≈ 126 names × 7 months of 5m bars, minutes), a label-free check, ONE read. Prior REPLICATES one in three; it sees a net of 35 … 60. Consequence either way: R110 is read in April as registered; a REPLICATES adds one question for him (F6's non-member stock names in April).
+- **ED2 — R121's half E on 2027-01-01** (with the serve check): a dated AMENDMENT of R121 on his word, before any bar — where and when E is read (the work VM, on or after 2027-01-01 10:00 UTC, without R110's row), nothing else; C stays April's and is read only if E clears. Consequence: R108's sentence is set aside a third time, for names outside F6's cells; a not-clear parks the Asian nights three months early. The code needs its two launch guards changed, nothing else.
+- **ED3 — both (recommended).**
+- **ED4 — neither:** the calendar as it stood.
+
+*Recommendation: ED3, R123 first.* It is the only read in hand that can move the estimate of the one result that cleared before April, it costs one session, and it cannot touch F6. Said plainly: it does not replace April — same weeks — and its likeliest word, if the truth is half of R109's number, is DOES NOT REPLICATE by too little power.
+
+(ccxxxvi) *Not proposed, each checked today:* another venue's stock perpetuals (DW: "another venue is another rule, not a second sample"); the commodities' daily one-hour break (a move of an hour against a taker's 10 bps; R109's commodity row showed nothing on whole weekends); an early look at half of R110's weekends (its cells are F6's own list, written in the session; R108); the unread F5 event rows of §7 (R77 … R79's 106 episodes "UNREAD and unlicensed", the residue under every fold's power); EA3 / EA4 / EA5 as they stood (EA3 waits for his word on a venue other than Binance).
+
+*Needed from Vadim (fluxtrader2):* one word — **"ED3"** (= "register R123" now and the amendment of R121 for 2027-01-01), **"ED1"**, **"ED2"**, or **"ED4"**; edits to R123's text are his (the one-token choice: the bar's t, 1.645 or 2.0).
+
+*Said about this block: the counts of (a) are from the contract list and onboard dates; "≈ 470 positions" assumes every cell with fourteen days of life enters; the prior and the noise range are this block's estimates (the range's source: R109's own weekend standard error). The sub-agent's inventory was a pointer: the lines cited were opened, DR (cxciv) excepted.*
+
 **Decision EC (2026-12-22 08:05 UTC) — "So what's next?" after R121's registration — DECIDED the same minute: Vadim's "Yes go as recommended".** The recommendation put to him, in order: (1) "push" — main pushed 2026-12-22 (the commits 55f4b98 … this one); (2) the next research line is **EA2's audit** (decision EA's block: a delisted perpetual's last hours — label-free, the kill rule written there and NOT changed: new positions refused in the last hour, or a median absolute distance of the perpetual from its index under 30 bps at one hour before the settlement → dead, recorded and closed; otherwise a registration is drafted for his word), in a fresh session; (3) R121's code in its own session, any day before March. EA3 (a venue with no fee) waits for his word on trading anywhere but Binance; EA4 and EA5 are not taken. Nothing was run for EA2 before this line; his second "Yes go as recommended" (≈ 08:07 UTC) was read as the word to start it here — the audit's block is above.
 
 **EA2's audit, DONE 2026-12-22 (≈ 08:08 → 08:19 UTC, the same session after all — Vadim's second "Yes go as recommended"; the work VM stopped after) — NOT dead by the rule written in decision EA; R122 is DRAFTED in §8 for his word, nothing of a return read.** Scripts committed before they ran: `scripts/ea2_delist_rules.py` (step (a), text only) and `scripts/ea2_delist_audit.py` (step (b)). Files, md5 equal on the VM and the laptop: `output/delist/rules.csv` a3565489…, `audit_rows.csv` ff51d529…, `audit.json` e23c6b3f…, `output/logs/ea2_delist_audit.log` 86fdeb45…, the FAQ's text `data/raw/external/binance_tradfi_rules/faq_delisting_futures_dd60df_20261222.txt` 58ff48f7…; on the VM only: the 30 notices' bodies and 75 monthly index files (12 MB, `data/raw/external/binance_delist/`).
@@ -20081,6 +20107,20 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
                 added to `tradfi.KR_HOLIDAYS` with R110's code checked against the change (R120's Result (i)).
 ```
 
+**R121 — Code (WRITTEN 2026-12-22 ≈ 09:45 UTC, after the registration's commit b7685eb; no bar, quote or funding row of these names on an F6 day fetched or read, the recorder's files unopened):** `ft2 tradfi nread` — the last section of `ft2/tradfi.py` (`n_holidays`, `n_closures`, `n_nights`, `n_session_list`, `n_names`, `n_fetch`, `ncells`, `nprice`, `nbook`, `nsides`, `nstats`, `verdict121`, `faq_check121`, `ndescribed`, `n_side_rows`, `n_ewy_row`, `n_half`, `nread`); `ft2/r121_contracts_20261222.csv` (the 32 Asian rows of the saved contract list d26aff04…, its own md5 ade13403…, checked at the read); `tests/test_p8_tradfi_asia.py` (21 planted tests: the calendar and its halves — 54 and 47 nights a market before holidays, asserted —, the home closures, the frozen list and the named exclusions, a new listing's stop, the holiday words, the feature's cut at T1 with the home calendar's beta, the five-cell floor and the volume line, the twin rule, `sides`' floor as a parameter with R109's default standing, the pricing and its holes, the book without another leg, a planted comeback that CLEARS and none that does not, the shuffle within a market's night, both bars' words, the FAQ's stop, the guards, the wait for R110 and for a person's words, the whole step rehearsed twice — E clears and C confirms; E does not clear and C's frame is never loaded — and a hole that voids E with a later launch reading C alone, the side-market and fund rows); the full suite 711 passed (after it one stop line was added — an unanswered contract list is exit 3, not a crash — and the four stock-perpetual test files re-run: 49 passed). The soft step `f6_r121` after `f6_r110` in `scripts/r91_chain.sh read`; `scripts/r121_days.py` (validity (3)'s word). Above the section three things changed, each named by the registration's Code line: `beta_window` takes `tz` and `holidays`, `sides` takes `min_n` — the defaults are R109's, and R109's, R110's and R120's test files pass untouched; `KR_HOLIDAYS` holds 2026-07-17 (R110 reads `closures("EQUITY")`, which does not use the set; R120's `knights` already united the date). What the registration left to the code, written before any bar:
+
+- **Cells.** The names are the KR_EQUITY / HK_EQUITY rows of the frozen 12-22 list united with exchangeInfo as it answers in the session (saved beside the 12-22 file). A Korean or Hong Kong contract listed after 2026-12-22 STOPS the run (exit 3, nothing fetched, no row) until a person has read what it is: `FT2_R121_NEW=none`, or the ones that are out NAMED — `SYM` (a fund, a leveraged product) or `SYM=PRIMARY` (a second contract on PRIMARY's stock). The 12-22 list's own exclusions cannot be changed by that word (refused).
+- **The twin rule.** A night's cells are built without the second contracts (HK0700, HK1810); a second contract comes back only on a night its primary is NOT a cell, and then the primary is not among "the others" of that night's betas either (its own twin would be its regressor). "TENCENT is a cell" is therefore decided with HK0700 absent.
+- **The home calendar and validity (3).** `FT2_R121_HOLIDAYS_KR` / `_HK` in the launch line: the market's weekday holidays 2026-08-01 … 2027-03-16, or `none` (`_TW`, `_CN` optional — without them those described rows are not made). `scripts/r121_days.py` prints the words from the DATES of two stocks' daily bars a market (Yahoo's chart file; no price read, nothing saved) — checked 2026-12-22 on the days before F6 only (2026-06-01 … 09-14): Korea 06-03, 07-17, 08-17 — R120's (3) reproduced; Hong Kong 06-19, 07-01; Taiwan 06-19, 07-10; mainland China 06-19. A night needs d and d + 1 both trading days; the nights dropped are NAMED in the log before any fetch. A missing word is exit 3, not a void.
+- **The beta's hours.** `beta_window` with the home zone and holidays, and the home market's weekend-and-holiday closures (`n_closures`: every gap between two trading days longer than a night) in the US weekends' place. The weeknights' own hours stay in the regression, as the US names' overnight hours did in R109's.
+- **Pricing and validity (5).** A leg = the recorder's median half-spread of its bar + the proxy's impact (the day's row, else the name's median row — R110's rule); without a quote, the proxy's row of the bar's UTC day and NO fallback: a position with neither voids the half. The funding rows of a position's name must reach both sides of its hold. **A fragility, named:** E's frame stops at the close of E's last exit bar (2026-12-22 02:35 UTC), so 2026-12-22 has no proxy row in E's run — the last night's exit legs need the recorder's file of 2026-12-22; check it is among the copied files before the chain.
+- **The statistic.** Clustered by the home day d (both markets' T0 are on that UTC date); u and p are the net mean's; the halves of E are the first and second half of its gate dates. C's bar has no halves (the registration's line).
+- **The two steps.** One command. E's frame is loaded to 02:35 UTC of 2026-12-22 and asserted to end before C's first T0; C's frame is loaded only after E's line reads CLEARS. Files `output/tradfi/r121/{e,c}_{read.json,cells.parquet}`; ONE ledger row, written with E's line. A later launch goes on to C only if `e_read.json` says CLEARS and the ledger holds the row; anything else refuses. A half with fewer than 25 gate dates is NOT READ.
+- **After R110.** The step refuses without (R110) in the ledger; the chain prints `WAITS f6_r121` while R110 has no `read.json` (a paused FAQ) — after a VOID of R110, `FT2_R121_R110=void` in the launch line is a person's word.
+- **The described rows.** Korea and Hong Kong apart; before and from 2026-11-17; the proxy throughout; the fee at 4.0; R109's hedged label (no hedge cost charged); R120's rule at 100 / 75 / 150; the two rank correlations; the touch under 10,000; where the gross is made from the recorder's mids. Taiwan (R109's feature among its names, the highest sold and the lowest bought, three cells or more) and mainland China (the raw move faded): gross and net of fee only. The Korean names against EWYUSDT (`kcells`, `ksides`): the fund's F6 bars are R110's — taken from R110's root, fetched into this line's root only after R110's read, otherwise "not made".
+- **Two things found, not coded — the registration's hours stand as written:** (i) the Korean exchange opens an hour late on the university-entrance-exam day (2026-11-19 by memory — NOT verified), which would shift two E nights' open; the exchange's FAQ gives one set of hours and the code follows it. (ii) An EARLY read of half E — decision ED — cannot be clean before 2027-01-01: the archive publishes December's funding file then, and validity (5) needs the funding rows on both sides of December's holds.
+- **Not rehearsed on real files:** the archive fetch of these names (the same calls as R110's), the recorder's real day files (R110's note), exchangeInfo's answer from the work VM in April.
+
 ### R122 — READ ONCE 2026-12-22 09:02 UTC (after Amendment 1): VALIDITY PASS; **NOT DETECTABLE** (net +358 bps a position, t +0.67; 35 positions on 18 dates; the MDE 1,194 — the index of a dying token moves by ≈ 1,500 bps in its last hour, ten times the gap) — the delistings' last hour PARKED (§7), no variant ("R122 — Result" below the block). REGISTERED 2026-12-22 08:27 UTC on Vadim's "Yes go" (the question put to him: register R122 as drafted, then code it and run the one read; change it; or hold) — the text as drafted 2026-12-22 (commit 465571b), not a character of the block changed; his word is the AMENDMENT its second line names; before any code of it and before any return, index path after the entry bar or settlement price of these rows is read (decision EA2's audit; read —): a perpetual one hour from its settlement trades 50 bps or more from the index it will be settled at — is the gap paid? The exploration read on the delistings before F6
 
 ```
@@ -20171,6 +20211,70 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 **What it says, and what it does not.** The exchange's rule holds — a gap at the entry is paid — and it is irrelevant: in its last hour a dying token's index moves ten times the gap, mostly down. The sells made money because the index fell, not because 170 bps were handed over; the buys lost for the same reason. So the read cannot say the gap pays (t 0.67), and the registration's Expectation line was wrong by a factor of eight: **it said "a net under ≈ 150 will not be seen" and guessed the index's hour at "a few hundred bps"; the MDE was 1,194 and the hour is ≈ 1,500.** That is the second expectation today whose noise was guessed, not counted (R120's was the first) — the label's spread cannot be counted before a read here, and a guess of it should be written as a range with its source or not at all. What the described rows show beside the question — the index falling into the settlement, the sells' t of 3 — is a different sentence (sell a dying token in its last hour, whatever its gap), chosen after seeing it, on 23 positions, with the dollar-weighted row at −405: by the Licenses line it is no candidate on these rows.
 
 **By the Licenses line:** the delistings' last hour is PARKED (§7): no other hour, threshold, side, size, settlement proxy or cost on these rows, and no described row is a candidate. R113's and R114's sentences stand again, whole. Nothing is drafted for F6's delistings.
+
+### R123 — DRAFT 2026-12-22, NOT REGISTERED (decision ED; nothing coded; no bar, volume, funding row or quote of these names fetched or read): R109's book (A), not a token changed, on the 126 US stock perpetuals that traded through R109's 18 weekends and were not in its list — a replication on other names, the same weeks
+
+```
+ Question:      R109 found that a US stock perpetual's own weekend move comes back at the reopening — on 29 names, the ones
+                the screener had listed. 126 other US stock perpetuals traded through the same 18 weekends and nobody has
+                looked at them. In plain words: does the same rule, not a token changed, pay on the names it was not found on?
+ Hindsight:     the rule, the lead, the exit and the book are R109's, which CLEARED (book (A): +72.4 bps net a position, t_w
+                3.35, 156 positions on 18 weekends) — chosen because it cleared; book (B) did not and is not asked. SEEN: R109's
+                whole Result and its described rows; R120 and R122 (other kinds). NOT seen: any bar, volume, funding row or
+                quote of any of the 126 names on any day — they were never members, their files are on no disk here. The names
+                and the counts below come from the exchange's public contract list of 2026-12-22 alone (md5 d26aff04…).
+ Not a second sample in time: the weekends are R109's own 18. A weekend in which every name's move came back makes both
+                reads look good together. This block asks whether the comeback belongs to the kind or to 29 names; whether
+                it holds on other WEEKS is R110's question in April, and nothing here stands in for it.
+ Fold:          none of the project's. Closures beginning on or after 2026-05-16 00:00 UTC (order-book mode) and reopening 12 h
+                or more before 2026-09-15 00:00 UTC — R109's 18 weekends (`tradfi.cells_plan`). No bar at or after 2026-09-15
+                is fetched or read; nothing of F6. No ledger row (as R109: the ledger is the folds').
+ Cells:         `ft2/r123_names_20261222.csv` (md5 0861766f…): the 126 rows of the 2026-12-22 list with contract type
+                TRADIFI_PERPETUAL, underlying type EQUITY, quote USDT, not in `ft2/f5_contract_types.csv`, trading a day before
+                at least one of the 18 closures — × those weekends: 1,418 planned cells (11 on the first weekend, 126 on the
+                last). Survivors only: a contract delisted before 2026-12-22 is not in the list (all 29 of R109's are). A cell
+                enters as in R109 (`build_cells`: a beta, 5m bars at the close, T1, the entry and both exits) and — NEW, one
+                line — only if the name traded in the entry bar and in exit (A)'s bar (volume > 0: the archive keeps flat
+                bars); a plan row without is dropped BEFORE the feature. R109's 29 names are in no number of this block: not
+                cells, not among "the others".
+ Feature, Rule: R109's, by its own functions (`build_cells`, `sides`): T1 = the reopening − 2 h; x = the move T0 → T1 less
+                beta × the other cells' mean move; n ≥ 10 cells a weekend, a fifth sold and a fifth bought, 10,000 USDT;
+                in at the close of the bar that opens at T1, out at the close of the bar that opens at the reopening + 1 h —
+                book (A) alone; the hedged return as R109's.
+ Pricing:       R109's (`price`, `book`): a taker 5 bps a side; the half-spread and impact from the proxy (`cost_rows`: CY1's
+                frozen coefficients on the names' own bars — a weekday proxy fitted on the twelve; no weekend width exists
+                for these days); funding over the hold from the fetched files; the hedge 4 bps.
+ Statistic:     R109's (`stats`, book (A)): M = the mean net return a position; t_w over the weekend means; u and p from 2,000
+                shuffles of x within a weekend; the MDE (2.8 × the weekend standard error over the shuffles) printed BEFORE M.
+ Bar:           REPLICATES: M > 0, t_w ≥ 1.645, p ≤ 0.05 (R110's bar: one book, one sign, chosen before). UNDER THE COST: the
+                gross passes both and M ≤ 0. Otherwise DOES NOT REPLICATE, the MDE beside it.
+ Described:     no gate: the two halves of the weekends; the holiday weekends apart; names listed 30 days or more before the
+                closure against younger; the halves by weekend dollars traded; book (B)'s exit; R109's 156 positions and
+                these side by side and pooled (two samples of the same weeks — not a statistic of either).
+ Validity:      (0) the tree clean, the commit printed; (1) the read's own path on R109's 29 names and bars returns R109's
+                gross of book (A), +90.506, to 1e-6 (R110's check) — before any of the 126 is priced; (2) no bar at or after
+                2026-09-15 (asserted); (3) BEFORE the read, a label-free `check`: the fetch whole, the names with bars, the
+                cells that enter and the positions a weekend, the share of plan rows dropped by the volume line, a cost row and
+                funding rows on both sides of the hold for every entering cell — counts only, no return; (4) a position whose
+                name has no funding row on both sides of its hold, or no cost row, voids the read — never zero; (5) at least
+                12 weekends with a book, else NOT READ.
+ Expectation:   prior REPLICATES: one in three. Counted from onboard dates: ≈ 1,200 cells with two weeks of life at the close,
+                ≈ 470 positions on 17 … 18 weekends (R109: 156). The noise: R109's weekend standard error was 21.6 bps on
+                8.7 positions a weekend (its own Result); with 26 a weekend it lies between 12 (positions independent) and 22
+                (a weekend moves as one) — the read sees a net of 35 … 60. R109's +72 is the better of two books and will
+                have shrunk; these names' weekend width is unknown and is the likeliest way under. Likeliest single word, if
+                the truth is half of R109's: DOES NOT REPLICATE, by too little power.
+ Licenses:      REPLICATES → nothing is traded and R110 is read in April exactly as registered; ONE decision for Vadim: whether
+                F6's weekends of the EQUITY names outside F6's list are asked in April too (an amendment of R108's sentence,
+                R110's form). Anything else → PARKED in §7, and R110 is still read in April as registered — this block changes
+                no word of it. Either way these cells are SPENT for this rule: no other lead, exit, fifth, beta, group, size,
+                side or cost on them, and no described row is a candidate.
+ Record:        R108's "NOTHING further on F6's cells or days" is not touched (no F6 day). R109's "NO variant on these cells:
+                … universe cut …" speaks of its 467 cells; these are other names — Vadim's word on this text is the reading.
+ Code:          after the word: `ft2 tradfi wcheck | wread` (the names file, the volume line, R109's functions called as they
+                are), planted tests, `scripts/r123_chain.sh` (the fetch into its own root on the work VM: 126 names' 5m months
+                2026-03 … 08, September by daily files to 09-14, the funding months), the label-free check, ONE read.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
