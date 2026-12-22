@@ -2185,7 +2185,69 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 basketcall --stage confirm --explora
 
 ---
 
-### 9.12 X31 and X31-B — is the fold result timing or being on the right side of a drifting market, and do the short trades earn anything: the registration — 🔵 EXPLORATION RECORDED 2026-12-22 (A on F0+F1: the control is negative, T +54.7; B: gate PASSED); F2+F3 not yet read
+### 9.12 X31 and X31-B — is the fold result timing or being on the right side of a drifting market, and do the short trades earn anything: the registration — 🟢 READ 2026-12-22: A = TIMING on F2+F3 (G +43.7, the week's drift −1.5, T +45.2 [+27.6, +62.8]); B (without short entries) NOT CONFIRMED (+2.50 [−0.64, +5.64])
+
+**CONFIRMATION, read 2026-12-22 from `logs/x31_confirm_20261222.log` — once, after the
+exploration block below was committed (`f144d4e`).** Checks (1)–(3) PASS on both folds (F2
+2,090, F3 2,064; 3,778 long / 376 short; exact control against the drawn one F2 +5.67 / +5.52
+± 0.44, F3 −8.26 / −8.36 ± 0.49; no trade without a control; `LONG` identical to the
+incumbent on the 19 + 32 groups without an incumbent short).
+
+*A — the random-entry control.*
+
+| bps per unit of notional | G (gross) | P (the control) | **T = G − P** |
+|---|---:|---:|---:|
+| F2 (164 days) | +45.31 [+18.07, +72.55] | +5.67 [−1.39, +12.72] | +39.64 [+13.38, +65.91] |
+| F3 (140 days) | +42.24 [+18.07, +66.42] | −8.26 [−16.70, +0.18] | +50.50 [+27.15, +73.85] |
+| **F2+F3 (304 days, n 4,154)** | **+43.74 [+25.62, +61.86]** | **−1.46 [−7.23, +4.31]** | **+45.20, 95 % [+27.59, +62.81]**, se 8.98 |
+| s1 / s2 / s3 | +30.66 / +42.66 / +62.17 | +2.31 / −3.06 / −4.62 | +28.35 / +45.71 / +66.80 |
+| longs (n 3,778) | +46.14 | −0.35 [−6.69, +6.00] | +46.49 [+27.54, +65.44] |
+| shorts (n 376) | +15.19 [−18.98, +49.37] | −14.69 [−22.68, −6.69] | +29.88 [−5.12, +64.88] |
+| the kept ten | +49.57 | −1.21 | +50.78 [+32.54, +69.03] |
+| window ±12 h | +44.71 | −40.49 [−51.73, −29.25] | +85.20 [+70.51, +99.89] |
+| window = the whole fold | +43.74 | +5.41 [+5.10, +5.71] | +38.34 [+20.18, +56.49] |
+
+G net of the per-pair cost +31.61 [+13.50, +49.72]. **Verdict A: TIMING** (T's lower bound
++27.59 > 0; T +45.20 ≥ G / 2 = +21.87). **In plain terms:** on the two decision folds the
+rule's trades earned +43.7 bps gross per unit traded; the same positions opened at an
+arbitrary moment of the same week would have earned −1.5 — nothing. The whole of the
+certified result is the choice of moment, on every seed and on both folds. The friendliest
+baseline for the "it was just long in a rising market" reading — the same positions held at
+the fold's average, the buy-and-hold line — is +5.4, an eighth of the gross, and F2 (the
+rising window, §6.0) carries all of it (+5.7 at the week's scale against F3's −8.3). At the
+scale of a day the control is strongly *negative* (−40): the rule enters against the last
+day's move and is paid in the four hours after — the same shape as on F0 + F1. **Against the
+expectation:** TIMING was the 55 % side and is the verdict; the texture expected with it (a
+clearly positive control on F2) is much weaker than expected (+5.7, interval spanning zero).
+**What it licenses:** nothing served and no registration; §10.8's certified number keeps its
+reading. **What it does not say:** nothing about forward days (the forward ledger is read
+against costs by its own registered readings), and nothing about *why* the entries are well
+timed — a rule that buys the last day's fall and is paid over four hours is also what a
+short-horizon reversal premium looks like, and how much of T a plain "enter against the last
+day's move" rule with no model would earn has not been measured (the momentum-side control
+of M3_PROTOCOL §3.2 is its mirror image and ran once, on the old family). That is a new
+question, not a re-run of this one. 🔴 Closed with it: a second window as primary, any filter
+built from the control.
+
+*B — without short entries.*
+
+| `LONG` − incumbent, net per notional at per-pair cost | F2 (164 clusters) | F3 (140) | **F2+F3 pooled (304)** | s1 / s2 / s3 → median |
+|---|---:|---:|---:|---:|
+| without short entries | +5.96 [−1.91, +13.82] | −0.05 [−0.15, +0.05] | **+2.50, 95 % [−0.64, +5.64], z 2.241 [−1.09, +6.09]**, se 1.60 | +0.00 / +2.72 / +10.16 → +2.72 |
+
+`LONG` 3,781 trades against 4,154. Net per notional at per-pair cost: **the incumbent's
+shorts (n 376) +1.74 [−32.50, +35.97]**, its longs (n 3,778) +34.12 [+14.53, +53.72]; three
+freed longs. Per calendar day `LONG` +148.5 against +149.1, D −0.6 [−13.2, +12.0]. **Verdict
+B: NOT CONFIRMED** (lower bound at z 2.241 = −1.09). **In plain terms:** the short trades on
+the decision folds earned about nothing after cost (+1.7, anywhere between −32 and +36), so
+leaving them out lifts the average by 2.5 bps and changes the money made per day by nothing
+(−0.6); neither is distinguishable from zero. Not detectable at this power — which was the
+55 % expectation. **One sentence of the registration was wrong and is corrected here, not
+edited below:** it said F2 holds almost no shorts and the confirmation would be F3's; on
+this era it is the other way round (F2 375 shorts, F3 one) — §6.0's note describes the
+banked era's F2 models, not the served recipe's. The statistic does not depend on it.
+**What closes:** the side question on the folds — 🔴 no shorts-only arm, side-specific cut
+or coverage, per-pair or regime-conditioned side rule. Nothing served changes.
 
 **EXPLORATION, read 2026-12-22 from `logs/x31_explore_20261222.log` (harness `ddf0407`, written
 after the registration's commit `7646616`; `m3 validate` PASS; `tests/test_drift.py` 8 green).**
