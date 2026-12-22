@@ -195,7 +195,7 @@ LABEL_MODE TB_TP_MULT TB_SL_MULT TB_VOL_WINDOW TB_MIN_BARRIER \
 VN_VOL_WINDOW VN_MIN_SIGMA VN_CALIB_END \
 CANDLE_INTERVAL FEATURE_GROUPS ARCHIVE_OI ARCHIVE_OI_SHIFT_MIN OI_JOIN_AT_CLOSE ARCHIVE_DEPTH ARCHIVE_PREM \
 BYBIT_OI BYBIT_OI_SHIFT_MIN \
-BASKET SPLIT_AT \
+BASKET SPLIT_AT TRAIN_END_AT TRAIN_MATCH_AT \
 NORM_DEGENERATE_STD NORM_CLIP NORM_LEGACY_BROKEN_STD \
 BOOK_MAX_AGE_MIN TRADES_MAX_AGE_MIN FUNDING_OI_MAX_AGE_MIN \
 GATE_THRESHOLD SERVE_TARGET_COVERAGE \
@@ -281,6 +281,8 @@ if [[ -z "$EVAL_ONLY_CKPT" ]]; then
   _recipe_cmp BYBIT_OI            ""                                    "${BYBIT_OI:-}"
   _recipe_cmp BASKET              "0"                                   "${BASKET:-0}"
   _recipe_cmp SPLIT_AT            ""                                    "${SPLIT_AT:-}"
+  _recipe_cmp TRAIN_END_AT        ""                                    "${TRAIN_END_AT:-}"
+  _recipe_cmp TRAIN_MATCH_AT      ""                                    "${TRAIN_MATCH_AT:-}"
 
   # X28: the market-level series is split by timestamp (its sample count differs from the
   # per-pair one, so the 80/20 fraction would move the boundary off the control's), and
@@ -290,10 +292,28 @@ if [[ -z "$EVAL_ONLY_CKPT" ]]; then
     echo "ERROR: BASKET=${BASKET} needs SPLIT_AT=<ISO-8601 UTC> (NEXT_TRAINING_PLAN.md §2 X28)."
     exit 1
   fi
-  if [[ "${BASKET:-0}" == "0" && -n "${SPLIT_AT:-}" ]]; then
+  if [[ "${BASKET:-0}" == "0" && -n "${SPLIT_AT:-}" && -z "${TRAIN_END_AT:-}" ]]; then
     echo ""
-    echo "ERROR: SPLIT_AT is honoured only with BASKET=1 (NEXT_TRAINING_PLAN.md §2 X28)."
+    echo "ERROR: SPLIT_AT is honoured only with BASKET=1 (NEXT_TRAINING_PLAN.md §2 X28) or with"
+    echo "       TRAIN_END_AT (§2 X29)."
     exit 1
+  fi
+  # X29: the three-timestamp split (validation from SPLIT_AT; train before TRAIN_END_AT, the
+  # newest N samples when TRAIN_MATCH_AT is set). A half-set or mixed configuration is
+  # refused here, before a VM exists; the trainer refuses the same and checks the order.
+  if [[ -n "${TRAIN_END_AT:-}" || -n "${TRAIN_MATCH_AT:-}" ]]; then
+    if [[ -z "${SPLIT_AT:-}" || -z "${TRAIN_END_AT:-}" ]]; then
+      echo ""
+      echo "ERROR: TRAIN_END_AT / TRAIN_MATCH_AT need SPLIT_AT and TRAIN_END_AT both set"
+      echo "       (NEXT_TRAINING_PLAN.md §2 X29)."
+      exit 1
+    fi
+    if [[ "${BASKET:-0}" != "0" || -n "${VAL_OFFSET:-}" || -n "${TRAIN_FRACTION:-}" || "${SPLIT_EMBARGO:-0}" != "0" ]]; then
+      echo ""
+      echo "ERROR: TRAIN_END_AT is registered without BASKET, fold variables or SPLIT_EMBARGO"
+      echo "       (NEXT_TRAINING_PLAN.md §2 X29)."
+      exit 1
+    fi
   fi
   if [[ "${BASKET:-0}" != "0" && ( -n "${VAL_OFFSET:-}" || -n "${TRAIN_FRACTION:-}" || "${SPLIT_EMBARGO:-0}" != "0" ) ]]; then
     echo ""

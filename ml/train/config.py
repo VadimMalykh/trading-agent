@@ -269,6 +269,19 @@ COL_DROPOUT_P = float(os.environ.get("COL_DROPOUT_P", "0"))
 # A BASKET checkpoint is NOT servable — serve.py refuses any checkpoint whose meta has it.
 BASKET = int(os.environ.get("BASKET", "0"))
 SPLIT_AT = os.environ.get("SPLIT_AT", "").strip()
+# X29 (NEXT_TRAINING_PLAN §2 X29): freshness at matched training size. Three timestamps
+# (ISO-8601 UTC) define the split kind `train_window_at`, without BASKET:
+#   SPLIT_AT        validation = every sample at or after it;
+#   TRAIN_END_AT    train = samples strictly before it (<= SPLIT_AT; a gap is allowed and
+#                   is the "stale" arm; one day before SPLIT_AT keeps every training label
+#                   out of the validation period — the 1440m head's reach);
+#   TRAIN_MATCH_AT  optional (< TRAIN_END_AT): keep only the NEWEST N training samples,
+#                   N = the number of samples before this stamp, the window's start rounded
+#                   to a whole timestamp (so the count is N .. N + one timestamp's samples
+#                   − 1). The "fresh" arm: as many rows as the stale arm, ending later.
+# Unset = today's splits exactly. Refused with BASKET, fold variables or SPLIT_EMBARGO.
+TRAIN_END_AT = os.environ.get("TRAIN_END_AT", "").strip()
+TRAIN_MATCH_AT = os.environ.get("TRAIN_MATCH_AT", "").strip()
 BASKET_MIN_MEMBERS = 9
 BASKET_NAME = "BASKET"
 # Patience raised: directional coverage kept climbing when the old run stopped.

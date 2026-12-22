@@ -816,6 +816,42 @@ def split_at_indices(times: np.ndarray, at_ns: int) -> Tuple[np.ndarray, np.ndar
     )
 
 
+def train_window_at_indices(
+    times: np.ndarray,
+    split_ns: int,
+    train_end_ns: int,
+    match_ns: Optional[int] = None,
+) -> Tuple[np.ndarray, np.ndarray, dict]:
+    """X29: a split by three timestamps (config.py). Validation = samples at or after
+    `split_ns`. Train = samples strictly before `train_end_ns`; with `match_ns`, only the
+    newest N of them, N = the number of samples strictly before `match_ns`, the window's
+    start rounded DOWN to a whole timestamp — every sample of the start bar is kept, so the
+    count is at least N and exceeds it by fewer than one timestamp's samples. Never cuts
+    inside a timestamp. Returns (train_idx, val_idx, info); info carries N and the start."""
+    if not (train_end_ns <= split_ns):
+        raise ValueError("TRAIN_END_AT must be at or before SPLIT_AT")
+    if match_ns is not None and not (match_ns < train_end_ns):
+        raise ValueError("TRAIN_MATCH_AT must be before TRAIN_END_AT")
+    order = np.argsort(times, kind="mergesort")
+    t = times[order]
+    va = order[t >= split_ns].astype(np.int64)
+    n_end = int(np.searchsorted(t, train_end_ns, side="left"))
+    lo, n_match = 0, None
+    if match_ns is not None:
+        n_match = int(np.searchsorted(t, match_ns, side="left"))
+        if n_match == 0:
+            n_end = 0  # nothing to match: an empty train side, refused by the caller
+        elif n_end > n_match:
+            lo = int(np.searchsorted(t[:n_end], t[n_end - n_match], side="left"))
+    tr = order[lo:n_end].astype(np.int64)
+    info = {
+        "match_n": n_match,
+        "train_start_ns": int(t[lo]) if n_end > lo else None,
+        "gap_samples": int(np.searchsorted(t, split_ns, side="left")) - n_end,
+    }
+    return tr, va, info
+
+
 def _fmt_ns(ns: int) -> str:
     return pd.Timestamp(int(ns), tz="UTC").strftime("%Y-%m-%d %H:%M")
 

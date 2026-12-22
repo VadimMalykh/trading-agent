@@ -217,7 +217,8 @@ def split_from_meta(times, meta: dict):
     window exactly. Returns (train_idx, val_idx); train is only ever used to re-fit norm
     for a pre-`norm_stats` checkpoint.
     """
-    is_fold = meta.get("split") == "walkforward_window" or bool(
+    # X29's three-timestamp split stores the same boundaries and is rebuilt the same way.
+    is_fold = meta.get("split") in ("walkforward_window", "train_window_at") or bool(
         meta.get("val_offset") or meta.get("train_fraction")
     )
     if not is_fold:
@@ -231,7 +232,7 @@ def split_from_meta(times, meta: dict):
         va_idx = order[(t_sorted >= lo) & (t_sorted <= hi)].astype(np.int64)
         tr_idx = order[t_sorted < lo].astype(np.int64)
         print(
-            f"Fold split from checkpoint meta: val_offset={meta.get('val_offset')} "
+            f"Fold split from checkpoint meta: split={meta.get('split')} val_offset={meta.get('val_offset')} "
             f"train_frac={meta.get('train_fraction')} | val [{val_start} → {val_end}] "
             f"| {va_idx.shape[0]} of {times.shape[0]} samples"
         )

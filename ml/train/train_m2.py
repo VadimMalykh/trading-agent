@@ -75,13 +75,15 @@ from config import (
     SEQ_LEN,
     SPLIT_AT,
     SPLIT_EMBARGO,
+    TRAIN_END_AT,
+    TRAIN_MATCH_AT,
     TRAIN_FRACTION,
     VAL_FRACTION,
     VAL_OFFSET,
     WEIGHT_DECAY,
 )
 from data.dataset import BAR_MINUTES_BY_INTERVAL, embargo_train_indices
-from data.dataset import build_basket_bundle, split_at_indices, split_at_ns
+from data.dataset import build_basket_bundle, split_at_indices, split_at_ns, train_window_at_indices
 from data.dataset import (
     LazyMultiHorizonDataset,
     apply_norm_to_bundle,
@@ -585,11 +587,25 @@ def main():
         meta["basket"]["member_norm_stats"] = member_norm_stats
         meta["split_at"] = SPLIT_AT
         meta["split_at_ns"] = int(basket_split_ns)
-    elif SPLIT_AT:
-        sys.exit("SPLIT_AT is honoured only with BASKET=1; unset it or set BASKET=1.")
+    elif SPLIT_AT and not TRAIN_END_AT:
+        sys.exit("SPLIT_AT is honoured only with BASKET=1 (X28) or with TRAIN_END_AT (X29); "
+                 "unset it or set one of them.")
     else:
         meta["basket"] = None
-        meta["split_at"] = None
+        meta["split_at"] = SPLIT_AT or None
+    # X29 (NEXT_TRAINING_PLAN §2): the three-timestamp split. Refusals first, before any
+    # index is built — a half-set or mixed configuration must not train.
+    window_at = bool(TRAIN_END_AT or TRAIN_MATCH_AT)
+    if window_at:
+        if BASKET:
+            sys.exit("TRAIN_END_AT / TRAIN_MATCH_AT are not registered with BASKET=1 "
+                     "(NEXT_TRAINING_PLAN §2 X29).")
+        if not SPLIT_AT or not TRAIN_END_AT:
+            sys.exit("the train_window_at split needs SPLIT_AT and TRAIN_END_AT "
+                     "(TRAIN_MATCH_AT is optional) — NEXT_TRAINING_PLAN §2 X29.")
+        if SPLIT_EMBARGO or VAL_OFFSET or TRAIN_FRACTION or args.val_offset or args.train_frac:
+            sys.exit("the train_window_at split is registered without SPLIT_EMBARGO or fold "
+                     "variables (NEXT_TRAINING_PLAN §2 X29).")
 
     n = bundle.n_samples
     if n < 50:
@@ -619,6 +635,19 @@ def main():
         split_kind = "split_at"
         if tr_idx.shape[0] == 0 or va_idx.shape[0] == 0:
             sys.exit(f"SPLIT_AT={SPLIT_AT} leaves an empty side on the basket samples.")
+    elif window_at:
+        try:
+            tr_idx, va_idx, window_info = train_window_at_indices(
+                bundle.times, split_at_ns(SPLIT_AT), split_at_ns(TRAIN_END_AT),
+                split_at_ns(TRAIN_MATCH_AT) if TRAIN_MATCH_AT else None,
+            )
+        except ValueError as e:
+            sys.exit(f"{e} (SPLIT_AT={SPLIT_AT} TRAIN_END_AT={TRAIN_END_AT} "
+                     f"TRAIN_MATCH_AT={TRAIN_MATCH_AT or '-'}).")
+        split_kind = "train_window_at"
+        if tr_idx.shape[0] == 0 or va_idx.shape[0] == 0:
+            sys.exit(f"SPLIT_AT={SPLIT_AT} TRAIN_END_AT={TRAIN_END_AT} "
+                     f"TRAIN_MATCH_AT={TRAIN_MATCH_AT or '-'} leaves an empty side.")
     elif val_offset > 0.0 or train_frac > 0.0:
         tr_idx, va_idx = time_split_indices_window(
             bundle.times, val_frac, val_offset, train_frac
@@ -672,9 +701,19 @@ def main():
           f"({'open interest as of the bar close' if OI_JOIN_AT_CLOSE else 'open interest as of the bar open — legacy'})")
     t_tr = bundle.times[tr_idx]
     t_va = bundle.times[va_idx]
+    if split_kind == "train_window_at":
+        # one line, so an acceptance diff reads the whole split: the three stamps, N, both
+        # counts, the gap, both ranges (NEXT_TRAINING_PLAN §2 X29, prerequisite 2)
+        _split_knobs = (
+            f"split_at={SPLIT_AT} train_end_at={TRAIN_END_AT} "
+            f"train_match_at={TRAIN_MATCH_AT or '-'} "
+            f"match_n={window_info['match_n'] if window_info['match_n'] is not None else '-'} "
+            f"gap_samples={window_info['gap_samples']}"
+        )
+    else:
+        _split_knobs = f"val_frac={val_frac} val_offset={val_offset} train_frac={train_frac}"
     print(
-        f"Split {split_kind} | val_frac={val_frac} val_offset={val_offset} "
-        f"train_frac={train_frac} | "
+        f"Split {split_kind} | {_split_knobs} | "
         f"train={tr_idx.shape[0]} val={va_idx.shape[0]} | "
         f"train [{_ns_to_iso(int(t_tr.min()))} → {_ns_to_iso(int(t_tr.max()))}] | "
         f"val [{_ns_to_iso(int(t_va.min()))} → {_ns_to_iso(int(t_va.max()))}]"
@@ -695,6 +734,9 @@ def main():
     meta["val_offset"] = val_offset
     meta["train_fraction"] = train_frac
     meta["split"] = split_kind
+    meta["train_end_at"] = TRAIN_END_AT or None
+    meta["train_match_at"] = TRAIN_MATCH_AT or None
+    meta["train_match_n"] = window_info["match_n"] if split_kind == "train_window_at" else None
     # The launcher's run id, so a checkpoint carries the identity its serving constants
     # are later bound to (M3_PROTOCOL §9.5). Absent on a local run.
     meta["run_id"] = os.environ.get("RUN_ID")
