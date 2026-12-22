@@ -20080,7 +20080,7 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
                 added to `tradfi.KR_HOLIDAYS` with R110's code checked against the change (R120's Result (i)).
 ```
 
-### R122 — DRAFT 2026-12-22, NOT REGISTERED (decision EA2's audit; it waits for Vadim's word on this text — that word is also the AMENDMENT its second line names): a perpetual one hour from its settlement trades 50 bps or more from the index it will be settled at — is the gap paid? The exploration read on the delistings before F6
+### R122 — REGISTERED 2026-12-22 08:27 UTC on Vadim's "Yes go" (the question put to him: register R122 as drafted, then code it and run the one read; change it; or hold) — the text as drafted 2026-12-22 (commit 465571b), not a character of the block changed; his word is the AMENDMENT its second line names; before any code of it and before any return, index path after the entry bar or settlement price of these rows is read (decision EA2's audit; read —): a perpetual one hour from its settlement trades 50 bps or more from the index it will be settled at — is the gap paid? The exploration read on the delistings before F6
 
 ```
  Question:      The exchange settles a delisted perpetual at the average of its index over the last 30 minutes, and lets
