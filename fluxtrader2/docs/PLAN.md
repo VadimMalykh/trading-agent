@@ -1519,7 +1519,19 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision EC (2026-12-22 08:05 UTC) — "So what's next?" after R121's registration — DECIDED the same minute: Vadim's "Yes go as recommended".** The recommendation put to him, in order: (1) "push" — main pushed 2026-12-22 (the commits 55f4b98 … this one); (2) the next research line is **EA2's audit** (decision EA's block: a delisted perpetual's last hours — label-free, the kill rule written there and NOT changed: new positions refused in the last hour, or a median absolute distance of the perpetual from its index under 30 bps at one hour before the settlement → dead, recorded and closed; otherwise a registration is drafted for his word), in a fresh session; (3) R121's code in its own session, any day before March. EA3 (a venue with no fee) waits for his word on trading anywhere but Binance; EA4 and EA5 are not taken. Nothing was run for EA2 in this session.
+**Decision EC (2026-12-22 08:05 UTC) — "So what's next?" after R121's registration — DECIDED the same minute: Vadim's "Yes go as recommended".** The recommendation put to him, in order: (1) "push" — main pushed 2026-12-22 (the commits 55f4b98 … this one); (2) the next research line is **EA2's audit** (decision EA's block: a delisted perpetual's last hours — label-free, the kill rule written there and NOT changed: new positions refused in the last hour, or a median absolute distance of the perpetual from its index under 30 bps at one hour before the settlement → dead, recorded and closed; otherwise a registration is drafted for his word), in a fresh session; (3) R121's code in its own session, any day before March. EA3 (a venue with no fee) waits for his word on trading anywhere but Binance; EA4 and EA5 are not taken. Nothing was run for EA2 before this line; his second "Yes go as recommended" (≈ 08:07 UTC) was read as the word to start it here — the audit's block is above.
+
+**EA2's audit, DONE 2026-12-22 (≈ 08:08 → 08:19 UTC, the same session after all — Vadim's second "Yes go as recommended"; the work VM stopped after) — NOT dead by the rule written in decision EA; R122 is DRAFTED in §8 for his word, nothing of a return read.** Scripts committed before they ran: `scripts/ea2_delist_rules.py` (step (a), text only) and `scripts/ea2_delist_audit.py` (step (b)). Files, md5 equal on the VM and the laptop: `output/delist/rules.csv` a3565489…, `audit_rows.csv` ff51d529…, `audit.json` e23c6b3f…, `output/logs/ea2_delist_audit.log` 86fdeb45…, the FAQ's text `data/raw/external/binance_tradfi_rules/faq_delisting_futures_dd60df_20261222.txt` 58ff48f7…; on the VM only: the 30 notices' bodies and 75 monthly index files (12 MB, `data/raw/external/binance_delist/`).
+
+- **(ccxxxiii) The rule, the exchange's own words.** The FAQ "Delisting of Futures Contracts": "The settlement price will be calculated as the average of the price index every second over the last 30 minutes before delisting"; in those 30 minutes the mark price is that same average; "Starting 30 minutes before trading suspension, you are not allowed to place new non-reduce only orders"; the settlement is charged the taker fee. The 30 notices behind the 72 frozen `perp_delist` rows: settlement at 09:00 UTC in all but a handful (09:30, 10:00, three same-day ones), new positions refused from T − 30 min in every notice but one (2026-02-05, RVV and YALA: from T − 60 min). Since 2025 the notices add: in the final hour the insurance fund is not used, a liquidation is one immediate-or-cancel order and the rest is auto-deleveraged. **So one hour before the settlement a position can still be opened, and it is closed by rule at a price that is the index's — the first line of the kill rule ("new positions refused in the last hour") read by its purpose does not fire; by its letter the last half hour is shut. Said, not decided here: the second line is the one with a number.**
+- **(ccxxxiv) The count (label-free: the perpetual's 5m close over the index's 5m close at ONE bar per horizon, volumes; no return, no index path to the settlement, nothing from 2026-09-15).** 72 rows; the settlement time checks against the last traded bar's stamp within 10 minutes on 67 (out: ANT, CTK, DGB — the slice has no bar of April 2024; OMG — bars trade six days past its stated time; SLERF — the parsed time was the leverage change's, its settlement is 2025-10-20 09:00). The absolute gap, traded bars only, q25 / q50 / q75 / q90 in bps: **24 h before: 12 / 26 / 64 / 115 (n 69); 4 h: 27 / 57 / 119 / 236; 2 h: 27 / 55 / 131 / 200; 1 h: 23 / 60 / 117 / 284 (n 67); 35 min: 21 / 50 / 165 / 375; 10 min (after the refusal): 32 / 131 / 385 / 1,333.** The sign: the perpetual is ABOVE its index in 63 % of the rows at 1 h (signed mean +54, median +24) — the dying contract is squeezed up, not dumped. **The rule's line: the median absolute gap at 1 h is 60 bps against 30 → NOT dead.**
+- **(ccxxxv) What a registration would hold (counted on the pulled table).** Rows a position could be opened on at T − 1 h (the notice out, the refusal at T − 30 min, the time checked): 63 on 26 settlement dates (2024: 17, 2025: 22, 2026: 24). With a gap of 50 bps or more: **34 on 17 dates** — 23 above the index, 11 below; mean gap 170, median 104; **31 of the 34 since 2025-09** (the earlier contracts sat within 30 bps). At 30: 42 on 21 dates; at 100: 17 on 10. Dollars traded in the hour before T − 1 h: 116 K / 467 K / 4.6 M (q10 / q50 / q90). The gap persists: its sign at 2 h and at 1 h agrees on 75 % of the rows, at 1 h and 35 min on 83 %.
+- **(ccxxxvi) What is not known — and it is the whole question.** Whether the gap is PAID: the settlement is the index's average, so a seller of a perpetual 100 bps over its index keeps 100 only if the index does not climb to the perpetual in that hour. The audit did not read the index after the entry bar. Also unread: the spread and depth of a contract in its last hour (the candle proxy is a weekday fit on the twelve); the entry's fill. **And the size is small whatever the read says:** ≈ 14 positions a year at this threshold, an hour that trades ≈ 0.5 M dollars — at 10,000 to 30,000 USDT a position and a net of one percent that is a few thousand USDT a year. It would be a first cleared line with a mechanism written in the exchange's rules, not a business.
+- **(ccxxxvii) A sentence in its way, found by re-reading the closing clauses before drafting.** R113's Licenses line: "Whatever the verdict: NO variant on these rows — no other entry bar, hold, benchmark, kind or subset as a gate … the perpetual's own delisting stays a described row"; R114's: "no variant on F5's rows". Both asked the drift after the NOTICE and their cells stop before the settlement day begins — no bar of a settlement day entered any number of theirs — but by the letter a gate on these rows at another entry bar is what they forbid. R122's second line is therefore an AMENDMENT in R110's form: his word on the text is the yes, for this one block.
+
+*Said about this block: (ccxxxiii) is the files' text, quoted; (ccxxxiv)–(ccxxxv) are the audit's own numbers; the yearly size in (ccxxxvi) is this block's estimate. The rule of decision EA was applied as written; its first line's two readings are said above and left to him.*
+
+*Needed from Vadim (fluxtrader2):* **"register R122"** (the draft in §8 — the word is also the amendment of R113's and R114's sentences; then the code, the planted tests and ONE read, ≈ 10 VM minutes), edits, or **"hold"** (the line is parked with the audit's numbers; nothing read).
 
 **Decision EB (2026-12-22, written 07:46 UTC) — R120 was read once: NOT DETECTABLE, with the weekend's sign and size (§8 "R120 — Result"). Its Licenses line leaves one thing to Vadim: are the Asian stock perpetuals' nights inside F6 asked in April, once, as their own exploration-and-confirmation? — DECIDED 2026-12-22 ≈ 07:48 UTC: Vadim's "go EB1". The audit is DONE the same hour ("EB1's audit" below, (ccxxix)–(ccxxxii)) and R121 is DRAFTED in §8, NOT registered: it waits for his word on its text, and that word is also the amendment of R108's sentence the draft names. — **R121 REGISTERED 2026-12-22 08:00 UTC on his "Yes go" (commit b7685eb, the heading alone); R108's sentence stands again, whole.**
 
@@ -20066,6 +20078,79 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
                 the floor as a parameter, the two-step read with C locked behind E's line), planted tests, the full suite;
                 the session's step after `f6_r110`, its fetch R110's into the same kind of root. Before it: 2026-07-17
                 added to `tradfi.KR_HOLIDAYS` with R110's code checked against the change (R120's Result (i)).
+```
+
+### R122 — DRAFT 2026-12-22, NOT REGISTERED (decision EA2's audit; it waits for Vadim's word on this text — that word is also the AMENDMENT its second line names): a perpetual one hour from its settlement trades 50 bps or more from the index it will be settled at — is the gap paid? The exploration read on the delistings before F6
+
+```
+ Question:      The exchange settles a delisted perpetual at the average of its index over the last 30 minutes, and lets
+                positions be opened until 30 minutes before. An hour before, half of these contracts trade more than 60 bps
+                from that index. In plain words: if we sell the ones above their index and buy the ones below, an hour
+                before the end, and let the exchange settle us — do we keep the gap after fees and the spread, or does the
+                index walk to the perpetual in that hour?
+ AMENDMENT:     asked by decision EA2's audit (PLAN P8, (ccxxxvii)); Vadim's word on THIS text is the explicit yes. What it
+                sets aside, for this one block: R113's "NO variant on these rows — no other entry bar, hold, benchmark, kind
+                or subset as a gate … the perpetual's own delisting stays a described row" and R114's "no variant on F5's
+                rows". Why it can: both asked the drift after the NOTICE; their cells end before the settlement day begins
+                and no bar of a settlement day entered any number of theirs; this block reads the last hour only, against a
+                price fixed by the exchange's rule. After this block both sentences stand again, whole.
+ Hindsight:     the audit of 2026-12-22 is SEEN: the gap's size and sign at 24 h … 10 min before the settlement on these very
+                rows, the volumes, the count at each threshold — the threshold 50 and the hour were chosen knowing them
+                (34 rows pass, 31 of them since 2025-09). NOT seen by anyone: the index after the entry bar, the settlement
+                price, any return. R113 (CLEARS) and R114 (NOT CONFIRMED) are known; they sold at the notice.
+ Folds:         every row's settlement is before 2026-09-15 — F2 … F5, one sample, no fold of its own. Nothing from
+                2026-09-15 on is read (asserted).
+ Cells:         the 72 `perp_delist` rows of `ft2/notices_f14.csv` (md5 aa140c9e…) and `ft2/notices_f5.csv` (9e950052…).
+                T = the time among the notice's stated times nearest to the end of the contract's last traded 5m bar, and
+                within 10 minutes of it — else the row is out. A row enters if also: the notice was released before
+                T − 65 min; the notice refuses new positions from T − 30 min or later; the perpetual's bar that ends at
+                T − 60 min and the one that ends at T − 55 min traded; the index has its bars at both and at the six bars
+                of [T − 30 min, T). Out by these lines, named before any statistic (expected: ANT, CTK, DGB, OMG; PORT3,
+                AIA; RVV, YALA — 64 enter).
+ Feature:       gap = the perpetual's close over the index's close, minus one, at the 5m bar that ends at T − 60 min — the
+                audit's `gap_1h` (validity (1)).
+ Rule:          |gap| ≥ 50 bps → a position of 10,000 USDT: SELL the perpetual if gap > 0, BUY if gap < 0; in at the close
+                of the NEXT bar (the one that ends at T − 55 min); held to the settlement. The settlement price S = the mean
+                of (open + high + low + close) / 4 of the index's six 5m bars of [T − 30 min, T) — the rule's 1,800-second
+                average, approximated. Return = side × (S / entry − 1). Expected: ≈ 34 positions on ≈ 17 dates.
+ Pricing:       a taker in: 5 bps; the settlement's fee: 5 bps (the FAQ: "the same as the taker fee"). ONE leg of half-spread
+                and impact at 10,000 (the settlement has none): the candle proxy on the name's own bars of the UTC day
+                (`tradfi.cost_rows`, CY1's coefficients — a fit on the twelve, of unknown bias on a contract in its last
+                hour; said, not corrected). Funding stamped in (entry, T]: counted when it is a COST to the position, not
+                when it is a receipt. Rows printed: gross, net of fees, net of all.
+ Statistic:     M = the mean net-of-all return a position. t_d = the mean of the settlement-date means over their standard
+                error. p = one-sided, from 2,000 draws flipping the sign of each date's mean net return. The MDE (2.8 × the
+                date standard error) printed BEFORE M.
+ Bar:           CLEARS: M > 0, t_d ≥ 2.0, p ≤ 0.05, and the gross mean positive in both halves of the positions by date.
+                UNDER THE BAR: the gross mean passes t_d ≥ 2.0 and M ≤ 0. Otherwise NOT DETECTABLE, the MDE beside it.
+ Described:     no gate — the sells and the buys apart; before and from 2025-09; thresholds 30 and 100; the entry at the
+                bar that ends at T − 35 min (the last before the refusal) and at T − 2 h; the SHARE of the gap that is
+                kept (the mean return over the mean gap) and the index's own move from entry to S, by side — does the index
+                go to the perpetual; the perpetual's worst traded price against the position between entry and T (how far
+                a seller is squeezed before he is paid — the 10-minute gaps of the audit reach +9,497 bps), and how many
+                positions it would have closed at 2× and 5× leverage if the LAST price liquidated (it is the mark that
+                does, and the mark is the index's average in the last 30 minutes); all funding, receipts included; a
+                position of 1 % of the dollars traded in the hour before the entry.
+ Validity:      (0) the tree clean, the commit printed; (1) the feature equals `output/delist/audit_rows.csv`'s `gap_1h`
+                (md5 ff51d529…) to 1e-9 on every row both hold (SLERF's T differs and is named); (2) no bar from 2026-09-15
+                (asserted); (3) the rows out and their reason printed before M; (4) every position has its cost row, and
+                the funding file holds the name on both sides of the hold — a hole voids the run, it is never read as zero;
+                (5) the planted tests green — the T rule, the cut at the feature bar, the settlement average, a planted gap
+                that is paid clears and one the index walks to does not.
+ Expectation:   prior that it CLEARS: one in four. If the gap were paid whole the gross would be ≈ 170 bps a position and
+                the costs ≈ 30 … 50; but an hour of a dying token's index moves by a few hundred bps, on 17 dates — a net
+                under ≈ 150 will not be seen (this block's guess; the MDE is printed). The likeliest way to fail: the index
+                follows the perpetual (the contract is squeezed because its spot is being bought). Whatever it says, the
+                line is small: ≈ 14 positions a year into an hour that trades ≈ 0.5 M dollars.
+ Licenses:      CLEARS → ONE confirmation sentence on the perpetuals delisted inside F6 (their count unknown), drafted for
+                his word in R110's form before 2027-04-01, and a note on what a paper trade of the next delisting would
+                need (the fill in the last hour is the unmeasured part). Anything else → PARKED in §7. Either way NO variant
+                on these rows: no other hour, threshold, side, size, settlement proxy or cost as a gate, and no described
+                row is a candidate.
+ Code:          `ft2 delist read` (a new small module, `ft2/delist.py`: the T rule, the feature, the settlement average,
+                the book, the statistic), planted tests, the full suite; ONE read on the work VM, ≈ 10 minutes; the index
+                files are on the VM (`data/raw/external/binance_delist/`, fetched by the audit), SLERF's month to be
+                checked there before the run.
 ```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
