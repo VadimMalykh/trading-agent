@@ -20484,7 +20484,7 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 - **Each row** carries positions, weekends, the means a position (gross, net of fee, net of all), the weekend standard error of the net, its t and the gross's t — no word.
 - **In the F6 session:** nothing to add to the launch line unless R110 voids. The step's fetch is ≈ 5,000 small files (R123's 2,419 took 18 minutes). Files to bring down: `output/tradfi/r110x/{read.json,counts.json,cells.parquet}`, `output/logs/f6_r110x.log`.
 
-**R110 — AMENDMENT (the funding count before M) — DRAFT 2026-12-22 for Vadim's word (decision EF2-a); NOT registered, NOT coded. R110's own block is not edited by a character; this adds one validity line to it.**
+**R110 — AMENDMENT (the funding count before M) — REGISTERED 2026-12-22 15:22 UTC on Vadim's "ok, register" (the question put to him: "register" as drafted — recommended — / changes / "drop it"; decision EF2-a before it) — the text as drafted 2026-12-22 (commit d95007d), not a character of the block below changed; before any code of it. R110's own block is not edited by a character; this adds one validity line to it.**
 
 > *Why:* R110's `price` sums the settlements stamped inside a position's hold and gives 0.0 to a name with no funding rows; `tradfi confirm` counts funding nowhere (written 2026-12-06; the lesson — a hole is read as zero — is R113's, 2026-12-09). A hole in an F6 member's funding file would enter R110's M unseen. The size is small (on R109's sample funding is about 1 of the 18 bps between gross and net); the purpose is that the one gate that cleared before April is not read with a silent zero in it.
 >
