@@ -1519,6 +1519,30 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
+**Decision EF (2026-12-22, written ≈ 11:55 UTC) — OPEN. The draft owed by EE1-a is written; reading R110's code for it found one gap in R110's own step. Two questions, each his. (R121's half E is locked by its code until 2026-12-23 00:30 UTC and needs no word.)**
+
+(ccxxxviii) *What happened since EE.* §8 now carries "R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — DRAFT" under R123's Result. Nothing was fetched, opened or run for it; the counts in it come from the exchange's contract list saved 2026-12-22 (215 US stock perpetuals quoted in USDT: R109's 29, R123's 126, 60 listed since).
+
+**(1) The thin US stock names in April: is the draft the text to register?**
+
+*Known:* R123's comeback on names outside the list is priced at prints nobody could take (median entry bar 2,116 USD against a 10,000 order). The recorder has the real quote and the size at the touch for every name since 2026-11-17 — 17 of F6's 26 weekends. *Not known:* that width and that size; nothing of these names on an F6 day has been looked at. *Three things the draft does that EE1-a did not spell out — say if any is not wanted:* (i) it names R110's own closing line ("no other … group … on them") beside R108's sentence, because these rows ARE another group on the same weekends, asked for before the first look; (ii) a row for the STANDING quote — the recorder writes only when the quote changes, so a quiet name has no row inside a 5-minute bar and R110's pricing would fall back to the proxy on exactly the legs the question is about; (iii) a row that splits the positions by the size shown at the touch (known when the order is sent), described, not a candidate.
+
+- **EF1-a (recommended) — "register as drafted".** The heading loses "DRAFT", the code follows in the same session (one section, planted tests, a soft chain step after `f6_r121`). *Consequence:* April prints, beside R110's verdict, whether the comeback is in the unlisted names on new weeks and what it would have cost to cross their quote — no gate to pass or fail.
+- **EF1-b — register with changes** (name the rows to drop or add).
+- **EF1-c — hold; R110 alone in April.** *Consequence:* nothing is lost before 2027-04-01; after R110 is read the rows can no longer be written cleanly.
+
+**(2) R110's gate would read a missing funding row as zero — add a count before its number?**
+
+*Known:* `price` sums the settlements stamped inside the hold and gives 0.0 to a name with no rows; `tradfi confirm` counts funding nowhere (written 2026-12-06, three days before R113 taught the lesson). The size is small — on R109's sample fee, legs and hedge are 17 of the 18 bps between gross and net, funding about 1 — against a bar near 30. *Not known:* whether any F6 member's funding file has a hole; it is fetched only in the session.
+
+- **EF2-a (recommended) — one counts-only line in R110's step, before M:** a position whose name fails R121's AMENDMENT 2 (iii) clause (a stamp within one funding interval before the entry, none due inside the hold missing) is counted; if any, the name's settlements are fetched by the exchange's `fundingRate` call cut at F6's end and counted again; a position still failing STOPS the step before M (exit 3, nothing spent) for a person's word. It is a second amendment of R110 — a validity line (5), no word of its question, cells, pricing or bar changed. *Consequence:* a hole can never enter the one gate that cleared before April unseen.
+- **EF2-b — print the count only, never stop.** *Consequence:* the gate is read as registered to the letter; a hole is visible in the Result and not repaired.
+- **EF2-c — leave R110's step as it is.**
+
+*Recommendation: EF1-a and EF2-a.*
+
+*Needed from Vadim (fluxtrader2):* **"EF1-a"** / "EF1-b …" / "EF1-c", and **"EF2-a"** / "EF2-b" / "EF2-c".
+
 **Decision EE (2026-12-22, written ≈ 10:45 UTC) — R123 was read once: REPLICATES, on bars too thin for its order; and R121's first half can be read tomorrow, not on 2027-01-01 — **DECIDED 2026-12-22 10:47 UTC: Vadim's "Yes go, then handover" to the question put to him — "Shall I record EE1-a, and write and commit R121's Amendment 2 as drafted (EE2-a), then code it and read R121's first half once on the work VM from 12-23?" — = EE1-a and EE2-a.** AMENDMENT 2 is in §8 under AMENDMENT 1 (the draft below, word for word); EE1-a's amendment of R110 for the names outside F6's list is OWED as a draft for his word before April. As written: two questions, each his.**
 
 (ccxxxvii) *What happened since ED.* On his "Go ED3 and with R123' as drafted": R123 REGISTERED 10:07 (the heading alone), R121's AMENDMENT 1 committed 10:08, R123's code after both (`wfetch | wcheck | wread`, 9 planted tests, the suite 720 passed), the fetch on the work VM (126 names, 18 minutes, nothing at or after 2026-09-15), the label-free check, ONE read at 10:35 — §8 "R123 — Result". **R109's rule, not a token changed, on 106 names it had never seen: net +63.5 bps a position, t 7.29, 418 positions, positive on every one of 17 weekends (R109: +72.4, t 3.35, 156).** A table made after the read says what that is worth: the entry bar of the median position traded 2,116 USD — the order is 10,000 — against 318,988 for R109's names.
@@ -20364,6 +20388,88 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 **What it says, and what it does not.** *It says* the comeback belongs to the kind, not to 29 names: on 106 names nobody had looked at, the weekend's own move comes back at the reopening with R109's sign on every weekend, R109's size (+106 gross against +90) and a rank correlation of −0.7. The registration's prior was one in three and its noise range 12 … 22 bps; the weekend standard error came out at 9.2 — under the range (the positions of a weekend are less alike than the range's lower end assumed). *It does not say money.* (1) The registered price is the last print of a 5-minute bar plus a proxy of 11.8 bps a leg, and **in seven of ten positions the entry bar traded less than the order itself** (median 2,116 USD against 10,000): nobody takes that size at that print. Where both bars did trade the order's size the number is the same (+69 net on 105 positions) — a cut made after the read, by a volume not known before the order, on a quarter of the sample. (2) The weekends are R109's own 18: whether it holds on other weeks is R110's question in April, unchanged. (3) Survivors only; (4) the real weekend width of these names was never measured (the recorder starts 2026-11-17). In one line: **the phenomenon is confirmed across names; the capacity is where R109 found it — the listed names, whose entry bars trade ≈ 300,000 USD.**
 
 **By the Licenses line:** nothing is traded; R110 is read in April exactly as registered, not a word of it changed; these cells are SPENT for this rule — no other lead, exit, fifth, beta, group, size, side or cost on them, and no described row (the fills table included) is a candidate. Never re-run `ft2 tradfi wread`. The ONE decision the line hands to Vadim — F6's weekends of the EQUITY names outside F6's list — is decision EE (1).
+
+**R110 — AMENDMENT (the EQUITY names outside F6's list, described rows only) — DRAFT 2026-12-22 for Vadim's word (decision EE1-a; decision EF (1)); NOT registered, NOT coded; no bar, quote or funding row of any US stock perpetual on an F6 day fetched or read, the recorder's files not opened for them. R110's own block above is not edited by a character.**
+
+```
+ Question:      R123 found the weekend comeback on 106 US stock perpetuals the screener had never listed (+63.5 bps a position
+                net, t 7.29) — at the last print of bars that mostly traded less than the order. In plain words: on F6's 26
+                weekends, on the US stock perpetuals F6's list does NOT hold, is the comeback there again — and, on the 17
+                weekends the recorder holds, how wide was the quote and how much stood at the touch when the order would
+                have crossed? It asks "can these names be traded at all", not "does it pay".
+ What it is:    DESCRIBED rows. No gate, no bar, no verdict word, no ledger row, nothing licensed.
+ AMENDMENT:     asked by decision EE1-a (Vadim's "Yes go, then handover", 2026-12-22); his word on THIS text is the explicit
+                yes. Two sentences are in its way, named whole:
+                R108: "After this block: NOTHING further on F6's cells or days, by anyone's word, before F6 is read." — set
+                aside for this one block. These rows read nothing before F6 is read; they are WRITTEN before, the only time
+                they can be written cleanly. Why it can: these names are in none of F6's cells, lists, forecasts or books
+                and in none of R110's or R121's cells; no number of this block enters any of F6's sentences, R110's gate
+                or R121's. After this block R108's sentence stands again, whole.
+                R110's Licenses line: "Either way F6's weekends are SPENT for this rule: no other lead, exit, fifth, beta,
+                group, size or cost on them." — said plainly: this IS another group on the same weekends. It is asked for
+                before R110 is read, not after; R110's "them" are its own cells (the EQUITY rows of F6's file) and these
+                are other names; Vadim's word on this text is the reading (R123's Record line did the same with R109's).
+                NOT touched: R110's cells, pricing, statistic, bar, ledger row and Licenses; R121 and its two amendments;
+                F6's six gates and their 2.39; R104's, R106's, R108's rows; the session's order up to R121's step.
+ Hindsight:     SEEN: R109 and R123 whole, the table made after R123's read among them (7 of 10 entry bars traded less than
+                the order) — that table is why the touch's size is a row here. Taken from it: rows to print, nothing else —
+                no floor, no cut and no size is a condition of entry. NOT seen: anything of these names on an F6 day.
+ Fold:          R110's 26 weekends (Saturdays 2026-09-19 … 2027-03-13, `tradfi.closures`), 17 of them the recorder's.
+ Cells:         the names: the rows of the exchange's contract list as saved 2026-12-22 (md5 d26aff04…) or as it answers in
+                the session — contract type TRADIFI_PERPETUAL, underlying type exactly EQUITY, quote USDT, whatever the
+                status — that are NOT in `ft2/f6_contract_types.csv`, trading at least a day before the closure. On
+                2026-12-22 the list holds 215 such contracts (R109's 29, R123's 126, 60 listed since); how many F6's file
+                takes is known in April. A contract delisted before 2026-12-22 is in neither list (survivors, as R123).
+                × the 26 weekends. A cell enters as in R123 (`w_cells`: R109's `build_cells` and R123's volume line —
+                traded in the entry bar and in exit (A)'s bar, dropped BEFORE the feature). R110's names are in no number
+                of this block: not cells, not among "the others". The names and the counts are printed before any bar.
+ Feature, Rule: R109's, by its own functions, as R123 called them: T1 = the reopening − 2 h; n ≥ 10 cells a weekend, a
+                fifth sold and a fifth bought, 10,000 USDT; out at the close of the bar that opens at the reopening + 1 h.
+ Pricing:       R110's (`price110`), not a token changed: a taker 5 bps a side; a leg's half-spread the median quote
+                stamped inside its bar on the recorder's weekends, R109's proxy row before and where the bar has no quote;
+                impact the proxy's throughout; the hedge 2 × |beta| × the others' mean quoted half-spread, else 4 bps;
+                funding settled inside the hold.
+ Rows printed:  each with positions, weekends, the mean, the weekend standard error and t_w — numbers, no word:
+                (1) book (A) on the 26 weekends: gross, net of fee, net of all; R123's (+106.2 / +96.2 / +63.5) and R110's
+                    own rows beside — groups side by side, never pooled into one statistic;
+                (2) the 17 recorder weekends alone and the 9 before; the holiday weekends apart; the book WITHOUT the hedge
+                    (k long, k short); R123's 126 names against the names listed after R109's weekends;
+                (3) a leg on a recorder weekend, entry and exit apart: the share with a quote stamped inside the bar; the
+                    quoted half-spread (25 % / median / 75 %); the USD at the touch on the side the order takes (the same
+                    three); the share of legs whose touch held under 10,000 USDT, and under 1,000;
+                (4) the STANDING quote: the recorder writes a row only when the exchange's stamp of the quote changes, so a
+                    quiet name has no row inside a 5-minute bar. For such a leg: the last row polled before the bar's close
+                    and not before the weekend's window (entry − 30 min) — its age, its half-spread, its touch; and row (1)'s
+                    net of all with the standing quote in place of the proxy;
+                (5) the dollars traded in the entry bar and in exit (A)'s bar (the definitions of `scripts/r123_fills.py`):
+                    quartiles, the share under the order;
+                (6) on the recorder's weekends, the positions whose two legs BOTH showed 10,000 USDT or more at the touch
+                    (a size known when the order is sent — unlike (5)'s bar volume) against the rest: counts and row (1).
+ Validity:      (0) the tree clean, the commit printed; (1) the path on R109's 29 names and bars returns its gross of book
+                (A), +90.506, to 1e-6 before any of these names is priced (R123's check); (2) R110's FAQ word holds here
+                too: weekends from a dated rule change are printed apart; (3) the bars and the funding fetched in the
+                session only, AFTER R110's row is in the ledger (or R110 voided, by a person's word in the launch line),
+                into this block's own root: monthly 5m files 2026-08 … 2027-02, daily files 2027-03-01 … 15, funding months
+                2026-09 … 2027-02, and March's settlements to 2027-03-16 00:00 UTC by the exchange's `fundingRate` call
+                (R123's September form) — no file of a day at or after 2027-03-16 is asked for (counted: 0); (4) funding is
+                never read as zero: a plan row whose name has no stamp within one funding interval before the entry, or
+                misses a stamp due inside the hold (R121's AMENDMENT 2 (iii)), is dropped BEFORE the feature and counted;
+                (5) before any return, a counts-only print: the names with bars, the plan rows dropped by the volume line
+                and by (4), the cells and positions a weekend, the legs with a quote. A failure voids this block alone.
+ Read:          ONCE, a soft step after `f6_r121` in `scripts/r91_chain.sh read`, whatever that step's line; refused when
+                its own `read.json` exists.
+ Expectation:   the gross is likelier there than not: R123 was +106 on every one of 17 weekends, though those were R109's
+                own weeks — two in three that row (1)'s gross has t_w ≥ 2. Its noise, from R123's own Result: a weekend
+                standard error of 9.2 bps on 17 weekends, so 7 … 9 on 26 if a weekend looks like R123's. The quoted width
+                and the touch of these names on a Sunday evening: UNKNOWN — never measured, no number offered. The
+                likeliest picture: a gross comeback, and a touch under the order's size on most legs.
+ Licenses:      NOTHING. No order, no paper book, no word of R110's line or of its Licenses changed, whatever these rows
+                show. These cells are SPENT for this rule: no other lead, exit, fifth, beta, group, size, side, floor or
+                cost on them, and no row is a candidate. What can follow is one decision for Vadim — whether a rule with a
+                touch-size line is registered on F7's weekends, these rows named as its hindsight — and nothing before it.
+ Code:          after his word, before 2027-04-01: one section at the end of `ft2/tradfi.py` (`ft2 tradfi xread`; `w_volume`,
+                `build_cells`, `price110`, `sides`, `book` and `n_fund_ok` called as they are), planted tests, the soft chain step.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
