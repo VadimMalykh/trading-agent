@@ -1519,7 +1519,7 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision EA (2026-12-22) — the modelling brainstorm Vadim asked for ("Let's go with brainstorm", after "Fluxtrader2, what's next?"): nothing is owed before April and every line of DM, DR and DW is read and closed; is there a bet left on bars in hand, or a thing that can only be started now? The record swept first (2026-12-22, read-only: §7's rows whole, §9's eighteen sources whole, decisions DW, DR, DM whole and DK's (clxx)–(clxxiii), R109's and R110's Cells / Described / Licenses / AMENDMENT lines, `ft2/tradfi.py`'s calendar; fifty-odd candidate terms grepped through PLAN, DATA and `ft2/` + `scripts/` — the hit counts in the text). Then label-free steps, none joining anything to a later price: one count of nights from the contract file's onboard dates and the code's calendar (no bar); three pages read from outside (two fetched, one refused). Nothing registered, no VM, no ledger row. — WRITTEN 2026-12-22 ≈ 07:20 UTC — OPEN, Vadim's word.**
+**Decision EA (2026-12-22) — the modelling brainstorm Vadim asked for ("Let's go with brainstorm", after "Fluxtrader2, what's next?"): nothing is owed before April and every line of DM, DR and DW is read and closed; is there a bet left on bars in hand, or a thing that can only be started now? The record swept first (2026-12-22, read-only: §7's rows whole, §9's eighteen sources whole, decisions DW, DR, DM whole and DK's (clxx)–(clxxiii), R109's and R110's Cells / Described / Licenses / AMENDMENT lines, `ft2/tradfi.py`'s calendar; fifty-odd candidate terms grepped through PLAN, DATA and `ft2/` + `scripts/` — the hit counts in the text). Then label-free steps, none joining anything to a later price: one count of nights from the contract file's onboard dates and the code's calendar (no bar); three pages read from outside (two fetched, one refused). Nothing registered, no VM, no ledger row. — WRITTEN 2026-12-22 ≈ 07:20 UTC — DECIDED 2026-12-22 ≈ 07:40 UTC: Vadim's "EA1". Done on it the same session: the stamp check and ONE label-free count on the work VM (the block's end, (ccxxiv)); R120 DRAFTED in §8 on that count and put to him — nothing of its read is coded or run before his word on the text. EA2 … EA5 not taken.**
 
 **Two words of his recorded first (2026-12-22, "Yes all above correct"):** his "DI1" of 2026-12-09 meant "DT1" (decision DT stands as decided); the reading of his 2026-12-11 word as "DV2 + the quote test's draft" stands. Both were "his to correct" and are now confirmed. And a state line: the 12-11 push hold is over — s6 ran 2026-12-12, the backlog's "No git push of main until s6 has run" is gone, main was fully on origin at this session's start (`git rev-list --count origin/main..main` = 0).
 
@@ -1543,6 +1543,10 @@ The options:
 **Needed from Vadim (fluxtrader2):** "EA1" (R120's text is then drafted and shown to him; nothing coded or read before his word on that text), "EA2", "EA3" (with the venue answer), "EA4" / "EA5", any together, or his own frame.
 
 **Said about this block (2026-12-22): drafted from a read-only sweep by Claude in one session; the clauses it quotes — DK (clxxiv) (a) and (f), R109's Cells, Described and Licenses lines, R110's AMENDMENT and Cells, DW (ccx) and (ccxiv), §7's rows, DATA's delisting counts as DK (clxxii) gives them — were read in the text today. NOT in the record, this block's own: every standard error, sd and probability of (ccxxii), the name-nights "two to three thousand", the New York clock arithmetic, every prior. Read today and new: the 56-night count, the two fetched pages (through a fetch tool's summary, the quoted fee sentence as it returned it). Not checked: that the Korean pair's 5m bars and EWYUSDT's index bars are complete on the VM for those 56 nights; whether the 12-11 count's Asian names share the Korean rule (nightly closure, order-book mode); Korean holidays beyond the two in the code; the delisting rule; Lighter's market list.**
+
+**EA1's count, DONE 2026-12-22 (the work VM ≈ 07:45 → 08:15 UTC, stopped after; label-free — every number is a move up to T1 = two hours before Seoul's open, or a stamp).**
+- **(ccxxiv) What is in hand, and the count.** *Stamps* (`output/logs/ea1_stamps.log` on the VM): SAMSUNGUSDT's, SKHYNIXUSDT's and EWYUSDT's 5m perpetual bars are whole on all 56 planned nights (every bar from the close to the exit, no volume-less bar), funding rows are there for all three, no row of `cost_daily_wide` (the proxy is built by `tradfi.cost_rows`, as R109's was); the index bars miss one night (not used by the rule). **Found beside: the VM's candle table holds these names' bars to 2026-09-30 — F6's first sixteen days sit in the September file; `tradfi._load_perp` cuts at 2026-09-15 and asserts it, and the stamp check, which did not cut, loaded those rows' timestamps and volumes and printed one thing of them: the last timestamp. No price of theirs was loaded.** *The calendar:* 2026-07-17 (Constitution Day) is listed as a public day off and is not in `tradfi.KR_HOLIDAYS`; the exchange's own list could not be read today — its eve is dropped as doubtful: 55 nights. *The count* (`scripts/ea1_night_audit.py`, committed as 43ae812 before it ran; `output/tradfi/ea1_night_audit.json` md5 bd2019b5…, `ea1_night_cells.parquet` 82fefa29…, both on the VM — the VM was stopped before the pull, they come down with the read's files): 106 cells on 53 nights have a beta (median 1.22 / 1.27 on the Korea fund). The night's move to T1: sd 441 bps, 289 at the median in size — these names move a great deal at night, and the fund with them (sd 332; the pair's raw moves correlate 0.93). **The OWN part x: sd 129 (Samsung 93, SK Hynix 158); |x| 67 at the median, 137 at the 75th percentile, 231 at the 90th, 359 at most; cells with |x| ≥ 25 / 50 / 75 / 100 / 150: 82 / 68 / 48 / 42 / 22, on 50 / 47 / 36 / 35 / 21 nights; the pair's own parts correlate 0.07 by night** (the same sign on 57 % of nights). Dollars traded close → T1: 141 million a name-night at the median, 23 at the lowest tenth. The perpetual against its index at T1: 13 bps at the median, 43 at the 90th percentile. Means: m +97, x +23 — the names rose at night through the summer.
+- **(ccxxv) What it does to EA1's arithmetic — said before the draft is read.** The own move is smaller than the weekend's (129 against 205) and the hedge is a real second leg: both legs cost ≈ 28 bps a position at 5 a side. A quarter of a 175-bps move back is ≈ 44 before costs, ≈ +15 after — under what 42 positions can see (≈ 40 … 55, this block's estimate). **The prior that the read clears falls from one in five to about one in eight; a clear needs about four tenths of the move back.** What the count adds on the other side: the market is deep, the two names' own parts are nearly independent, and R120's Licenses line lets a NOT DETECTABLE leave the Asian names' nights askable once in April as their own exploration-and-confirmation — so the read costs these 53 nights and one session, and decides whether April's sentence is a confirmation or a first look.
 
 **Decision DZ (2026-12-11, written ≈ 17:40 UTC) — R117 was read once and says RESTING PAYS (§8 "R117 — Result"). Its Licenses line puts two questions before Vadim: does October's (F7's) registration carry a resting-order sentence beside the crossing one, and is the question of a live fill test (DH3) open again? — DECIDED 2026-12-11 ≈ 19:00 UTC: Vadim's "DZ1, then handover". F7's registration, when it is written in the F6 session, states a maker sentence under R117's rule beside the taker's; DH3-no stands and its question is put to him again in that session, beside F6's reads and the recorder's fill read. Nothing is written, built or ordered before it (§7's row; the README's F6-session list). As it stood — OPEN, Vadim's word.**
 
@@ -19854,6 +19858,79 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 (h) Without the six stopped contracts: 16,933 fills (522 dropped), G +14.7 (t 1.53), N −1.5.
 
 *What it licenses.* By the Licenses line: DOES NOT CONFIRM → the line is **PARKED in §7 for good; F5 is not opened for it.** F3+F4 are SPENT for a resting order away from the touch — no other distance, anchor, exit, hold, side, cap, crowd or market cut, name cut or statistic on these cells, and the described rows (the twin's +23.1 among them) are not candidates; nothing more on F1+F2; nothing is built and no order is placed. `ft2 deepbid confirm` is never run again (the guard refuses); `output/deepbid/r119/` is never deleted. What stays from the two reads as a fact for later designs, not as a rule: the hour after a 2 % wick on a wide name is positive before costs on two disjoint samples (in the refill form +38.4 on F1+F2 and +41.6 on F3+F4; with one position a name +15.5 on F3+F4 — never computed on F1+F2), a taker's round trip takes all of the one-position number, and the loss side is the market-wide flush, which the order cannot know when it is filled.
+
+### R120 — DRAFT 2026-12-22, NOT REGISTERED (decision EA1, Vadim's "EA1"; until his word on THIS text no code of the read is written and no bar after T1 of any of these nights is read): the Korean stock pair's OWN weeknight move on its perpetual comes back when Seoul reopens — the exploration read on the 53 weeknights in hand before F6
+
+```
+ Question:      Samsung's and SK Hynix's home market is shut from 15:20 to 09:00 Seoul every night; through those hours the
+                perpetual is the only market for the stock, while the US-listed Korea fund (its perpetual: EWYUSDT) trades on
+                real prices all night. In plain words: if by two hours before Seoul's open a name has moved MORE than the
+                Korea fund's move explains, does that extra part come back by an hour after the open — enough to pay a taker
+                on both legs?
+ Hindsight:     HINDSIGHT-GENERATED. Seen before this text: the exchange's rules (P8 (clxxiv)); R109's read whole, with its
+                described row "the Korean pair's raw fade (30 cells) +115.7 (A)" — WEEKENDS, other cells; today's label-free
+                count (`scripts/ea1_night_audit.py`, commit 43ae812, run once on the work VM 2026-12-22; `output/tradfi/
+                ea1_night_audit.json` md5 bd2019b5…, `ea1_night_cells.parquet` 82fefa29…) — the spread of the move to T1, of
+                the fund's, of x, the counts by size of |x|, the pair's correlation, the betas, the dollars traded, the
+                distance from the index at T1. The threshold of the Rule (100 bps) was chosen AFTER that table — it holds
+                moves up to T1 and no outcome. The beta is a slope on past hours, the hours after earlier nights' T1 among
+                them (a co-movement, no mean). NOT seen: any bar of these two names after T1 of any weeknight in any number
+                that relates a move to a later move.
+ Folds:         none of the project's (the names begin 2026-06-02). EXPLORATION: weeknight closures from 2026-06-04 whose
+                reopening is before 2026-09-14. No ledger row. F6's days are not read, fetched or joined (the VM's candle
+                table holds these names' bars to 2026-09-30 — the loader cuts at 2026-09-15 and asserts it).
+ Cells:         the two KR_EQUITY rows of `ft2/f5_contract_types.csv` × the weeknights: Seoul trading day d (Monday …
+                Thursday) 15:20 → d + 1 09:00 Seoul, both days trading days (weekdays not in `tradfi.KR_HOLIDAYS`, and not
+                2026-07-17 — its eve is dropped as doubtful): 55 nights planned, 110 cells; a cell enters if it has a beta —
+                106 cells on 53 nights by today's count (the first two nights lack the hours) — and 5m bars of the name and
+                of EWYUSDT at T0, T1, the entry and the exit. The count that enters is printed before any statistic.
+ Feature:       T0 = d 15:20 Seoul; T1 = the reopening − 2 h (`tradfi.LEAD`, R109's). m = the name's log move T0 → T1, f =
+                EWYUSDT's over the same bars (perpetuals; bars ending at or before each). beta = the slope of the name's hourly
+                log return on EWYUSDT's over the hours that end in (T0 − 28 d, T0] and lie outside EWYUSDT's own closures, at
+                least 100 paired hours, clipped to [−4, 4]. x = m − beta · f — the night's OWN move, known at T1. All as the
+                count computed it (validity (1)).
+ Rule:          a cell with |x| ≥ 100 bps is a position: SELL the name if x > 0, BUY if x < 0, 10,000 USDT, and the opposite
+                side of EWYUSDT at beta × 10,000; entry at the close of the 5m bar that opens at T1, exit at the close of the
+                bar that opens at the reopening + 1 h (R109's exit (A)). One book. A position's hedged return = its side ×
+                (the name's log move entry → exit − beta × EWYUSDT's over the same bars). By today's count: 42 positions on
+                35 nights.
+ Pricing:       a taker on BOTH legs: 5 bps a side (R109's and R110's upper bound; the page read 2026-12-11 says 4.0), the
+                half-spread and impact at 10,000 from `tradfi.cost_rows` for the three names (CY1's frozen coefficients — a
+                weekday proxy fitted on the twelve), the fund's leg scaled by beta, funding over the hold on both legs from
+                `funding_archive` (the hold crosses 00:00 UTC). Rows printed: gross, net of fee only, net of all.
+ Statistic:     M = the mean hedged net return a position; t_n = the mean of the night means over their standard error; u and
+                p = M's place in 2,000 draws with x permuted across the nights WITHIN each name (one-sided, the registered
+                sign); the two halves of the nights by date apart; the MDE = 2.8 × the night standard error, printed BEFORE M
+                from the labels' spread alone.
+ Bar:           CLEARS if the net-of-all M > 0, p ≤ 0.05, t_n ≥ 2, and the gross mean is positive in both halves. UNDER THE
+                BAR: gross p ≤ 0.05 and net ≤ 0. Otherwise NOT DETECTABLE (the MDE said beside it). One verdict.
+ Described:     no gate — the same rule at |x| ≥ 75 and ≥ 150 (48 and 22 positions); each name apart; the RAW move faded
+                without the fund (R109's row's form); the position without its hedge leg; the fee at 4.0 a side; EVERY cell
+                sold whatever its x (the control: these names rose at night through the summer — m's mean +97 bps, x's +23 —
+                and a fade is short more often than long); the rank correlation of x with the hedged move on all 106 cells.
+ Validity:      (0) `git status` clean, the commit printed; (1) m, f, beta and x equal `ea1_night_cells.parquet`'s (md5
+                82fefa29…) to 1e-9 on every cell; (2) no bar at or after 2026-09-15 read (asserted); (3) the calendar re-read
+                against the exchange's holiday notice for these contracts or Seoul's own list before the run — a night whose
+                close or reopening is not one is dropped and NAMED before M; (4) a cost row and the funding rows for both
+                legs of every position; (5) the planted test of the rule, the hedge and the permutation green. A failure
+                voids the run before M.
+ Expectation:   prior that it CLEARS: one in eight (decision EA wrote one in five before the count). The own move's sd is
+                129 bps and a position's |x| ≈ 175 on average (estimated from the count's percentiles); the two legs cost
+                ≈ 28 bps. A QUARTER of x coming back — R109's size on the weekends — is ≈ 44 before costs, ≈ +15 after: under
+                the MDE, which this block puts at ≈ 40 … 55 (a position's three hours across Seoul's open taken as 90 … 130
+                bps of noise; not measured). So a clear needs about four tenths or more of the move back; anything smaller
+                reads NOT DETECTABLE and is left there. For it: the pair's own moves are nearly independent (correlation
+                0.07 by night), and a night trades 141 million USDT a name at the median — the market is deep.
+ Licenses:      CLEARS → ONE confirmation sentence on F6's weeknights (this rule, threshold, pricing and bar) on the KR_EQUITY
+                rows of F6's own contract-type file, DRAFTED for Vadim's word with R110's form of AMENDMENT and registered
+                before 2027-04-01, read in R91's session after R110; the names' F6 bars fetched in that session only.
+                Anything else → PARKED in §7 for these nights; the Asian stock perpetuals' nights inside F6 may then be asked
+                ONCE as a new question, registered before 2027-04-01 with its own exploration and confirmation halves split
+                by a date written in it — his word, not this block's. In either case NO variant on these nights: no other
+                lead, exit, threshold as a gate, beta window, anchor, hedge, size or side.
+ Code:          to write after the word: `ft2 tradfi kread` (the nightly calendar, the feature as the count's, the book, the
+                permutation), its planted test, the full suite; one read of ≈ 10 VM minutes; no fetch.
+```
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
