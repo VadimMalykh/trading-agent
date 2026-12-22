@@ -1180,3 +1180,242 @@ def confirm() -> None:
 
 
 ACTIONS["confirm"] = confirm
+
+
+# ================================================================================================ R120 — the Korean pair's weeknights (PLAN §8, registered 2026-12-22)
+# `ft2 tradfi kread`: ONCE. Everything above this line is as at R110's code and is not edited. The feature is the label-free count's
+# (`scripts/ea1_night_audit.py`, commit 43ae812), line for line — validity (1) holds it to that file's numbers. New here: the nightly
+# calendar, the labels (the entry bar → the exit bar, read only in `kcells`), the book with a REAL hedge leg in EWYUSDT, the permutation of
+# x across the nights WITHIN each name.
+#   - Validity (3) is a person's reading of Seoul's holiday list: FT2_R120_HOLIDAYS must be set — "none", or ISO dates (comma-separated) of
+#     Seoul market holidays in 2026-06-04 … 09-13 beyond `KR_HOLIDAYS` and 2026-07-17. A night whose close or reopening falls on one is
+#     dropped and NAMED before M.
+#   - The fund's leg has |beta| × the name's notional: its fee, its half-spread + impact and its funding are scaled by |beta|.
+REG120 = "R120"
+R120 = OUT / "r120"
+KR_PAIR, KR_FUND = ("SAMSUNGUSDT", "SKHYNIXUSDT"), "EWYUSDT"
+KR_EXTRA_HOLIDAYS = {date(2026, 7, 17)}            # Constitution Day: listed as a public day off, not verified — its eve is out by the registration
+K_FIRST, K_LAST = date(2026, 6, 4), date(2026, 9, 13)
+K_BETA_SPAN, K_BETA_MIN = pd.Timedelta(days=28), 100
+K_THRESH, K_FEE, K_P_BAR, K_SEED = 100.0, 5.0, 0.05, 120
+EA1_CELLS, EA1_CELLS_MD5 = OUT / "ea1_night_cells.parquet", "82fefa299f8850e7901b152d134f4609"
+PLAN_MD = Path("docs/PLAN.md")
+
+
+def knights(extra: set | frozenset = frozenset()) -> pd.DataFrame:
+    """The weeknight closures: Seoul trading day d (Mon–Thu) 15:20 → d + 1 09:00 Seoul, both days trading days; `extra` = further holidays
+    (validity (3)). Columns day, t0, reopen, t1 (UTC)."""
+    hol = KR_HOLIDAYS | KR_EXTRA_HOLIDAYS | set(extra)
+    rows, d = [], K_FIRST
+    while d + timedelta(days=1) <= K_LAST:
+        n = d + timedelta(days=1)
+        if d.weekday() < 4 and d not in hol and n not in hol:
+            t0, ro = _utc(d, time(15, 20), SEOUL), _utc(n, time(9), SEOUL)
+            rows.append({"day": d, "t0": t0, "reopen": ro, "t1": ro - LEAD})
+        d = n
+    return pd.DataFrame(rows)
+
+
+def kcells(plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, pair=KR_PAIR, fund: str = KR_FUND) -> pd.DataFrame:
+    """Per (name, night) that ENTERS: m, f (the name's and the fund's log move T0 → T1, bps), beta, x = m − beta·f — each from bars cut at
+    T1, exactly as the count took them — and the LABELS, read only here: r, rf = the name's and the fund's log move from the close of the
+    bar that opens at T1 to the close of the bar that opens at the reopening + EXIT_A; h = r − beta·rf."""
+    hr = hourly(perp)
+    hr_open = hr[open_hours(hr.index, cal)]
+    P = {k: g.set_index("open_time").sort_index() for k, g in perp.groupby("symbol")}
+    rows = []
+    for n in plan.itertuples():
+        fp = P[fund][P[fund].index < n.t1]
+        f = np.log(_at(fp.close, n.t1) / _at(fp.close, n.t0)) * 1e4
+        tx = n.reopen + EXIT_A
+        fe, fa = _bar_close(P[fund].close, n.t1), _bar_close(P[fund].close, tx)
+        for s in pair:
+            p = P[s][P[s].index < n.t1]                              # the cut: no bar that ends after T1
+            m = np.log(_at(p.close, n.t1) / _at(p.close, n.t0)) * 1e4
+            w = hr_open[(hr_open.index > n.t0 - K_BETA_SPAN) & (hr_open.index <= n.t0)][[s, fund]].dropna()
+            beta = float(np.clip(np.cov(w[fund], w[s], bias=True)[0, 1] / w[fund].var(), -BETA_CLIP, BETA_CLIP)) if len(w) >= K_BETA_MIN and w[fund].var() > 0 else np.nan
+            pe, pa = _bar_close(P[s].close, n.t1), _bar_close(P[s].close, tx)
+            row = {"symbol": s, "day": n.day, "t0": n.t0, "t1": n.t1, "tx": tx, "m": m, "f": f, "beta": beta, "x": m - beta * f,
+                   "r": np.log(pa / pe) * 1e4, "rf": np.log(fa / fe) * 1e4}
+            if all(np.isfinite(row[k]) for k in ("m", "f", "beta", "x", "r", "rf")):
+                rows.append(row)
+    c = pd.DataFrame(rows)
+    if len(c):
+        c["h"] = c.r - c.beta * c.rf
+    return c
+
+
+def ksides(x: np.ndarray, thresh: float = K_THRESH) -> np.ndarray:
+    """The rule: −1 (SELL the name) where x ≥ thresh, +1 (BUY) where x ≤ −thresh, else 0."""
+    return np.where(np.abs(x) >= thresh, -np.sign(x), 0.0)
+
+
+def kprice(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, fund: str = KR_FUND) -> pd.DataFrame:
+    """Per cell: `legs_n`, `legs_f` = the half-spread + impact of the entry's and the exit's UTC day summed, for the name and for the fund
+    (NaN where a day has no row — validity (4)); `fund_n`, `fund_f` = the funding settled in (entry, exit], bps of a LONG's cost;
+    `nset_n`, `nset_f` = the settlements counted."""
+    L = legs.set_index(["symbol", "day"]).leg
+    F = {k: g.set_index("ts").rate.sort_index() for k, g in funding.groupby("symbol")}
+    c = c.copy()
+    te, tz = c.t1 + pd.Timedelta(minutes=5), c.tx + pd.Timedelta(minutes=5)
+    out = {k: [] for k in ("legs_n", "legs_f", "fund_n", "fund_f", "nset_n", "nset_f")}
+    for s, a, z in zip(c.symbol, te, tz):
+        for tag, name in (("n", s), ("f", fund)):
+            out[f"legs_{tag}"].append(sum(L.get((name, t.normalize()), np.nan) for t in (a, z)))
+            f = F.get(name)
+            w = f[(f.index > a) & (f.index <= z)] if f is not None else pd.Series(dtype="float64")
+            out[f"fund_{tag}"].append(float(w.sum()) * 1e4)
+            out[f"nset_{tag}"].append(int(len(w)))
+    for k, v in out.items():
+        c[k] = v
+    return c
+
+
+def kbook(c: pd.DataFrame, s: np.ndarray, fee: float = K_FEE, hedged: bool = True) -> dict:
+    """The positions' returns in bps of the name's notional. Hedged: gross = side × h; the fee 2 × fee × (1 + |beta|); the legs the name's
+    + |beta| × the fund's; the funding side × (the name's − beta × the fund's). Unhedged: gross = side × r and the name's leg alone."""
+    on = s != 0
+    d, sd = c[on], s[on]
+    b = d.beta.to_numpy() if hedged else np.zeros(int(on.sum()))
+    gross = sd * (d.r.to_numpy() - b * d.rf.to_numpy())
+    feec = 2 * fee * (1 + np.abs(b))
+    net = gross - feec - d.legs_n.to_numpy() - np.abs(b) * d.legs_f.to_numpy() - sd * (d.fund_n.to_numpy() - b * d.fund_f.to_numpy())
+    return {"on": on, "gross": gross, "fee": gross - feec, "net": net, "night": d.day.to_numpy()}
+
+
+def kperm(c: pd.DataFrame, rng) -> np.ndarray:
+    """x permuted across the nights WITHIN each name."""
+    x, sym = c.x.to_numpy().copy(), c.symbol.to_numpy()
+    for s in np.unique(sym):
+        i = np.flatnonzero(sym == s)
+        x[i] = x[rng.permutation(i)]
+    return x
+
+
+def kstats(c: pd.DataFrame, order: list, thresh: float = K_THRESH, fee: float = K_FEE, draws: int = DRAWS, seed: int = K_SEED, hedged: bool = True) -> dict:
+    """The registered numbers. The MDE comes FIRST, from the permutations alone (the labels' spread; the real pairing of x is not used)."""
+    rng = np.random.default_rng(seed)
+    dg, dn, ds_ = np.full(draws, np.nan), np.full(draws, np.nan), np.full(draws, np.nan)
+    for j in range(draws):
+        d = kbook(c, ksides(kperm(c, rng), thresh), fee, hedged)
+        if d["on"].any():
+            dg[j], dn[j], ds_[j] = d["gross"].mean(), d["net"].mean(), _tw(d["net"], d["night"])[1]
+    out = {"thresh": thresh, "fee": fee, "hedged": hedged, "draws": draws, "null_mean_gross": float(np.nanmean(dg)), "null_mean_net": float(np.nanmean(dn)),
+           "null_sd_gross": float(np.nanstd(dg, ddof=1)), "null_sd_net": float(np.nanstd(dn, ddof=1)), "mde": 2.8 * float(np.nanmedian(ds_))}
+    print(f"  |x| ≥ {thresh:g}: MDE (2.8 × the night standard error of the net mean, the median over {draws} permutations — no real pairing) = {out['mde']:.1f} bps a position; "
+          f"the permutation's net mean {out['null_mean_net']:+.1f} (sd {out['null_sd_net']:.1f})", flush=True)
+    k = kbook(c, ksides(c.x.to_numpy(), thresh), fee, hedged)
+    nm_, nse, nn = _tw(k["net"], k["night"])
+    half = {w: (0 if i < len(order) / 2 else 1) for i, w in enumerate(order)}
+    hv = np.array([half[w] for w in k["night"]])
+    out.update({"positions": int(k["on"].sum()), "nights": nn, "M_gross": float(k["gross"].mean()), "M_fee": float(k["fee"].mean()), "M_net": float(k["net"].mean()),
+                "night_mean_net": nm_, "se_n": nse, "t_n": nm_ / nse if nse and nse > 0 else np.nan,
+                "u_net": float((k["net"].mean() - np.nanmean(dn)) / np.nanstd(dn, ddof=1)), "p_net": float((dn >= k["net"].mean()).mean()),
+                "u_gross": float((k["gross"].mean() - np.nanmean(dg)) / np.nanstd(dg, ddof=1)), "p_gross": float((dg >= k["gross"].mean()).mean()),
+                "half1_gross": float(k["gross"][hv == 0].mean()) if (hv == 0).any() else np.nan,
+                "half2_gross": float(k["gross"][hv == 1].mean()) if (hv == 1).any() else np.nan,
+                "sells": int((ksides(c.x.to_numpy(), thresh) < 0).sum()), "buys": int((ksides(c.x.to_numpy(), thresh) > 0).sum())})
+    out["verdict"] = kverdict(out)
+    return out
+
+
+def kverdict(s: dict) -> str:
+    if s["M_net"] > 0 and s["p_net"] <= K_P_BAR and s["t_n"] >= T_BAR and s["half1_gross"] > 0 and s["half2_gross"] > 0:
+        return "CLEARS"
+    if s["p_gross"] <= K_P_BAR and s["M_net"] <= 0:
+        return "UNDER THE BAR"
+    return "NOT DETECTABLE"
+
+
+def _krow(c: pd.DataFrame, s: np.ndarray, fee: float = K_FEE, hedged: bool = True) -> dict:
+    if not (s != 0).any():
+        return {"positions": 0}
+    k = kbook(c, s, fee, hedged)
+    nm_, nse, nn = _tw(k["net"], k["night"])
+    return {"positions": int(k["on"].sum()), "nights": nn, "M_gross": round(float(k["gross"].mean()), 1), "M_net": round(float(k["net"].mean()), 1),
+            "t_n": round(nm_ / nse, 2) if nse and nse > 0 else None}
+
+
+def kdescribed(c: pd.DataFrame) -> dict:
+    """The described rows, no gate — each the registration's own."""
+    from scipy.stats import spearmanr
+    x = c.x.to_numpy()
+    s0 = ksides(x)
+    d = {f"thresh_{int(t)}": _krow(c, ksides(x, t)) for t in (75.0, 150.0)}
+    for s in sorted(c.symbol.unique()):
+        m = (c.symbol == s).to_numpy()
+        d[f"name_{s}"] = _krow(c[m].reset_index(drop=True), s0[m])
+    raw = -np.sign(c.m.to_numpy())
+    d["raw_move_faded_every_cell_unhedged"] = {"cells": int(len(c)), "M_gross": round(float((raw * c.r.to_numpy()).mean()), 1)}
+    d["without_the_hedge_leg"] = _krow(c, s0, hedged=False)
+    d["fee_4_a_side"] = _krow(c, s0, fee=4.0)
+    d["every_cell_sold"] = _krow(c, -np.ones(len(c)))
+    d["rank_corr_x_h_all_cells"] = round(float(spearmanr(c.x, c.h).statistic), 4)
+    return d
+
+
+def kread() -> None:
+    """R120, ONCE: the guards, validity, the cells, the MDE, then the book and the described rows → output/tradfi/r120/."""
+    import hashlib
+    import os
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit("R120: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if "### R120 — REGISTERED" not in PLAN_MD.read_text(encoding="utf-8"):
+        raise SystemExit("R120: docs/PLAN.md does not carry '### R120 — REGISTERED' — a DRAFT is not read")
+    if (R120 / "read.json").exists():
+        raise SystemExit("R120 is READ — output/tradfi/r120/read.json exists; it is read once")
+    hol = os.environ.get("FT2_R120_HOLIDAYS", "")
+    if not hol:
+        raise SystemExit("R120: FT2_R120_HOLIDAYS is not set — validity (3): 'none', or the ISO dates of Seoul's further market holidays, comma-separated")
+    extra = set() if hol == "none" else {date.fromisoformat(h.strip()) for h in hol.split(",")}
+    md5 = hashlib.md5(EA1_CELLS.read_bytes()).hexdigest()
+    if md5 != EA1_CELLS_MD5:
+        raise SystemExit(f"R120 VOID: the count's cells file is {md5}, registered {EA1_CELLS_MD5}")
+    R120.mkdir(parents=True, exist_ok=True)
+    base, plan = knights(), knights(extra)
+    dropped = sorted(set(base.day) - set(plan.day))
+    perp = _load_perp(list(KR_PAIR) + [KR_FUND])                                   # validity (2): cut at END, asserted
+    cal = closures("EQUITY", date(2026, 3, 1), date(2026, 9, 20))
+    c = kcells(plan, perp, cal)
+    a = pd.read_parquet(EA1_CELLS)
+    j = c.merge(a[["symbol", "day", "m", "f", "beta", "x"]], on=["symbol", "day"], how="left", suffixes=("", "_a"))
+    worst = float(max((j[k] - j[f"{k}_a"]).abs().max() for k in ("m", "f", "beta", "x")))
+    if not (j.x_a.notna().all() and worst < 1e-9):
+        raise SystemExit(f"R120 VOID: the feature differs from the count's (max {worst}; cells without a count row {int(j.x_a.isna().sum())})")
+    order = sorted(c.day.unique())
+    print(f"{REG120}: commit {commit}; nights planned {len(base)}, dropped by validity (3) {len(dropped)} {[str(d) for d in dropped]}; cells planned {2 * len(plan)}; "
+          f"ENTER {len(c)} on {len(order)} nights; validity (1) PASS (max |Δ| {worst:.1e}), (2) PASS (last bar {perp.open_time.max()}), (3) holidays given: {hol}", flush=True)
+    legs = cost_rows(perp)
+    fund = pd.read_parquet(FUNDING, columns=["symbol", "ts", "rate"])
+    fund = fund[fund.symbol.astype(str).isin(list(KR_PAIR) + [KR_FUND]) & (fund.ts < END)].assign(symbol=lambda d: d.symbol.astype(str))
+    c = kprice(c, legs, fund)
+    c["side"] = ksides(c.x.to_numpy())
+    pos = c[c.side != 0]
+    bad_cost = int(pos[["legs_n", "legs_f"]].isna().any(axis=1).sum())
+    bad_fund = int(((pos.nset_n < 1) | (pos.nset_f < 1)).sum())
+    print(f"  positions {len(pos)} on {pos.day.nunique()} nights (sells {int((pos.side < 0).sum())}, buys {int((pos.side > 0).sum())}); a leg's half-spread + impact at {NOTIONAL:,}: "
+          f"the names' median {legs[legs.symbol.isin(KR_PAIR)].leg.median():.1f} bps, the fund's {legs[legs.symbol == KR_FUND].leg.median():.1f}; positions without a cost row {bad_cost}, "
+          f"without a funding settlement on a leg {bad_fund}; beta median {pos.beta.median():.2f}", flush=True)
+    if bad_cost or bad_fund:
+        raise SystemExit("R120 VOID: validity (4) — a position without a cost row or a funding settlement on a leg")
+    c.to_parquet(R120 / "cells.parquet", index=False)
+    print("the MDE, before M:", flush=True)
+    res = kstats(c, order)
+    print(f"  **{res['verdict']}**: net of all {res['M_net']:+.1f} bps a position (net of fee {res['M_fee']:+.1f}, gross {res['M_gross']:+.1f}) on {res['positions']} positions, {res['nights']} nights; "
+          f"t_n {res['t_n']:+.2f} (se {res['se_n']:.1f}); permutation: net u {res['u_net']:+.2f} p {res['p_net']:.4f}, gross u {res['u_gross']:+.2f} p {res['p_gross']:.4f}; "
+          f"halves gross {res['half1_gross']:+.1f} / {res['half2_gross']:+.1f}", flush=True)
+    rec = {"registration": REG120, "read_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "verdict": res["verdict"], "book": res,
+           "nights_planned": int(len(base)), "nights_dropped": [str(d) for d in dropped], "holidays_given": hol, "cells_entered": int(len(c)), "nights": [str(d) for d in order],
+           "ea1_cells_md5": md5, "leg_bps_median_names": float(legs[legs.symbol.isin(KR_PAIR)].leg.median()), "leg_bps_median_fund": float(legs[legs.symbol == KR_FUND].leg.median())}
+    (R120 / "read.json").write_text(json.dumps(rec, indent=1, default=str))          # the gate's record first
+    try:
+        rec["described"] = kdescribed(c)
+    except Exception as e:                                         # noqa: BLE001 — the described rows carry no gate
+        rec["described_error"] = repr(e)[:400]
+    (R120 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REG120} READ — **{res['verdict']}**")
+    print("described (no gate):", json.dumps(rec.get("described", rec.get("described_error")), indent=1, default=str))
+
+
+ACTIONS["kread"] = kread
