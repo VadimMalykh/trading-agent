@@ -1658,12 +1658,30 @@ def ncells(nights: pd.DataFrame, perp: pd.DataFrame, names_: list[str], hol: set
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
 
-def nprice(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict | None = None, rec_from: date = REC121_FROM) -> pd.DataFrame:
+def n_fund_ok(idx: pd.DatetimeIndex, a: pd.Timestamp, z: pd.Timestamp) -> bool:
+    """AMENDMENT 2 (iii), half E's funding clause (R122's amended form): the name has a stamp within one funding interval before the
+    entry (the interval = the last step between its stamps at or before it), and no stamp due inside the hold (a, z] by that interval is
+    missing. A frame that ends with the half's last exit bar can satisfy it; "a stamp after the exit" it could not."""
+    b = idx[idx <= a]
+    if len(b) < 2:
+        return False
+    step = b[-1] - b[-2]
+    if step <= pd.Timedelta(0) or a - b[-1] > step:
+        return False
+    due = b[-1] + step
+    while due <= z:
+        if due > a and not ((idx >= due - pd.Timedelta(seconds=1)) & (idx <= due + pd.Timedelta(seconds=1))).any():
+            return False
+        due += step
+    return True
+
+
+def nprice(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict | None = None, rec_from: date = REC121_FROM, fund_rule: str = "both") -> pd.DataFrame:
     """The Pricing line. Per bar (e = entry, x = exit): `half_*` the recorder's median half-spread (NaN: none) and each side's touch;
     `leg_*` = the quoted half-spread + the proxy's impact (the day's row, else the name's median row), or without a quote the proxy's leg
     of the bar's UTC day — NaN where the day has no row (validity (5)); `legp_*` the proxy alone with R109's median fallback (a described
     row). `fund` = the funding settled in (entry, exit], bps of a LONG's cost; `nset` the settlements; `fund_ok`: the name's funding rows
-    reach both sides of the hold."""
+    reach both sides of the hold (`fund_rule` "both", the registration's — half C) or satisfy `n_fund_ok` ("interval" — half E, AMENDMENT 2)."""
     imp = f"imp_{NOTIONAL}"
     L = legs.set_index(["symbol", "day"])[["leg", imp]]
     med = legs.groupby("symbol")[["leg", imp]].median()
@@ -1693,7 +1711,8 @@ def nprice(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, Q: dict |
             fund.append(0.0); nset.append(0); ok.append(False)
             continue
         w = f[(f.index > a) & (f.index <= z)]
-        fund.append(float(w.sum()) * 1e4); nset.append(int(len(w))); ok.append(bool(f.index[0] <= a and f.index[-1] >= z))
+        fund.append(float(w.sum()) * 1e4); nset.append(int(len(w)))
+        ok.append(n_fund_ok(f.index, a, z) if fund_rule == "interval" else bool(f.index[0] <= a and f.index[-1] >= z))
     c["fund"], c["nset"], c["fund_ok"] = fund, nset, ok
     return c
 
@@ -1903,9 +1922,9 @@ def n_ewy_row(nights: pd.DataFrame, names_: list[str], perp: pd.DataFrame, fundp
 
 
 # ---------------------------------------------------------------------------------------------------------------- the session's step
-def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, hol: dict, cut: dict) -> tuple:
-    """One half from bars to its line: the cells of both markets with their prices and sides — the names and the cells PRINTED before any
-    statistic — then validity (5) and the 25-date floor on the gate's positions, the MDE, M. Returns (cells, statistics or None, line)."""
+def n_half_cells(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, hol: dict, cut: dict) -> tuple:
+    """One half from bars to its priced cells with their sides — the names and the cells PRINTED; counts only, no return. Returns (cells,
+    the gate's cells, its positions, the gate's dates, positions without a cost, positions failing the funding clause)."""
     parts = []
     for ut in GATE121:
         k = nm[(nm.utype == ut) & (nm.out == "")]
@@ -1913,7 +1932,7 @@ def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame
     parts = [p for p in parts if len(p)]
     if not parts:
         raise SystemExit(f"{REG121} VOID (half {half}): no market's night with {MIN_N121} cells")
-    c = nprice(pd.concat(parts, ignore_index=True), legs, fund, Q)
+    c = nprice(pd.concat(parts, ignore_index=True), legs, fund, Q, fund_rule="interval" if half == "E" else "both")
     c["side"] = nsides(c)
     c["gate"] = [cut.get(u) is None or d < cut[u] for u, d in zip(c.utype, c.day)]
     for ut in GATE121:
@@ -1930,13 +1949,20 @@ def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame
     n_dates = int(pos.day.nunique())
     print(f"  half {half}: gate cells {len(g)} of {len(c)}; positions {len(pos)} on {n_dates} dates (sells {int((pos.side < 0).sum())}, buys {int((pos.side > 0).sum())}); beta median "
           f"{g.beta.median():.2f}; legs priced from a quote {int(pos.qlegs.sum())} of {2 * len(pos)}; positions with no settlement in the hold {int((pos.nset < 1).sum())}", flush=True)
+    return c, g, pos, n_dates, int(pos.legs.isna().sum()), int((~pos.fund_ok).sum())
+
+
+def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, hol: dict, cut: dict) -> tuple:
+    """One half from bars to its line: `n_half_cells`, then validity (5) and the 25-date floor on the gate's positions, the MDE, M.
+    Returns (cells, statistics or None, line)."""
+    c, g, pos, n_dates, bad_cost, bad_fund = n_half_cells(half, nm, nights, perp, legs, fund, Q, hol, cut)
     if n_dates < MIN_DATES121:
         print(f"  half {half} is NOT READ: {n_dates} dates under the gate (fewer than {MIN_DATES121})", flush=True)
         return c, None, "NOT READ"
-    bad_cost, bad_fund = int(pos.legs.isna().sum()), int((~pos.fund_ok).sum())
     if bad_cost or bad_fund:
         raise SystemExit(f"{REG121} VOID (validity (5), half {half}): {bad_cost} positions without a cost row or quotes at both bars, {bad_fund} whose name's funding rows do not "
-                         "reach both sides of the hold — a hole is never read as zero")
+                         f"{'satisfy the amended clause (a stamp within one interval before the entry, none due inside the hold missing)' if half == 'E' else 'reach both sides of the hold'}"
+                         " — a hole is never read as zero")
     print(f"the MDE, before M (half {half}):", flush=True)
     s = nstats(g, sorted(g.day.unique()))
     s["verdict"] = verdict121(s, half)
@@ -1946,12 +1972,128 @@ def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame
     return c, s, s["verdict"]
 
 
-def nread() -> None:
-    """R121, in R91's session after R110's read: the guards, the names and the nights, validity (2), the fetch — then E; C only if E
-    CLEARS (or, on a later launch, only if `e_read.json` says so). → output/tradfi/r121/."""
-    import os
-    from . import backtest as bt
+# ---- AMENDMENTS 1 and 2 (PLAN §8, 2026-12-22): half E is read EARLY — on or after 2026-12-23 00:30 UTC, in a session of its own, without
+# R110's row — from a frame that ends with its last exit bar (2026-12-22 02:35 UTC). The archive's files stop where no later hour comes
+# with them (monthly 5m and funding files to 2026-11, daily 5m files to 2026-12-21); the last day's bars and December's settlements come
+# from the exchange's calls with that end time. E's funding clause is `n_fund_ok`; a label-free `ncheck` comes before the read. Half C is
+# as registered: April, after R110, only if E's line reads CLEARS, its own fetch then.
+E121_FROM = pd.Timestamp("2026-12-23 00:30", tz="UTC")           # AMENDMENT 2 (i)
+E121_STOP = pd.Timestamp("2026-12-22 02:35", tz="UTC")           # the close of E's last exit bar: nothing after it is fetched before April
+E121_LAST_ARCHIVE_DAY, E121_LAST_MONTH = date(2026, 12, 21), "2026-11"
+
+
+def _n_now() -> pd.Timestamp:
+    return pd.Timestamp.now("UTC")
+
+
+def _n_session_open() -> bool:
+    """R91's session has begun (the clock `f6._after` reads): C may be read, and E too if it never was."""
+    from . import allbook as ab
     from . import f6
+    return bool(_n_now() >= max(ab.F6_END, f6.SESSION))
+
+
+def n_fetch_rest(symbols: list[str], root: Path | None = None, get=None) -> dict:
+    """AMENDMENT 2 (ii): per name, the 5m bars that open 2026-12-22 00:00 … 02:30 UTC (`klines`) and December's settlements up to 02:35
+    UTC (`fundingRate`), each call with its end time — one JSON a name and kind. A failed call, or a row outside the window, is an
+    error: never an empty file in a failed call's place."""
+    import time as _time
+    from . import archive
+    root = RAW121 if root is None else root
+    get = archive._get if get is None else get
+    ms = lambda t: int(pd.Timestamp(t).value // 10**6)
+    day0, dec0 = E121_STOP.normalize(), pd.Timestamp("2026-12-01", tz="UTC")
+    last_open = E121_STOP - BAR
+    tot = {"ok": 0, "skip": 0, "err": 0}
+    for sub in ("klinesRest", "fundingRest"):
+        (root / sub).mkdir(parents=True, exist_ok=True)
+    for s in symbols:
+        jobs = ((root / "klinesRest" / f"{s}-5m-20261222_0000_0235.json",
+                 f"https://fapi.binance.com/fapi/v1/klines?symbol={s}&interval=5m&startTime={ms(day0)}&endTime={ms(last_open)}&limit=1000",
+                 lambda rows: [[int(r[0]), r[1], r[2], r[3], r[4], r[5], int(r[6]), r[7]] for r in rows], lambda r: ms(day0) <= int(r[0]) <= ms(last_open)),
+                (root / "fundingRest" / f"{s}-20261201_20261222_0235.json",
+                 f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={s}&startTime={ms(dec0)}&endTime={ms(E121_STOP)}&limit=1000",
+                 lambda rows: [{"fundingTime": int(r["fundingTime"]), "fundingRate": r["fundingRate"]} for r in rows], lambda r: ms(dec0) <= int(r["fundingTime"]) <= ms(E121_STOP)))
+        for f, url, keep, inside in jobs:
+            if f.exists():
+                tot["skip"] += 1
+                continue
+            try:
+                rows = json.loads(get(url))
+                assert isinstance(rows, list) and len(rows) < 1000 and all(inside(r) for r in rows)
+                f.write_text(json.dumps(keep(rows)))
+                tot["ok"] += 1
+            except Exception as e:                                 # noqa: BLE001
+                print(f"  err {f.name}: {e!r}", flush=True)
+                tot["err"] += 1
+            _time.sleep(0.2)
+    return tot
+
+
+def n_fetch_e(symbols: list[str], start: pd.Timestamp, root: Path | None = None) -> dict:
+    """Validity (4) as amended, half E: monthly 5m files from the month the first betas reach back to through 2026-11, daily 5m files
+    2026-12-01 … 21, the funding months through 2026-11 — then `n_fetch_rest`. No file that holds an hour after 2026-12-22 02:35 UTC
+    is asked for. A failed or corrupt file or call is exit 2 — nothing is read yet."""
+    from . import archive
+    root = RAW121 if root is None else root
+    months = [m for m in archive.months_between((start - pd.Timedelta(days=45)).date(), E121_LAST_ARCHIVE_DAY) if m <= E121_LAST_MONTH]
+    fmonths = [m for m in archive.months_between(start.date(), E121_LAST_ARCHIVE_DAY) if m <= E121_LAST_MONTH]
+    per, tot = {}, {}
+    for s in symbols:
+        a = archive.fetch_monthly("klines", s, sub="5m", months=months, root=root)
+        b = archive.fetch_daily("klines", s, E121_LAST_ARCHIVE_DAY.replace(day=1), E121_LAST_ARCHIVE_DAY, sub="5m", root=root)
+        f = archive.fetch_monthly("fundingRate", s, months=fmonths, root=root)
+        per[s] = {"months": a, "days": b, "funding": f}
+        for x in (a, b, f):
+            for k, v in x.items():
+                tot[k] = tot.get(k, 0) + v
+        print(f"{s:18s} months {a} | days {b} | funding {f}", flush=True)
+    rest = n_fetch_rest(symbols, root)
+    rep = {"root": str(root), "months": [months[0], months[-1]], "days": [str(E121_LAST_ARCHIVE_DAY.replace(day=1)), str(E121_LAST_ARCHIVE_DAY)],
+           "funding_months": [fmonths[0], fmonths[-1]], "totals": tot, "the_calls_of_the_last_day": rest, "per_name": per}
+    print("fetch totals", tot, "| the last day's bars and December's settlements by the calls", rest, flush=True)
+    if tot.get("err", 0) or tot.get("bad", 0) or rest["err"]:
+        raise SystemExit(2)
+    return rep
+
+
+def n_load_e(symbols: list[str], stop: pd.Timestamp, root: Path | None = None) -> pd.DataFrame:
+    """Half E's bars: the archive's files and the last day's call, a bar once, nothing that opens at or after `stop`."""
+    root = RAW121 if root is None else root
+    parts = [_load_f6(symbols, stop, root)]
+    for s in symbols:
+        for f in sorted((root / "klinesRest").glob(f"{s}-5m-*.json")):
+            rows = json.loads(f.read_text())
+            if rows:
+                parts.append(pd.DataFrame({"symbol": s, "open_time": pd.to_datetime([r[0] for r in rows], unit="ms", utc=True), "high": [float(r[2]) for r in rows],
+                                           "low": [float(r[3]) for r in rows], "close": [float(r[4]) for r in rows], "volume": [float(r[5]) for r in rows],
+                                           "quote_volume": [float(r[7]) for r in rows]}))
+    p = pd.concat(parts, ignore_index=True)
+    p["symbol"] = p.symbol.astype(str)
+    p = p[p.open_time < stop].drop_duplicates(["symbol", "open_time"], keep="last").sort_values(["symbol", "open_time"]).reset_index(drop=True)
+    assert p.open_time.max() + BAR <= stop
+    return p[["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"]]
+
+
+def n_funding_e(symbols: list[str], stop: pd.Timestamp, root: Path | None = None) -> pd.DataFrame:
+    """Half E's settlements: the archive's months and December's call, nothing stamped after `stop`."""
+    root = RAW121 if root is None else root
+    end = stop + pd.Timedelta(seconds=1)
+    parts = [_load_f6_funding(symbols, end, root)]
+    for s in symbols:
+        for f in sorted((root / "fundingRest").glob(f"{s}-*.json")):
+            rows = json.loads(f.read_text())
+            if rows:
+                parts.append(pd.DataFrame({"symbol": s, "ts": pd.to_datetime([r["fundingTime"] for r in rows], unit="ms", utc=True).round("s"),
+                                           "rate": [float(r["fundingRate"]) for r in rows]}))
+    parts = [x for x in parts if len(x)] or parts[:1]
+    out = pd.concat(parts, ignore_index=True)
+    return out[out.ts < end].drop_duplicates(["symbol", "ts"], keep="last").sort_values(["symbol", "ts"]).reset_index(drop=True)
+
+
+def _n_guards() -> tuple:
+    """The guards every launch passes first: the commit, the heading, what was read already. Returns (commit, E's line or None)."""
+    import os
     commit = os.environ.get("FT2_COMMIT", "")
     if not commit:
         raise SystemExit(f"{REG121}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
@@ -1963,17 +2105,18 @@ def nread() -> None:
     e_line = json.loads(e_path.read_text()).get("verdict") if e_path.exists() else None
     if e_line is not None and e_line != "CLEARS":
         raise SystemExit(f"{REG121} is READ — E's line is {e_line}: C's gate is NOT READ and no return of C's nights is computed")
-    stages = ["C"] if e_line == "CLEARS" else ["E", "C"]
-    f6._after("tradfi nread")
-    led = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
-    has_row = bool((led["registration"] == REG121).any())
-    if has_row != (stages == ["C"]):
-        raise SystemExit(f"{REG121}: the ledger {'has' if has_row else 'has no'} ({REG121}) row and {e_path} {'does not exist' if e_line is None else 'says ' + e_line} — "
-                         "E is read once; a half-written E is a person's to settle, not a relaunch's")
-    if not (led["registration"] == REG110).any() and os.environ.get("FT2_R121_R110", "").strip().lower() != "void":
-        raise SystemExit(f"{REG121} is read after R110: no ({REG110}) row in {bt.READS} (FT2_R121_R110=void is a person's word that R110 was voided in this session)")
-    start, end = f6.START, f6.END
+    if e_line is None and _n_now() < E121_FROM:
+        raise SystemExit(f"{REG121}: half E is read on or after {E121_FROM:%Y-%m-%d %H:%M} UTC (AMENDMENT 2 (i): the recorder's day file of 2026-12-22 closed) — nothing of these "
+                         "names is fetched before it")
+    return commit, e_line
+
+
+def _n_setup(commit: str, stages: list) -> dict:
+    """The words and the calendar, before any bar of these names is fetched: the frozen list, the holidays (exit 3 without them), the
+    session's contract list (exit 3 on a name nobody has named), the nights with the ones dropped NAMED, validity (2)'s FAQ (exit 3)."""
     import hashlib
+    from . import f6
+    start, end = f6.START, f6.END
     if hashlib.md5(LIST121.read_bytes()).hexdigest() != LIST121_MD5:
         raise SystemExit(f"{REG121} VOID: {LIST121} is not the 2026-12-22 list as frozen ({LIST121_MD5})")
     hol = n_holidays()                                             # exit 3 without a person's word — before anything is fetched
@@ -2001,25 +2144,103 @@ def nread() -> None:
               f"{NIGHTS121['C']}; NOT nights (validity (3)): {sorted(str(d) for d in set(plain[ut].day) - set(mine.day))}", flush=True)
     print("  — the names and the nights are printed before any bar of theirs is fetched", flush=True)
     v2 = faq_check121()                                            # exit 3 on a changed text without a person's word
+    return {"start": start, "end": end, "hol": hol, "nm": nm, "ninfo": ninfo, "nights": nights, "v2": v2, "syms": sorted(nm.symbol[nm.out == ""]),
+            "gsyms": sorted(gate_nm.symbol[gate_nm.out == ""])}
+
+
+def _n_e_frames(S: dict) -> dict:
+    """Half E's fetch and frames (validity (4) as amended; validity (1): C's bars are not loaded by E's run)."""
+    nights = S["nights"]
+    hn = nights[nights.half == "E"]
+    stop = hn.tx.max() + BAR
+    assert stop <= E121_STOP, f"E's last exit bar closes {stop}, after {E121_STOP}"
+    fetch = n_fetch_e(S["syms"], S["start"])
+    perp = n_load_e(S["syms"], stop)
+    first_c = nights.t0[nights.half == "C"].min()
+    assert perp.open_time.max() + BAR <= stop and (pd.isna(first_c) or perp.open_time.max() < first_c), "E's frame reaches C's nights"
+    fund = n_funding_e(S["syms"], stop)
+    assert not len(fund) or fund.ts.max() <= stop, "E's funding reaches past its last exit bar"
+    legs = cost_rows(perp[perp.symbol.isin(S["gsyms"])])
+    Q, qinfo = load_quotes(S["gsyms"], n_quote_windows(hn))
+    print(f"half E: bars {len(perp)} rows of {perp.symbol.nunique()} names, {perp.open_time.min()} → {perp.open_time.max()}; funding rows {len(fund)} of {fund.symbol.nunique()} names, the last "
+          f"{fund.ts.max() if len(fund) else None}; quotes: {json.dumps(qinfo)} on {len(Q)} names", flush=True)
+    return {"hn": hn, "stop": stop, "fetch": fetch, "perp": perp, "fund": fund, "legs": legs, "Q": Q, "qinfo": qinfo}
+
+
+def ncheck() -> None:
+    """AMENDMENT 2 (iv), before half E's read: the words, the fetch, the cells and positions a market-night, the cost rows or quotes of
+    every leg, the funding clause — COUNTS only. No return, no label and no mean is printed or written. → output/tradfi/r121/e_check.json"""
+    from . import backtest as bt
+    commit, e_line = _n_guards()
+    if e_line is not None:
+        raise SystemExit(f"{REG121}: half E is READ ({e_line}) — the check belongs before it")
+    led = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    if (led["registration"] == REG121).any():
+        raise SystemExit(f"{REG121}: the ledger has a ({REG121}) row and there is no e_read.json — a half-written E is a person's to settle")
+    S = _n_setup(commit, ["E (the label-free check)"])
     R121.mkdir(parents=True, exist_ok=True)
-    syms = sorted(nm.symbol[nm.out == ""])
-    fetch = n_fetch(syms, start, end)                              # validity (4): in the session only, after R110
-    fund = _load_f6_funding(syms, end, RAW121)
-    gsyms = sorted(gate_nm.symbol[gate_nm.out == ""])
+    X = _n_e_frames(S)
+    c, g, pos, n_dates, bad_cost, bad_fund = n_half_cells("E", S["nm"], S["nights"], X["perp"], X["legs"], X["fund"], X["Q"], S["hol"], S["v2"]["cut"])
+    last = pos[pos.day == pos.day.max()]
+    per = {MARKETS121[ut][0]: {"cells": int((c.utype == ut).sum()), "nights": int(c.day[c.utype == ut].nunique()), "positions": int((pos.utype == ut).sum()),
+                               "names": sorted(c.symbol[c.utype == ut].unique())} for ut in GATE121}
+    rep = {"registration": REG121, "half": "E", "checked_at": f"{_n_now():%Y-%m-%d %H:%M} UTC", "commit": commit, "holidays": {k: sorted(map(str, v)) for k, v in S["hol"].items() if v is not None},
+           "new_names": S["ninfo"], "validity_2": S["v2"], "fetch": {k: v for k, v in X["fetch"].items() if k != "per_name"}, "quotes": X["qinfo"],
+           "frame_last_bar": str(X["perp"].open_time.max()), "funding_last_stamp": str(X["fund"].ts.max()) if len(X["fund"]) else None,
+           "nights_planned": int(len(X["hn"])), "cells": int(len(c)), "gate_cells": int(len(g)), "positions": int(len(pos)), "gate_dates": n_dates, "markets": per,
+           "legs_priced_from_a_quote": int(pos.qlegs.sum()), "legs": int(2 * len(pos)), "last_night": str(pos.day.max()) if len(pos) else None,
+           "last_nights_legs_from_a_quote": int(last.qlegs.sum()), "last_nights_legs": int(2 * len(last)),
+           "positions_without_a_cost_row_or_quotes": bad_cost, "positions_failing_the_funding_clause": bad_fund}
+    rep["pass"] = bool(n_dates >= MIN_DATES121 and bad_cost == 0 and bad_fund == 0)
+    (R121 / "e_check.json").write_text(json.dumps(rep, indent=1, default=str))
+    print(json.dumps(rep, indent=1, default=str))
+    print(f"\n{REG121} half E check (no return read): {'PASS' if rep['pass'] else 'NOT PASSED — the read would void or not be read; nothing is spent'}", flush=True)
+
+
+def nread() -> None:
+    """R121: the guards, the names and the nights, validity (2) — then E (early by AMENDMENTS 1 and 2, or in R91's session if it never
+    was read; always after a passed `ncheck`, from the frame that ends with its last exit bar); C only in R91's session, after R110's
+    read, and only if E's line reads CLEARS. → output/tradfi/r121/."""
+    import os
+    from . import backtest as bt
+    from . import f6
+    commit, e_line = _n_guards()
+    e_path, c_path = R121 / "e_read.json", R121 / "c_read.json"
+    stages = ["C"] if e_line == "CLEARS" else (["E", "C"] if _n_session_open() else ["E"])
+    led = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    if "C" in stages:                                              # C is April's: R91's session, after R110's read
+        f6._after("tradfi nread")
+        if not (led["registration"] == REG110).any() and os.environ.get("FT2_R121_R110", "").strip().lower() != "void":
+            raise SystemExit(f"{REG121} is read after R110: no ({REG110}) row in {bt.READS} (FT2_R121_R110=void is a person's word that R110 was voided in this session)")
+    has_row = bool((led["registration"] == REG121).any())
+    if has_row != (stages == ["C"]):
+        raise SystemExit(f"{REG121}: the ledger {'has' if has_row else 'has no'} ({REG121}) row and {e_path} {'does not exist' if e_line is None else 'says ' + e_line} — "
+                         "E is read once; a half-written E is a person's to settle, not a relaunch's")
+    S = _n_setup(commit, stages)
+    nm, ninfo, nights, hol, v2, syms, gsyms, start, end = (S[k] for k in ("nm", "ninfo", "nights", "hol", "v2", "syms", "gsyms", "start", "end"))
+    if "E" in stages:
+        chk = json.loads((R121 / "e_check.json").read_text()) if (R121 / "e_check.json").exists() else None
+        if chk is None or not chk.get("pass"):
+            raise SystemExit(f"{REG121}: the label-free check ({R121 / 'e_check.json'}) is missing or did not pass — AMENDMENT 2 (iv): `ft2 tradfi ncheck` comes BEFORE the read")
+        print(f"  the label-free check of {chk['checked_at']} at {chk['commit']} passed: {chk['positions']} positions on {chk['gate_dates']} dates", flush=True)
+    R121.mkdir(parents=True, exist_ok=True)
     for half in stages:
         hn = nights[nights.half == half]
-        stop = hn.tx.max() + BAR if half == "E" else end
-        perp = _load_f6(syms, stop, RAW121)
-        if half == "E":                                            # validity (1): C's bars are not loaded by E's run
-            first_c = nights.t0[nights.half == "C"].min()
-            assert perp.open_time.max() + BAR <= stop and (pd.isna(first_c) or perp.open_time.max() < first_c), "E's frame reaches C's nights"
-        legs = cost_rows(perp[perp.symbol.isin(gsyms)])
-        Q, qinfo = load_quotes(gsyms, n_quote_windows(hn))
-        print(f"half {half}: bars {len(perp)} rows of {perp.symbol.nunique()} names, {perp.open_time.min()} → {perp.open_time.max()}; funding rows {len(fund)} of {fund.symbol.nunique()} names; "
-              f"quotes: {json.dumps(qinfo)} on {len(Q)} names", flush=True)
+        if half == "E":
+            X = _n_e_frames(S)
+            stop, perp, legs, fund, Q, qinfo, fetch = (X[k] for k in ("stop", "perp", "legs", "fund", "Q", "qinfo", "fetch"))
+        else:
+            stop = end
+            fetch = n_fetch(syms, start, end)                      # validity (4): C's bars and funding in R91's session only, after R110
+            fund = _load_f6_funding(syms, end, RAW121)
+            perp = _load_f6(syms, stop, RAW121)
+            legs = cost_rows(perp[perp.symbol.isin(gsyms)])
+            Q, qinfo = load_quotes(gsyms, n_quote_windows(hn))
+            print(f"half {half}: bars {len(perp)} rows of {perp.symbol.nunique()} names, {perp.open_time.min()} → {perp.open_time.max()}; funding rows {len(fund)} of {fund.symbol.nunique()} names; "
+                  f"quotes: {json.dumps(qinfo)} on {len(Q)} names", flush=True)
         c, res, line = n_half(half, nm, nights, perp, legs, fund, Q, hol, v2["cut"])
         c.to_parquet(R121 / f"{half.lower()}_cells.parquet", index=False)
-        now = f"{pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC"
+        now = f"{_n_now():%Y-%m-%d %H:%M} UTC"
         rec = {"registration": REG121, "half": half, "read_at": now, "commit": commit, "verdict": line, "book": res, "names": gsyms, "new_names": ninfo, "holidays": {k: sorted(map(str, v)) for k, v in hol.items() if v is not None},
                "nights_planned": int(len(hn)), "cells_entered": int(len(c)), "validity_2": v2, "fetch": {k: v for k, v in fetch.items() if k != "per_name"}, "quotes": qinfo,
                "frame_last_bar": str(perp.open_time.max()), "leg_bps_median_proxy": float(legs.leg.median())}
@@ -2032,7 +2253,7 @@ def nread() -> None:
                 bt.READS, mode="a", header=not bt.READS.exists(), index=False)
         d = {}
         for name, fn in (("rows", lambda: ndescribed(c, Q)), ("side_markets", lambda: n_side_rows(half, nm, perp, hol, start, end)),
-                         ("korea_with_the_fund", lambda: _n_ewy(hn, nm, perp, stop, end))):
+                         ("korea_with_the_fund", lambda: _n_ewy(hn, nm, perp, stop, end) if "C" in stages else f"not made: {KR_FUND}'s F6 bars are R110's until its read (AMENDMENT 1 (e))")):
             try:
                 d[name] = fn()
             except Exception as e:                                 # noqa: BLE001 — the described rows carry no gate
@@ -2044,6 +2265,8 @@ def nread() -> None:
         if half == "E" and line != "CLEARS":
             print(f"E does not clear: C's gate is NOT READ and no return of C's nights is computed — {REG121} is closed by its Licenses line", flush=True)
             break
+        if half == "E" and "C" not in stages:
+            print(f"E CLEARS: C is read in R91's session (on or after 2027-04-01 10:00 UTC), after R110's read — not before", flush=True)
 
 
 def _n_ewy(hn: pd.DataFrame, nm: pd.DataFrame, perp: pd.DataFrame, stop: pd.Timestamp, end: pd.Timestamp) -> dict | str:
@@ -2064,7 +2287,7 @@ def _n_ewy(hn: pd.DataFrame, nm: pd.DataFrame, perp: pd.DataFrame, stop: pd.Time
     return n_ewy_row(kr, names_, perp, fundp)
 
 
-ACTIONS["nread"] = nread
+ACTIONS.update({"nread": nread, "ncheck": ncheck})
 
 
 # ================================================================================================ R123 — R109's book (A) on the US stock perpetuals outside its list (PLAN §8, registered 2026-12-22 10:07 UTC)

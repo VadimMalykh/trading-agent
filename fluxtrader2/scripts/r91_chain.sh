@@ -117,7 +117,13 @@ case "${1:-}" in
     # (validity (3): `python scripts/r121_days.py` prints both from two stocks' own daily bar dates; _TW / _CN are optional). Exit 3 is not
     # a void — a word is missing (the holidays; a contract listed after 2026-12-22: FT2_R121_NEW; a changed FAQ: FT2_R121_FAQ) and nothing
     # of these names is fetched yet. Without R110's read it waits; after a VOID of R110, FT2_R121_R110=void is a person's word.
-    if [[ -e output/tradfi/r110/read.json || "${FT2_R121_R110:-}" == "void" ]]; then
+    # Half E was read EARLY (AMENDMENTS 1 and 2, scripts/r121e_chain.sh): its e_read.json is on this disk. CLEARS → this step reads C alone;
+    # any other line → the Asian nights were parked then and nothing is run here. No e_read.json (E never read) → the label-free check, then
+    # E and C in one step.
+    if [[ -e output/tradfi/r121/e_read.json ]] && ! grep -q '"verdict": "CLEARS"' output/tradfi/r121/e_read.json; then
+      echo "$(date -u +%H:%M:%S) CLOSED f6_r121 — half E's line is not CLEARS: C's gate is NOT READ"
+    elif [[ -e output/tradfi/r110/read.json || "${FT2_R121_R110:-}" == "void" ]]; then
+      if [[ ! -e output/tradfi/r121/e_read.json ]]; then soft f6_r121_check python -u -m ft2 tradfi ncheck; fi
       soft f6_r121 python -u -m ft2 tradfi nread
       if grep -q "R121 STOPPED before any bar" output/logs/f6_r121.log 2>/dev/null; then
         echo "$(date -u +%H:%M:%S) PAUSED f6_r121 (not a void) — a person's word is missing: read output/logs/f6_r121.log, then relaunch with it in the launch line"

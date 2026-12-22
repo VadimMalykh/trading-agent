@@ -340,7 +340,10 @@ def _write_quotes(root, rows):
             f.write(gzip.compress(("poll_ms,symbol,bid,bid_qty,ask,ask_qty,time_ms\n" + "".join(lines)).encode()))
 
 
-def _world(tmp_path, monkeypatch, perp, quotes_from=date(2026, 12, 14)):
+LAST = {}
+
+
+def _world(tmp_path, monkeypatch, perp, quotes_from=date(2026, 12, 14), now="2027-04-02 12:00"):
     """R121's session as the chain finds it on the work VM, planted: the frozen list, the session's contract list, the bars and funding
     behind the loaders, the FAQ unchanged, the holiday words, R110's row in the ledger, the recorder's files from `quotes_from`."""
     from ft2 import backtest as bt
@@ -355,6 +358,9 @@ def _world(tmp_path, monkeypatch, perp, quotes_from=date(2026, 12, 14)):
     monkeypatch.setattr(f6, "_after", lambda what: None)
     fetched, loads = [], []
     monkeypatch.setattr(tf, "n_fetch", lambda syms, a, b, root=None: fetched.append(list(syms)) or {"totals": {"ok": len(syms)}, "per_name": {}})
+    LAST["e_fetched"] = []                                         # half E's own fetch (AMENDMENT 2): the archive to 12-21 and the last day's calls
+    monkeypatch.setattr(tf, "n_fetch_e", lambda syms, start, root=None: LAST["e_fetched"].append(list(syms)) or {"totals": {"ok": len(syms)}, "the_calls_of_the_last_day": {"ok": 2 * len(syms)}, "per_name": {}})
+    monkeypatch.setattr(tf, "_n_now", lambda: ts(now))             # the clock: R91's session by default; "2026-12-23 01:00" = the early read of E
 
     def load(symbols, end, root=None):
         loads.append(end)
@@ -401,9 +407,10 @@ def test_nread_refuses_without_its_guards(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="DRAFT is not read"):
         tf.nread()
     plan.write_text("### R121 — REGISTERED 2026-12-22 08:00 UTC")
-    if pd.Timestamp.now("UTC") < ts("2027-04-01 10:00"):
-        with pytest.raises(SystemExit, match="session runs on or after 2027-04-01"):
-            tf.nread()
+    monkeypatch.setattr(tf, "_n_now", lambda: ts("2026-12-22 23:00"))                             # AMENDMENT 2 (i): not before the recorder's file of 12-22 is closed
+    for step in (tf.ncheck, tf.nread):
+        with pytest.raises(SystemExit, match="on or after 2026-12-23 00:30"):
+            step()
     assert not (tmp_path / "data").exists() and not (tmp_path / "output").exists()                # nothing fetched, nothing written
 
 
@@ -433,6 +440,18 @@ def test_nread_waits_for_r110_and_for_the_persons_words(tmp_path, monkeypatch):
 def test_nread_rehearsal_e_clears_then_c_confirms(tmp_path, monkeypatch, capsys):
     perp, _, _ = planted(0.5, 0, "2026-08-03", "2027-03-16")
     bt, fetched, loads = _world(tmp_path, monkeypatch, perp)
+    with pytest.raises(SystemExit, match="comes BEFORE the read"):                                # AMENDMENT 2 (iv): no check, no read
+        tf.nread()
+    assert not loads and not LAST["e_fetched"]
+    tf.ncheck()
+    chk_out = capsys.readouterr().out
+    chk = json.loads((tf.R121 / "e_check.json").read_text())
+    assert chk["pass"] and chk["gate_dates"] == 54 and chk["positions"] == 2 * (52 + 52) and chk["frame_last_bar"] == "2026-12-22 02:30:00+00:00" and chk["funding_last_stamp"] <= "2026-12-22 02:35"
+    assert chk["last_night"] == "2026-12-21" and chk["last_nights_legs_from_a_quote"] == chk["last_nights_legs"] == 8 and chk["positions_failing_the_funding_clause"] == 0
+    text = chk_out + (tf.R121 / "e_check.json").read_text()
+    assert not any(k in text for k in ("M_gross", "M_net", "M_fee", "net of", "bps a position", "se_n", "u_net", "the MDE"))      # counts only: no return, no label, no mean
+    assert loads == [ts("2026-12-22 02:35")] and not (tf.R121 / "e_read.json").exists() and len(pd.read_csv(bt.READS)) == 2 and not fetched
+    loads.clear()
     tf.nread()
     out = capsys.readouterr().out
     marks = ["printed before any bar of theirs is fetched", "validity (2)", "half E, KR:", "the MDE, before M (half E)", "R121 half E READ", "half C, KR:", "the MDE, before M (half C)", "R121 half C READ"]
@@ -443,7 +462,7 @@ def test_nread_rehearsal_e_clears_then_c_confirms(tmp_path, monkeypatch, capsys)
     assert e["verdict"] == "CLEARS" and c["verdict"] == "CONFIRMED" and e["book"]["M_gross"] > 40 and c["book"]["M_gross"] > 40
     assert e["book"]["dates"] == 54 and e["book"]["positions"] == 2 * (52 + 52) and e["nights_planned"] == 104 and c["nights_planned"] == 94
     # C's bars are not loaded by E's run: its frame stops at the close of E's last exit bar, before C's first T0
-    assert loads == [ts("2026-12-22 02:35"), ts("2027-03-16")] and e["frame_last_bar"] == "2026-12-22 02:30:00+00:00" and len(fetched) == 1
+    assert loads == [ts("2026-12-22 02:35"), ts("2027-03-16")] and e["frame_last_bar"] == "2026-12-22 02:30:00+00:00" and len(fetched) == 1 and len(LAST["e_fetched"]) == 2
     assert "KODEX200USDT" not in fetched[0] and "CSOPSKHYNIX2LUSDT" not in fetched[0] and TWIN in fetched[0] and "TSMCUSDT" in fetched[0]
     ec, cc = pd.read_parquet(tf.R121 / "e_cells.parquet"), pd.read_parquet(tf.R121 / "c_cells.parquet")
     assert set(ec.symbol) == set(KR + HK) and (ec.half == "E").all() and (cc.half == "C").all() and ec.tx.max() == ts("2026-12-22 02:30") and cc.t0.min() >= ts("2026-12-22")
@@ -463,6 +482,9 @@ def test_nread_rehearsal_e_clears_then_c_confirms(tmp_path, monkeypatch, capsys)
 def test_nread_c_is_not_read_when_e_does_not_clear(tmp_path, monkeypatch, capsys):
     perp, _, _ = planted(0.0, 1, "2026-08-03", "2026-12-23")
     bt, fetched, loads = _world(tmp_path, monkeypatch, perp)
+    tf.ncheck()
+    loads.clear()
+    capsys.readouterr()
     tf.nread()
     out = capsys.readouterr().out
     e = json.loads((tf.R121 / "e_read.json").read_text())
@@ -477,6 +499,12 @@ def test_nread_c_is_not_read_when_e_does_not_clear(tmp_path, monkeypatch, capsys
 def test_nread_a_hole_voids_the_half_and_a_later_launch_reads_c_alone(tmp_path, monkeypatch, capsys):
     perp, _, _ = planted(0.5, 0, "2026-08-03", "2027-03-16")
     bt, fetched, loads = _world(tmp_path, monkeypatch, perp, quotes_from=None)                   # no recorder file: E's last exit legs have neither a quote nor a row
+    tf.ncheck()                                                                                    # the check says so first: 12-22 has no proxy row, the last exit legs need a quote
+    chk = json.loads((tf.R121 / "e_check.json").read_text())
+    assert chk["pass"] is False and chk["positions_without_a_cost_row_or_quotes"] == 4 and chk["last_nights_legs_from_a_quote"] == 0
+    with pytest.raises(SystemExit, match="did not pass"):
+        tf.nread()
+    (tf.R121 / "e_check.json").write_text(json.dumps({**chk, "pass": True}))                      # even past the check the read's own line holds
     with pytest.raises(SystemExit, match=r"VOID \(validity \(5\), half E\)"):
         tf.nread()
     assert not (tf.R121 / "e_read.json").exists() and list(pd.read_csv(bt.READS).registration) == ["R106", "R110"]       # void before M: no row, nothing read
@@ -513,3 +541,86 @@ def test_side_market_rows_and_the_fund_row_are_made():
     nights = nights[nights.tx + tf.BAR <= perp.open_time.max()]
     r = tf.n_ewy_row(nights, KR[:4] + ["NOBARSUSDT"], perp, side[side.symbol == tf.KR_FUND])
     assert r["positions"] > 10 and r["nights"] <= len(nights) and r["M_gross_unhedged"] > 0 and r["M_fee_hedged"] < r["M_gross_hedged"]
+
+
+def test_e_is_read_early_and_alone_and_c_stays_aprils(tmp_path, monkeypatch, capsys):
+    """AMENDMENTS 1 and 2: on 2026-12-23 half E is read in a session of its own — no R110 row, its own fetch, nothing of C loaded or
+    fetched — and a relaunch before April cannot go on to C."""
+    perp, _, _ = planted(0.5, 0, "2026-08-03", "2027-03-16")
+    bt, fetched, loads = _world(tmp_path, monkeypatch, perp, now="2026-12-23 01:00")
+    led = bt.READS.read_text()
+    bt.READS.write_text(led.splitlines()[0] + "\n" + led.splitlines()[1] + "\n")                  # December: R106's planted row only, no R110
+    tf.ncheck()
+    loads.clear()
+    capsys.readouterr()
+    tf.nread()
+    out = capsys.readouterr().out
+    e = json.loads((tf.R121 / "e_read.json").read_text())
+    assert "stages ['E']" in out and e["verdict"] == "CLEARS" and "C is read in R91's session" in out and "half C" not in out
+    assert loads == [ts("2026-12-22 02:35")] and not fetched and not (tf.R121 / "c_read.json").exists() and not (tf.R121 / "c_cells.parquet").exists()
+    assert "AMENDMENT 1 (e)" in e["described"]["korea_with_the_fund"] and e["read_at"] == "2026-12-23 01:00 UTC"
+    assert list(pd.read_csv(bt.READS).registration) == ["R106", "R121"] and json.loads(pd.read_csv(bt.READS).params.iloc[1])["E"] == "CLEARS"
+    with pytest.raises(SystemExit, match="half E is READ"):                                        # the check belongs before the read
+        tf.ncheck()
+    with pytest.raises(SystemExit, match="read after R110"):                                       # C: R91's session, after R110 (`f6._after` is the planted world's)
+        tf.nread()
+    assert loads == [ts("2026-12-22 02:35")] and not fetched
+
+
+def test_the_last_days_calls_and_the_cut(tmp_path, monkeypatch):
+    ms = lambda t: int(ts(t).value // 10**6)
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        if "BADUSDT" in url:
+            raise OSError("no answer")
+        if "klines" in url:
+            return json.dumps([[ms("2026-12-22 00:00") + 300_000 * i, "10", "11", "9", str(10 + i), "5", ms("2026-12-22 00:00") + 300_000 * (i + 1) - 1, "50", 3, "1", "1", "0"] for i in range(31)]).encode()
+        return json.dumps([{"symbol": "X", "fundingTime": ms("2026-12-21 16:00") + 2, "fundingRate": "0.0001", "markPrice": "1"},
+                           {"symbol": "X", "fundingTime": ms("2026-12-22 00:00"), "fundingRate": "0.0002", "markPrice": "1"}]).encode()
+
+    tot = tf.n_fetch_rest(["AAAUSDT", "BADUSDT"], tmp_path, get)
+    assert tot == {"ok": 2, "skip": 0, "err": 2} and not list((tmp_path / "klinesRest").glob("BAD*")) and not list((tmp_path / "fundingRest").glob("BAD*"))
+    assert f"endTime={ms('2026-12-22 02:30')}" in asked[0] and f"startTime={ms('2026-12-22 00:00')}" in asked[0]          # the last bar asked for opens 02:30
+    assert f"startTime={ms('2026-12-01')}&endTime={ms('2026-12-22 02:35')}" in asked[1]
+    assert tf.n_fetch_rest(["AAAUSDT"], tmp_path, get) == {"ok": 0, "skip": 2, "err": 0}
+
+    def late(url):                                                                                 # a row past the cut is an error, and no file
+        return json.dumps([[ms("2026-12-22 02:35"), "1", "1", "1", "1", "1", 0, "1"]] if "klines" in url else [{"fundingTime": ms("2026-12-22 04:00"), "fundingRate": "0.1"}]).encode()
+    assert tf.n_fetch_rest(["CCCUSDT"], tmp_path, late) == {"ok": 0, "skip": 0, "err": 2} and not list((tmp_path / "klinesRest").glob("CCC*"))
+    arch = pd.DataFrame({"symbol": "AAAUSDT", "open_time": pd.date_range("2026-12-21 23:00", "2026-12-22 00:10", freq="5min", tz="UTC"), "high": 1.0, "low": 1.0, "close": 7.0,
+                         "volume": 1.0, "quote_volume": 7.0})
+    monkeypatch.setattr(tf, "_load_f6", lambda symbols, end, root=None: arch[arch.open_time < end])
+    p = tf.n_load_e(["AAAUSDT"], ts("2026-12-22 02:35"), tmp_path)
+    assert p.open_time.max() == ts("2026-12-22 02:30") and p.open_time.is_unique and len(p) == 12 + 31 and float(p.close[p.open_time == ts("2026-12-22 00:05")].iloc[0]) == 11.0   # a bar once: the call's
+    assert tf.n_load_e(["AAAUSDT"], ts("2026-12-22 01:05"), tmp_path).open_time.max() == ts("2026-12-22 01:00")
+    monkeypatch.setattr(tf, "_load_f6_funding", lambda symbols, end, root=None: pd.DataFrame({"symbol": ["AAAUSDT"] * 2, "ts": [ts("2026-11-30 16:00"), ts("2026-12-22 08:00")], "rate": [0.0003, 0.9]}))
+    f = tf.n_funding_e(["AAAUSDT"], ts("2026-12-22 02:35"), tmp_path)
+    assert list(f.ts) == [ts("2026-11-30 16:00"), ts("2026-12-21 16:00"), ts("2026-12-22 00:00")] and list(f.rate) == [0.0003, 0.0001, 0.0002]      # nothing stamped after the cut
+    seen = {}
+    from ft2 import archive
+    monkeypatch.setattr(archive, "fetch_monthly", lambda kind, s, sub="", months=None, root=None: seen.setdefault(kind, months) and {"ok": 1})
+    monkeypatch.setattr(archive, "fetch_daily", lambda kind, s, a, b, sub="", root=None: seen.setdefault("days", (a, b)) and {"ok": 1})
+    monkeypatch.setattr(tf, "n_fetch_rest", lambda symbols, root=None, get=None: {"ok": 2, "skip": 0, "err": 0})
+    rep = tf.n_fetch_e(["AAAUSDT"], ts("2026-09-17"), tmp_path)
+    assert seen["klines"] == ["2026-08", "2026-09", "2026-10", "2026-11"] and seen["fundingRate"] == ["2026-09", "2026-10", "2026-11"] and seen["days"] == (date(2026, 12, 1), date(2026, 12, 21))
+    assert rep["the_calls_of_the_last_day"]["ok"] == 2
+    monkeypatch.setattr(tf, "n_fetch_rest", lambda symbols, root=None, get=None: {"ok": 0, "skip": 0, "err": 1})
+    with pytest.raises(SystemExit) as e:
+        tf.n_fetch_e(["AAAUSDT"], ts("2026-09-17"), tmp_path)
+    assert e.value.code == 2
+
+
+def test_the_amended_funding_clause():
+    idx = pd.DatetimeIndex(pd.date_range("2026-12-20 00:00", "2026-12-22 00:00", freq="8h", tz="UTC"))       # the frame ends with the last exit bar: no stamp after it
+    a, z = ts("2026-12-21 22:05"), ts("2026-12-22 01:05")
+    assert tf.n_fund_ok(idx, a, z)                                                                 # 00:00 is due inside the hold and is there
+    assert not tf.n_fund_ok(idx[:-1], a, z)                                                        # … and missing: a hole, never zero
+    assert tf.n_fund_ok(idx, ts("2026-12-21 16:05"), ts("2026-12-21 19:05"))                       # none due inside
+    assert not tf.n_fund_ok(idx, ts("2026-12-22 09:05"), ts("2026-12-22 10:05"))                   # the last stamp is more than an interval before the entry
+    assert not tf.n_fund_ok(idx[:1], a, z) and not tf.n_fund_ok(idx[:0], a, z)                     # no interval can be read from one stamp
+    four = pd.DatetimeIndex(pd.date_range("2026-12-21 00:00", "2026-12-22 00:00", freq="4h", tz="UTC"))
+    assert tf.n_fund_ok(four, a, z) and not tf.n_fund_ok(four.delete(-1), a, z)
+    hourly = pd.DatetimeIndex(pd.date_range("2026-12-21 00:00", "2026-12-22 01:00", freq="1h", tz="UTC"))
+    assert tf.n_fund_ok(hourly, a, z) and not tf.n_fund_ok(hourly.delete(-2), a, z)                # every due stamp of the hold, not only the first
