@@ -21,6 +21,8 @@ def test_settle_and_refusal_times():
     assert dl.refusal_time(c, ts("2026-01-22 09:00")) == ts("2026-01-22 08:30")
     assert dl.refusal_time([ts("2026-02-10 08:00"), ts("2026-02-10 09:00")], ts("2026-02-10 09:00")) == ts("2026-02-10 08:00")   # refused from T − 60
     assert dl.refusal_time([ts("2026-02-10 09:00")], ts("2026-02-10 09:00")) == ts("2026-02-10 08:30")                         # none stated: the FAQ's
+    two = [ts("2025-12-05 08:30"), ts("2025-12-05 09:00"), ts("2025-12-05 09:30")]                                               # two groups, half an hour apart
+    assert dl.refusal_time(two, ts("2025-12-05 09:30")) == ts("2025-12-05 09:00") and dl.refusal_time(two, ts("2025-12-05 09:00")) == ts("2025-12-05 08:30")
 
 
 def planted(T, gap_bps, index_drift_bps=0.0, squeeze=0.0, sym="AAAUSDT", start=None):

@@ -58,9 +58,12 @@ def settle_time(cands: list[pd.Timestamp], last_traded_end: pd.Timestamp) -> pd.
 
 
 def refusal_time(cands: list[pd.Timestamp], T: pd.Timestamp) -> pd.Timestamp:
-    """From when new positions are refused: the earliest stated time in [T − 60 min, T); the FAQ's T − 30 min when the notice states none."""
+    """From when new positions are refused: the LATEST stated time in [T − 60 min, T); the FAQ's T − 30 min when the notice states none.
+    The latest, not the earliest: a notice that settles two groups half an hour apart (2025-12-01: 09:00 and 09:30) states the earlier
+    group's times inside the later group's hour — the later group's own refusal is the last time before its T (the notice's text,
+    read 2026-12-22 on the label-free check, before any return)."""
     inside = [c for c in cands if T - pd.Timedelta(minutes=60) <= c < T]
-    return min(inside) if inside else T - REFUSAL
+    return max(inside) if inside else T - REFUSAL
 
 
 def last_traded_end(p: pd.DataFrame, release: pd.Timestamp) -> pd.Timestamp:
