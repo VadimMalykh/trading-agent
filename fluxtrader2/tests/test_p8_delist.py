@@ -104,6 +104,17 @@ def test_price_rows_and_funding_sides():
     assert p.leg == 9.0 and p.nset == 1 and abs(p.fund - 2.0) < 1e-9 and p.fund_before and p.fund_after      # 08:00 is before the entry (08:05); 09:00 = T is inside
     q = dl.price(c, legs.iloc[:0], f[f.ts < ts("2026-03-10 08:30")]).iloc[0]
     assert np.isnan(q.leg) and q.nset == 0 and q.fund_before and not q.fund_after                              # a hole is seen, never read as zero
+    # Amendment 1: a dead contract has no stamp after T — the line asks for a fresh stamp before the entry and none due inside the hold
+    f4 = pd.DataFrame({"symbol": ["A"] * 3, "ts": [ts("2026-03-10 00:00"), ts("2026-03-10 04:00"), ts("2026-03-10 08:00")], "rate": [0.0001] * 3})
+    a = dl.price(c, legs, f4).iloc[0]
+    assert a.fund_ok and not a.fund_after and not a.fund_due_at_T and a.nset == 0                             # next due 12:00, after T
+    stale = dl.price(c, legs, f4[f4.ts < ts("2026-03-10 08:00")]).iloc[0]
+    assert not stale.fund_ok                                                                                   # the 08:00 stamp is missing: 04:00 + 4 h is before the entry
+    f1 = pd.DataFrame({"symbol": ["A"] * 3, "ts": [ts("2026-03-10 06:00"), ts("2026-03-10 07:00"), ts("2026-03-10 08:00")], "rate": [0.0001] * 3})
+    h = dl.price(c, legs, f1).iloc[0]
+    assert h.fund_ok and h.fund_due_at_T                                                                       # hourly: the next is due AT T — named, not a hole inside
+    c2 = pd.DataFrame({"symbol": ["A"], "T": [ts("2026-03-10 10:00")]})
+    assert not dl.price(c2, legs, f1).iloc[0].fund_ok                                                          # hourly and T = 10:00: the 09:00 stamp is due inside (09:05 entry → no: entry 09:05, last 08:00 is stale)
 
 
 def many(n=24, gap=150.0, drift_to_perp=0.0, seed=0):

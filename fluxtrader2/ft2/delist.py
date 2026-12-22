@@ -128,14 +128,16 @@ def sides(gap: np.ndarray, thresh: float = THRESH) -> np.ndarray:
 
 def price(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, entry_end: pd.Timedelta = ENTRY_END) -> pd.DataFrame:
     """Per entering cell: `leg` (the proxy's half-spread + impact of the entry's UTC day; NaN without a row), `fund` (the funding stamped in
-    (entry, T], bps of a LONG's cost), `nset`, and whether the file holds the name before the entry and at or after T."""
+    (entry, T], bps of a LONG's cost), `nset`, whether the file holds the name before the entry and at or after T, and `fund_ok` —
+    Amendment 1's line: the last stamp before the entry is within one funding interval of it (the interval = the last step between the
+    name's stamps), and no stamp due STRICTLY inside the hold by that interval is missing. `fund_due_at_T`: one is due at T itself."""
     L = legs.set_index(["symbol", "day"]).leg if len(legs) else pd.Series(dtype="float64")
     F = {k: g.set_index("ts").rate.sort_index() for k, g in funding.groupby("symbol")}
     c = c.copy()
-    leg, fund, nset, before, after = [], [], [], [], []
+    leg, fund, nset, before, after, ok, at_T = [], [], [], [], [], [], []
     for s, T in zip(c.symbol, c["T"]):
         if pd.isna(T):
-            leg.append(np.nan); fund.append(np.nan); nset.append(0); before.append(False); after.append(False)
+            leg.append(np.nan); fund.append(np.nan); nset.append(0); before.append(False); after.append(False); ok.append(False); at_T.append(False)
             continue
         te = T - entry_end
         leg.append(float(L.get((s, te.normalize()), np.nan)))
@@ -145,7 +147,16 @@ def price(c: pd.DataFrame, legs: pd.DataFrame, funding: pd.DataFrame, entry_end:
         nset.append(int(len(w)))
         before.append(bool((f.index <= te).any()))
         after.append(bool((f.index >= T).any()))
-    c["leg"], c["fund"], c["nset"], c["fund_before"], c["fund_after"] = leg, fund, nset, before, after
+        b = f[f.index <= te]
+        if len(b) < 2:
+            ok.append(False); at_T.append(False)
+            continue
+        step = b.index[-1] - b.index[-2]
+        due = b.index[-1] + step
+        inside = f[(f.index > te) & (f.index < T)]
+        ok.append(bool(te - b.index[-1] <= step and (due >= T or len(inside) > 0)))
+        at_T.append(bool(due == T))
+    c["leg"], c["fund"], c["nset"], c["fund_before"], c["fund_after"], c["fund_ok"], c["fund_due_at_T"] = leg, fund, nset, before, after, ok, at_T
     return c
 
 
@@ -322,8 +333,10 @@ def _validity(cl: pd.DataFrame, ent: pd.DataFrame) -> list[str]:
           f"the leg's proxy: median {pos.leg.median():.1f} bps, 90 % {pos.leg.quantile(0.9):.1f}", flush=True)
     if pos.leg.isna().any():
         bad.append("validity (4): a position without a cost row")
-    if not (pos.fund_before.all() and pos.fund_after.all()):
-        bad.append("validity (4): the funding file does not hold a position's name on both sides of the hold")
+    print(f"validity (4) as amended (Amendment 1, 2026-12-22): a stamp within one interval before the entry and none due inside the hold missing — holds on {int(pos.fund_ok.sum())} of {len(pos)} "
+          f"(not: {sorted(pos[~pos.fund_ok].symbol)}); a stamp due AT the settlement minute, absent from the file and not charged: {sorted(pos[pos.fund_due_at_T & (pos.nset == 0)].symbol)}", flush=True)
+    if not pos.fund_ok.all():
+        bad.append("validity (4), Amendment 1: a position's funding stamps before the entry are stale, or a stamp due inside the hold is missing")
     return bad
 
 
