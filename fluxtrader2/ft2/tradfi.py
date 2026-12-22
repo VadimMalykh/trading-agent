@@ -1151,6 +1151,7 @@ def confirm() -> None:
         raise SystemExit(f"{REG110} VOID: no weekend with {MIN_N} entered cells")
     if c.legsA.isna().any():
         raise SystemExit(f"{REG110} VOID: {int(c.legsA.isna().sum())} cells without a cost row")
+    c, fund, v5 = fund_count110(c, plan, perp, cal, legs, fund, Q, gate_w, start, end)        # validity (5) (the AMENDMENT of 2026-12-22): STOPS (exit 3) before M on a hole that stays
     c.to_parquet(R110 / "cells.parquet", index=False)
     n_w = c.groupby("saturday").size()
     print(f"  ENTER {len(c)} cells ({c.symbol.nunique()} names, {c.saturday.nunique()} weekends; per weekend {n_w.min()} … {n_w.max()}); beta median {c.beta.median():.2f}; a leg's proxy "
@@ -1172,7 +1173,7 @@ def confirm() -> None:
                   "params": json.dumps({"lead_h": LEAD.total_seconds() / 3600, "fifth": FIFTH, "min_n": MIN_N, "verdict": line, "commit": commit})}).to_csv(
         bt.READS, mode="a", header=not bt.READS.exists(), index=False)
     rec = {"registration": REG110, "read_at": now, "commit": commit, "verdict": line, "book_A": res, "lists_md5": lists, "names": list(nm.symbol), "cells_planned": int(len(plan)),
-           "cells_entered": int(len(c)), "weekends": [str(w) for w in order], "gate_weekends": [str(w) for w in gate_w], "validity_1": v1, "validity_2": v2,
+           "cells_entered": int(len(c)), "weekends": [str(w) for w in order], "gate_weekends": [str(w) for w in gate_w], "validity_1": v1, "validity_2": v2, "validity_5": v5,
            "fetch": {k: v for k, v in fetch.items() if k != "per_name"}, "quotes": qinfo, "leg_bps_median_proxy": float(legs.leg.median())}
     (R110 / "read.json").write_text(json.dumps(rec, indent=1, default=str))        # the gate's record first: a failure below cannot lose it
     try:
@@ -3082,3 +3083,109 @@ def xread() -> None:
 
 
 ACTIONS["xread"] = xread
+
+
+# ================================================================================================ R110 — AMENDMENT (the funding count before M) — PLAN §8, registered 2026-12-22
+# One validity line, (5), in R110's step: `confirm` calls `fund_count110` after the cells are built and BEFORE `cells.parquet`, the MDE
+# and M. `price` gives 0.0 to a name with no funding rows and sums whatever stamps a file holds — a hole would enter M unseen. Here:
+#   - per POSITION (a cell with a side), `n_fund_ok` on book (A)'s hold (the entry bar's close → exit (A)'s bar's close); the count and
+#     the names are printed;
+#   - if any fails: those names' settlements from F6's start to F6's end − 1 ms by the exchange's `fundingRate` call (pages of 1,000,
+#     one JSON a name under R110's root), merged with the archive's rows — the archive's row stands where the call has the same stamp
+#     (within a minute) —, the cells priced again by `cells110` (the sides are asserted unmoved) and the count taken again;
+#   - a position of a GATE weekend that still fails STOPS the step (exit 3): no cells file, no MDE, no M, no ledger row. There is no
+#     relaunch word: what follows is a question to Vadim. A position of a described-only weekend that still fails is counted and named.
+# What the text left to the code: the call's pages; the minute's tolerance of "one row a stamp"; a call that fails leaves the count as
+# it was (the stop follows from the count, never from a guess).
+def f6_fund_holes(c: pd.DataFrame, funding: pd.DataFrame) -> list[tuple]:
+    """The positions whose name fails the funding clause on book (A)'s hold — stamps only, no price: (symbol, saturday)."""
+    F = {k: pd.DatetimeIndex(g.ts).sort_values() for k, g in funding.groupby("symbol")}
+    return [(r.symbol, r.saturday) for r in c[c.side != 0].itertuples()
+            if r.symbol not in F or not n_fund_ok(F[r.symbol], r.t1 + BAR, r.ta + BAR)]
+
+
+def f6_fund_call(symbols: list[str], start: pd.Timestamp, end: pd.Timestamp, root: Path | None = None, get=None) -> dict:
+    """The names' settlements from `start` to `end` − 1 ms by the exchange's own call, in pages of 1,000 → <root>/fundingRest/<name>-f6.json.
+    A name whose call fails, or answers with a row outside the window, is an error — never an empty file."""
+    import time as _time
+    from . import archive
+    root = RAW if root is None else root
+    get = archive._get if get is None else get
+    lo, hi = int(start.value // 10**6), int(end.value // 10**6) - 1
+    tot = {"ok": 0, "skip": 0, "err": 0}
+    (root / "fundingRest").mkdir(parents=True, exist_ok=True)
+    for s in symbols:
+        f = root / "fundingRest" / f"{s}-f6.json"
+        if f.exists():
+            tot["skip"] += 1
+            continue
+        try:
+            out, a = [], lo
+            for _ in range(60):
+                rows = json.loads(get(f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={s}&startTime={a}&endTime={hi}&limit=1000"))
+                assert isinstance(rows, list) and all(a <= int(r["fundingTime"]) <= hi for r in rows)
+                out += rows
+                if len(rows) < 1000:
+                    break
+                a = max(int(r["fundingTime"]) for r in rows) + 1
+                _time.sleep(0.25)
+            else:
+                raise RuntimeError("more than 60 pages")
+        except Exception as e:                                     # noqa: BLE001
+            print(f"  err fundingRate {s}: {e!r}", flush=True)
+            tot["err"] += 1
+            continue
+        f.write_text(json.dumps([{"fundingTime": int(r["fundingTime"]), "fundingRate": r["fundingRate"]} for r in out]))
+        tot["ok"] += 1
+        _time.sleep(0.25)
+    return tot
+
+
+def f6_fund_merge(funding: pd.DataFrame, symbols: list[str], end: pd.Timestamp, root: Path | None = None) -> pd.DataFrame:
+    """The archive's rows and the call's as one table, one row a stamp: a call's row within a minute of an archive row of the same
+    name is the same settlement and is dropped. Nothing at or after `end`."""
+    root = RAW if root is None else root
+    parts = [funding]
+    for s in symbols:
+        f = root / "fundingRest" / f"{s}-f6.json"
+        rows = json.loads(f.read_text()) if f.exists() else []
+        if not rows:
+            continue
+        new = pd.DataFrame({"symbol": s, "ts": pd.to_datetime([r["fundingTime"] for r in rows], unit="ms", utc=True).round("s"), "rate": [float(r["fundingRate"]) for r in rows]})
+        new = new[new.ts < end].drop_duplicates("ts", keep="last")
+        have = pd.DatetimeIndex(funding.ts[funding.symbol == s]).sort_values()
+        if len(have) and len(new):
+            nts = pd.DatetimeIndex(new.ts)
+            j = have.searchsorted(nts)
+            gap = lambda k: np.abs(np.asarray((nts - have[np.clip(k, 0, len(have) - 1)]).total_seconds(), dtype=float))        # noqa: E731
+            new = new[np.minimum(gap(j - 1), gap(j)) > 60]
+        parts.append(new)
+    out = pd.concat([p for p in parts if len(p)], ignore_index=True) if any(len(p) for p in parts) else funding
+    return out[out.ts < end].sort_values(["symbol", "ts"]).reset_index(drop=True)
+
+
+def fund_count110(c: pd.DataFrame, plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, gate_w: list,
+                  start: pd.Timestamp, end: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """R110's validity (5), before the MDE and M. Returns the cells (priced again if a hole was repaired), the funding table and the record."""
+    lab = lambda h: [f"{s} {w}" for s, w in h]                     # noqa: E731
+    holes = f6_fund_holes(c, fund)
+    rec = {"positions": int((c.side != 0).sum()), "failing_before_the_call": lab(holes), "call": None, "failing_after_the_call": []}
+    print(f"validity (5): {rec['positions']} positions; failing the funding clause: {len(holes)}" + (f" — {', '.join(sorted({s for s, _ in holes}))}" if holes else ""), flush=True)
+    if not holes:
+        return c, fund, rec
+    who = sorted({s for s, _ in holes})
+    rec["call"] = f6_fund_call(who, start, end)
+    fund = f6_fund_merge(fund, who, end)
+    c2 = cells110(plan, perp, cal, legs, fund, Q)
+    assert len(c2) == len(c) and (c2.symbol.to_numpy() == c.symbol.to_numpy()).all() and (c2.side.to_numpy() == c.side.to_numpy()).all()     # funding is in no feature
+    holes = f6_fund_holes(c2, fund)
+    rec["failing_after_the_call"] = lab(holes)
+    gate = [h for h in holes if h[1] in set(gate_w)]
+    rec["failing_after_the_call_on_gate_weekends"] = lab(gate)
+    print(f"validity (5): the exchange's call for {len(who)} names {rec['call']}; failing after it: {len(holes)} ({len(gate)} on gate weekends)"
+          + (f" — {', '.join(lab(holes)[:20])}" if holes else ""), flush=True)
+    if gate:
+        print(f"{REG110} STOPPED before M — validity (5): {len(gate)} positions of the gate have a funding hole the exchange's call did not fill. Nothing is spent: no cells file, "
+              "no MDE, no M, no ledger row. There is no relaunch word — this is a question for Vadim.", flush=True)
+        raise SystemExit(3)
+    return c2, fund, rec

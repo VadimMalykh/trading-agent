@@ -407,7 +407,7 @@ def test_confirm_rehearsal_on_a_planted_session(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(f6, "frozen", lambda: {"f6_contract_types.csv": "planted"})
     monkeypatch.setattr(tf, "f6_fetch", lambda nm, a, b: {"totals": {"ok": len(nm)}, "per_name": {}})
     monkeypatch.setattr(tf, "_load_f6", lambda symbols, end: perp[perp.symbol.isin(symbols)][["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"]])
-    monkeypatch.setattr(tf, "_load_f6_funding", lambda symbols, end: pd.DataFrame({"symbol": ["N01"], "ts": [ts("2026-10-05 00:00")], "rate": [0.0005]}))
+    monkeypatch.setattr(tf, "_load_f6_funding", lambda symbols, end: _funding8(perp))        # every name's 8-hourly stamps: validity (5) (the AMENDMENT of 2026-12-22) counts them
     monkeypatch.setattr(tf, "DRAWS", 200)
     faq = "Price Index\nIn closed hours the index follows the order book.\n"
     tf.FAQ_1204.parent.mkdir(parents=True)
@@ -471,3 +471,119 @@ def test_confirm_stops_on_a_changed_faq_before_any_fetch(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         tf.confirm()
     assert e.value.code == 3 and not fetched and not (tf.R110 / "read.json").exists() and len(pd.read_csv(bt.READS)) == 1     # nothing fetched, no row: it can be relaunched
+
+
+# ---------------------------------------------------------------------------------------------------------------- R110's validity (5): the funding count before M
+def _funding8(perp, rate=0.0001):
+    idx = pd.date_range(perp.open_time.min().floor("8h"), perp.open_time.max().ceil("8h"), freq="8h")
+    return pd.DataFrame({"symbol": np.repeat(sorted(perp.symbol.unique()), len(idx)), "ts": np.tile(idx, perp.symbol.nunique()), "rate": rate})
+
+
+def _f6_session(tmp_path, monkeypatch, fund_of):
+    """The planted session of `test_confirm_rehearsal_on_a_planted_session`, with the funding table the test chooses (perp, plan → frame)."""
+    from ft2 import backtest as bt
+    from ft2 import f6
+    old_perp, old_plan, _, _, _ = _planted(0.5)
+    _r109_world(tmp_path, monkeypatch, old_perp, old_plan)                                 # chdir(tmp_path) inside
+    perp, plan, _, _, _ = _planted(0.5, seed=7, **F6ISH)
+    types = tmp_path / "f6_contract_types.csv"
+    onboard = int(ts("2026-08-28").value // 10**6)
+    types.write_text("symbol,contract_type,underlying_type,onboard_date\n" + "".join(f"{s},TRADIFI_PERPETUAL,EQUITY,{onboard}\n" for s in sorted(perp.symbol.unique())))
+    monkeypatch.setattr(f6, "TYPES_CSV", types)
+    monkeypatch.setattr(f6, "_after", lambda what: None)
+    monkeypatch.setattr(f6, "frozen", lambda: {"f6_contract_types.csv": "planted"})
+    monkeypatch.setattr(tf, "f6_fetch", lambda nm, a, b: {"totals": {"ok": len(nm)}, "per_name": {}})
+    monkeypatch.setattr(tf, "_load_f6", lambda symbols, end: perp[perp.symbol.isin(symbols)][["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"]])
+    fund = fund_of(perp, plan)
+    monkeypatch.setattr(tf, "_load_f6_funding", lambda symbols, end: fund)
+    monkeypatch.setattr(tf, "DRAWS", 200)
+    faq = "Price Index\nIn closed hours the index follows the order book.\n"
+    tf.FAQ_1204.parent.mkdir(parents=True)
+    tf.FAQ_1204.write_text(faq)
+    monkeypatch.setattr(tf, "FAQ_1204_MD5", hashlib.md5(faq.encode()).hexdigest()[:8])
+    monkeypatch.setattr(tf, "faq_fetch", lambda: faq)
+    monkeypatch.setenv("FT2_COMMIT", "abc1234")
+    monkeypatch.delenv("FT2_R110_FAQ", raising=False)
+    monkeypatch.setattr(bt, "READS", tmp_path / "output/backtest/confirmation_reads.csv")
+    bt.READS.parent.mkdir(parents=True)
+    bt.READS.write_text("read_at,registration,fold,strategy,params\n2027-04-01 12:00 UTC,R106,F6,refit,{}\n")
+    return perp, plan, fund, bt
+
+
+def _exchange(perp, asked, jitter_ms=2, step="8h"):
+    """The exchange's `fundingRate` call, planted: the name's stamps from startTime to endTime, at most 1,000 a page."""
+    idx = pd.date_range(perp.open_time.min().floor("8h"), perp.open_time.max().ceil("8h"), freq=step)
+    ms = np.asarray(idx.asi8 // 10**6) + jitter_ms
+
+    def get(url):
+        asked.append(url)
+        q = dict(kv.split("=") for kv in url.split("?")[1].split("&"))
+        rows = [{"symbol": q["symbol"], "fundingTime": int(t), "fundingRate": "0.00010000", "markPrice": "1"} for t in ms if int(q["startTime"]) <= t <= int(q["endTime"])]
+        return json.dumps(rows[:1000]).encode()
+    return get
+
+
+def test_the_funding_call_pages_and_one_row_a_stamp(tmp_path):
+    perp, _, _, _, _ = _planted(0.0, **F6ISH)
+    asked = []
+    a, end = ts("2026-09-17"), ts("2026-12-01")
+    tot = tf.f6_fund_call(["N00"], a, end, tmp_path, _exchange(perp, asked, step="1h"))        # 75 days of hourly settlements: two pages
+    rows = json.loads((tmp_path / "fundingRest" / "N00-f6.json").read_text())
+    assert tot == {"ok": 1, "skip": 0, "err": 0} and len(asked) == 2 and len(rows) == 75 * 24 and len({r["fundingTime"] for r in rows}) == len(rows)
+    assert f"endTime={int(end.value // 10**6) - 1}" in asked[0] and max(r["fundingTime"] for r in rows) < int(end.value // 10**6)      # nothing at or after the end
+    assert tf.f6_fund_call(["N00"], a, end, tmp_path, _exchange(perp, asked))["skip"] == 1
+    assert tf.f6_fund_call(["N01"], a, end, tmp_path, lambda url: (_ for _ in ()).throw(OSError("no route"))) == {"ok": 0, "skip": 0, "err": 1}
+    assert not (tmp_path / "fundingRest" / "N01-f6.json").exists()                          # a failed call is never an empty file
+    arch = pd.DataFrame({"symbol": "N00", "ts": pd.date_range("2026-09-17", "2026-11-30 23:00", freq="1h", tz="UTC"), "rate": 0.0003})
+    hole = arch[~arch.ts.isin([ts("2026-10-05 00:00"), ts("2026-10-05 01:00")])]
+    m = tf.f6_fund_merge(hole, ["N00", "N01"], end, tmp_path)
+    assert len(m) == len(arch) and m.ts.is_unique and m.ts.max() < end
+    got = m.set_index("ts").rate
+    assert got[ts("2026-10-05 00:00")] == 0.0001 and got[ts("2026-10-05 01:00")] == 0.0001 and (got.drop([ts("2026-10-05 00:00"), ts("2026-10-05 01:00")]) == 0.0003).all()   # the archive's row stands
+
+
+def test_a_funding_hole_is_repaired_by_the_call_before_m(tmp_path, monkeypatch, capsys):
+    from ft2 import archive
+    w = {}
+
+    def fund_of(perp, plan):
+        w["reopen"] = plan.drop_duplicates("saturday").iloc[3].reopen
+        f = _funding8(perp)
+        return f[f.ts != w["reopen"].floor("8h")].reset_index(drop=True)                    # the settlement inside one weekend's hold is in no file
+    perp, plan, fund, bt = _f6_session(tmp_path, monkeypatch, fund_of)
+    asked = []
+    monkeypatch.setattr(archive, "_get", _exchange(perp, asked))
+    tf.confirm()
+    out = capsys.readouterr().out
+    assert out.index("validity (2)") < out.index("validity (5)") < out.index("the exchange's call for") < out.index("the MDE, before M") < out.index("R110 READ")
+    rec = json.loads((tf.R110 / "read.json").read_text())
+    v5 = rec["validity_5"]
+    assert rec["verdict"] == "CONFIRMED" and len(v5["failing_before_the_call"]) == 4 and v5["failing_after_the_call"] == [] and v5["call"]["ok"] == 4 and len(asked) == 4
+    cells = pd.read_parquet(tf.R110 / "cells.parquet")
+    sat = plan.drop_duplicates("saturday").iloc[3].saturday
+    hit = cells[(cells.saturday == sat) & (cells.side != 0)]
+    assert len(hit) == 4 and np.allclose(hit.fundA, 1.0)                                    # the settlement is paid, not read as zero
+    other = cells[(cells.saturday != sat) & (cells.side != 0)]
+    assert np.allclose(other.fundA, 1.0)                                                    # one row a stamp: the call's copies of the archive's rows are not paid twice
+    assert list(pd.read_csv(bt.READS).registration) == ["R106", "R110"]
+
+
+def test_a_funding_hole_that_stays_stops_before_m(tmp_path, monkeypatch, capsys):
+    from ft2 import archive
+
+    def fund_of(perp, plan):
+        f = _funding8(perp)
+        return f[f.ts != ts("2026-12-21 00:00")].reset_index(drop=True)                     # the hole: the weekend of 2026-12-19, every name
+    perp, plan, fund, bt = _f6_session(tmp_path, monkeypatch, fund_of)
+    monkeypatch.setattr(archive, "_get", lambda url: (_ for _ in ()).throw(OSError("no route")))
+    with pytest.raises(SystemExit) as e:
+        tf.confirm()
+    out = capsys.readouterr().out
+    assert e.value.code == 3 and "STOPPED before M" in out and "the MDE, before M" not in out
+    assert not (tf.R110 / "read.json").exists() and not (tf.R110 / "cells.parquet").exists() and list(pd.read_csv(bt.READS).registration) == ["R106"]       # nothing is spent
+    monkeypatch.setenv("FT2_R110_FAQ", "2026-12-19")                                        # that weekend described only (a person's FAQ word): its hole is counted, the gate is read
+    tf.confirm()
+    rec = json.loads((tf.R110 / "read.json").read_text())
+    v5 = rec["validity_5"]
+    assert len(rec["gate_weekends"]) == 13 and rec["verdict"] == "CONFIRMED" and len(v5["failing_after_the_call"]) == 4 and v5["failing_after_the_call_on_gate_weekends"] == []
+    assert all(x.endswith("2026-12-19") for x in v5["failing_after_the_call"]) and v5["call"]["err"] == 4

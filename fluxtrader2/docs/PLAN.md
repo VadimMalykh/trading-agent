@@ -20494,6 +20494,13 @@ CONFIRMS needed N ≥ +5.0 with t ≥ 1.645, both folds positive and N₋₁₀ 
 >
 > *Code, after his word:* the count and the repair inside `confirm` between `cells110` and the MDE (the functions above it are not edited), two planted tests (a hole repaired by the call → the gate is read; a hole that stays → exit 3, no ledger row), the chain's pause line beside the FAQ's.
 
+**R110 — AMENDMENT (the funding count before M) — Code (WRITTEN 2026-12-22, after the registration's commit 6c8f0b8; nothing of F6 fetched or read).** `confirm` gains one call, `fund_count110`, after the cells are built and their void checks and BEFORE `cells.parquet`, the MDE and M; `read.json` gains `validity_5`. The helpers are a new last section of `ft2/tradfi.py` (`f6_fund_holes`, `f6_fund_call`, `f6_fund_merge`, `fund_count110`); no other function of R110's is edited. `tests/test_p8_tradfi.py`: three planted tests added (the call's pages and "one row a stamp"; a hole repaired by the call → the gate is read and the settlement is paid once; a hole that stays → exit 3 with no cells file, no MDE, no M, no ledger row) and the rehearsal's planted funding made whole (it held one row; the count would have stopped it); the full suite 734 passed (2026-12-22). The chain prints a PAUSED line beside the FAQ's. What the text left to the code:
+- **The hold** is book (A)'s — the entry bar's close → exit (A)'s bar's close; the described book (B) is not counted.
+- **The call's pages:** `fundingRate` answers at most 1,000 rows, ascending from the start time; a name with hourly settlements over F6 needs five pages — the next page starts a millisecond after the last stamp. A failed call writes no file and leaves the count as it was.
+- **"One row a stamp":** a call's row within a minute of an archive row of the same name is the same settlement and is dropped; the archive's row stands.
+- **Which positions stop the step:** those of the GATE's weekends. A position of a weekend that validity (2) left described-only is counted and named in `validity_5`, and does not stop the gate.
+- **No relaunch word.** After a stop the step stops again until the hole is filled or Vadim decides; `f6_r121` and `f6_r110x` then wait for R110 as they do after any pause.
+
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
 Ranked by what it unlocks. Indicators are *not* on this list: anything computed from candles is

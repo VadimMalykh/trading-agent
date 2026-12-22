@@ -111,6 +111,9 @@ case "${1:-}" in
     if grep -q "STOPPED before any F6 bar" output/logs/f6_r110.log 2>/dev/null; then
       echo "$(date -u +%H:%M:%S) PAUSED f6_r110 (not a void) — the FAQ changed: read output/logs/f6_r110.log, then relaunch with FT2_R110_FAQ=none|YYYY-MM-DD"
     fi
+    if grep -q "STOPPED before M" output/logs/f6_r110.log 2>/dev/null; then
+      echo "$(date -u +%H:%M:%S) PAUSED f6_r110 (not a void, nothing spent) — validity (5): a funding hole the exchange's call did not fill; no relaunch word — a question for Vadim (output/logs/f6_r110.log)"
+    fi
     ledger
     # R121 (registered 2026-12-22): R109's book on F6's Korean and Hong Kong weeknights — after R110's read, SOFT, two steps inside one
     # command (half E; half C only if E CLEARS). The launch line carries a person's words: FT2_R121_HOLIDAYS_KR and FT2_R121_HOLIDAYS_HK
