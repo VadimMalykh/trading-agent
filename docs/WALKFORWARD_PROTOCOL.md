@@ -2017,7 +2017,52 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 pairkey --stage confirm --exploratio
 
 **Needed from Vadim: nothing** until the read. Claude builds, runs and reads it.
 
-### 9.11 X30 — the market call traded on the whole basket instead of pair by pair, on the served recipe's folds: the registration — 🔵 REGISTERED 2026-12-22, nothing built, nothing read
+### 9.11 X30 — the market call traded on the whole basket instead of pair by pair, on the served recipe's folds: the registration — 🟢 CLOSED 2026-12-22 at the exploration gate (pooled +7.4 per notional, on one seed-number of three; F2/F3 not read)
+
+**EXPLORATION, read 2026-12-22 from `logs/x30_explore_20261222.log` (harness `a9ff404`, written
+after the registration's commit `1bbc776`; `m3 validate` PASS; `tests/test_basketcall.py` 8
+green).** Checks on all six fold-seeds: (1) PASS — `OWN` equals `pairkey`'s kept ten exactly
+(|Δ| 0) and counts 1,648 (F0) and 968 (F1), §9.10's; (2) PASS — 11,640 gated pair-bars of
+581,988 on 970 basket bars in every fold-seed, twelve members at each, one side and one
+confidence; (3) PASS; (4) PASS, 10 of 10 pairs.
+
+| net per notional at per-pair cost | F0 (169 days) | F1 (169 days) | **F0+F1 pooled** |
+|---|---:|---:|---:|
+| `OWN` — each pair on its own cut | +4.88 (n 1,648, 941 long / 707 short) | +81.16 (n 968, 952 / 16) | +37.02 [−3.25, +77.29], n 2,616, 245 exit days |
+| `AVG` — the averaged call | +10.55 (n 1,830, 1,030 / 800) | +87.79 (n 1,200, 1,200 / 0) | +44.44 [−11.35, +100.24], n 3,030, 107 exit days |
+| **`AVG` − `OWN`** | +5.67 [−20.07, +31.41] | +6.63 [−33.56, +46.83] | **+7.42, 95 % [−15.87, +30.71]**, se 11.88, 247 clusters |
+| per calendar day (the guard): `AVG` / `OWN` / D | +47.4 / +17.9 / +29.5 [−80.4, +139.4] | +308.2 / +216.9 / +91.3 [−101.1, +283.8] | +178.3 / +117.8 / **+60.6 [−50.5, +171.6]** — holds |
+
+Seed-numbers: s1 **−42.77** / s2 **+100.43** / s3 **−35.04** → median **−35.04**. Forecast for
+the confirmation shape: SE 10.71, MDE at z 2.241 = 24.0. For information: at a uniform cost
++7.58 [−15.70, +30.86]; against the twelve-pair incumbent +15.61 [−13.33, +44.55]; mean size
+1.339 against 1.229; max drawdown (at 14 bps) −4.16 against −2.81; distinct entry days 108
+against 244. **Only 57 of `AVG`'s 3,030 trades (1.9 %) share a seed, pair and entry bar with
+an `OWN` trade**; at `AVG`'s gated bars the number of the ten pairs clearing their own cut is
+0 on 14 % of bars, 1–3 on 48 %, 4–6 on 32 %, 7–10 on 6 %.
+
+**Exploration gate: NOT PASSED** — pooled > 0 and the guard holds, but the median seed-number
+is negative. **X30 closes here; F2 + F3 are not read for it.** **In plain terms:** entering all
+ten pairs when the averaged forecast is at its most confident earns about the same per unit
+traded as entering each pair on its own forecast — +7 bps better pooled, inside ±23, and the
+whole of that +7 comes from one training seed of three (s2 +100; the other two are −35 and
+−43). It does trade more notional and made more per day on these two folds, with a drawdown
+half again as deep and all of it on 108 days instead of 244; that per-day difference is also
+inside its own interval. Nothing here distinguishes the two triggers, and at the forecast
+power (a difference under 24 bps would not be detected on F2 + F3) a confirmation could not
+have either. **Against the expectation** ("not detectable", 60 %): the verdict is the
+expected one; the reason given for it was wrong — the two triggers do **not** share their
+bars (1.9 % of entries coincide, and at one gated basket bar in seven no pair clears its own
+cut), so they are two different sets of trades that pay about the same, not one set seen
+twice. **What closes:** the averaged trigger on the folds. 🔴 No other weighting (volume,
+beta, confidence), breadth threshold, coverage, member minimum or union of the two triggers,
+on any fold. Nothing served changes. **What stays open and is not this question:** whether
+two nearly disjoint trade sets of similar worth diversify each other is a portfolio question
+(variance, not mean) that no registration here asks; it is a brainstorm item, not a lead, and
+F0 + F1 have now been read for it.
+
+*The registration as written on 2026-12-22 follows, unchanged, as the record of what was
+fixed before the log was read.*
 
 **Written 2026-12-22 on Vadim's "Yes, please go as recommended" (the 2026-12-22 brainstorm,
 BACKLOG row X30), before any line of the harness exists and before any number of this section

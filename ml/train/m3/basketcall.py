@@ -70,6 +70,7 @@ def averaged_dump(d: dumps.Dump, call: pd.DataFrame | None = None) -> dumps.Dump
     is_h = (df["horizon"] == HORIZON).to_numpy()
     key = call.set_index("ts")
     ts = df.loc[is_h, "ts"]
+    df["conf"] = df["conf"].astype(np.float64)        # the dump stores float32; the average is float64
     df.loc[is_h, "side"] = key["side"].reindex(ts).to_numpy().astype(df["side"].dtype)
     df.loc[is_h, "conf"] = key["conf"].reindex(ts).to_numpy().astype(np.float64)
     return dumps.Dump(seed=d.seed, run_id=d.run_id, df=df)
