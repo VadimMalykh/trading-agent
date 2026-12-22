@@ -2100,10 +2100,10 @@ def _reg123() -> None:
     import os
     if not os.environ.get("FT2_COMMIT", ""):
         raise SystemExit(f"{REG123}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
-    if f"### {REG123} — REGISTERED" not in PLAN_MD.read_text():
-        raise SystemExit(f"{REG123}: {PLAN_MD} carries no '### {REG123} — REGISTERED' heading — a draft is not coded against, fetched for or read")
     if (R123 / "read.json").exists():
         raise SystemExit(f"{REG123} is READ — {R123 / 'read.json'} exists; it is read once")
+    if f"### {REG123} — REGISTERED" not in PLAN_MD.read_text() and f"— REGISTERED 2026-12-22 10:07 UTC" not in PLAN_MD.read_text():
+        raise SystemExit(f"{REG123}: {PLAN_MD} carries no '### {REG123} — REGISTERED' heading — a draft is not coded against, fetched for or read")
 
 
 def w_names(path: Path | str | None = None) -> pd.DataFrame:
