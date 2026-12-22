@@ -2017,6 +2017,129 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 pairkey --stage confirm --exploratio
 
 **Needed from Vadim: nothing** until the read. Claude builds, runs and reads it.
 
+### 9.11 X30 — the market call traded on the whole basket instead of pair by pair, on the served recipe's folds: the registration — 🔵 REGISTERED 2026-12-22, nothing built, nothing read
+
+**Written 2026-12-22 on Vadim's "Yes, please go as recommended" (the 2026-12-22 brainstorm,
+BACKLOG row X30), before any line of the harness exists and before any number of this section
+was computed.** Harness `ml/train/m3/basketcall.py`, run as `M3_ERA=walkforward_x8
+./scripts/m3.sh -m m3 basketcall --stage explore` and then, only if the exploration gate
+passed and its table is recorded here, `--stage confirm --exploration-recorded`. **CPU only,
+inside the analysis container. Nothing served changes on any outcome.**
+
+**In plain language.** Today a pair is entered when *its own* four-hour forecast is among the
+most confident 2 % of bars. §9.3 measured that what the model gets right is mostly the
+market's direction, and §9.10 A confirmed that the two pairs that *are* the market earn
+nothing after cost while the ten others carry the result. So the twelve forecasts at a bar are
+twelve noisy readings of one thing. This asks whether the *average* of the twelve is the
+better trigger: when the averaged forecast is among its most confident 2 % of bars, enter
+every one of the ten non-BTC/ETH pairs in the averaged direction — same hold, same size
+ladder, same costs, one position per pair — and compare what that earns with what the same
+ten pairs earn on their own triggers.
+
+**What had been seen when this was written (stated, because it is what suggested it).** X28's
+prerequisite 2 (NEXT_TRAINING_PLAN §2 X28, `logs/x28_control_20261209.log`): on the served
+family's six full-window dumps (validation 2025-12-14 → 2026-09-09 — **F0's calendar**), the
+averaged call at its top 2 %, booked on every member at every gated bar, reads +25.05 bps
+gross (seed sd 17.4) against +17.5 for the per-pair cut. That is a per-(bar, pair) mean with
+no one-position-per-pair rule, no ladder and no cost, on one window; it has never been a
+ledger. **So F0 cannot be read as clean here; the exploration can close this question and
+cannot establish it.** Nothing of the fold dumps was opened for this section. X28's own
+licence named "how a market-level call is traded through the pairs" only for X28's model,
+which closed FLAT; this is the served recipe's own averaged call, and `grep` of `docs/` finds
+no ledger, breadth key or count-of-pairs trigger anywhere.
+
+**The arms — the list is the registration.** Era `walkforward_x8` (the twelve fold runs of the
+served recipe, §10). Both arms: hold 240, both sides, no cap, serial per (fold-seed, pair),
+the ⅓..5⁄3 ladder on `btc_absret_1d` exactly as `cli.WINNER_SPEC`, read **net of the per-pair
+measured round-trip cost** (`pairkey.PAIR_COST_BPS`, §9.10 A's table).
+
+* **`OWN` (the comparator) — §9.10 A's kept ten:** the incumbent's trades (`WINNER_SPEC`,
+  coverage 0.02 on each pair's own 240m confidence over the fold-seed's twelve-pair bar
+  population) whose pair is not `BTCUSDT` or `ETHUSDT`.
+* **`AVG` (the arm) — the averaged call.** At each bar of a fold-seed dump, over the pairs
+  with a 240m row there (the members; a bar with fewer than **nine** is not a basket bar and
+  cannot be entered — X28's rule): `p̄` = the mean of the members' `p_up`; side = long iff
+  `p̄` > 0.5; confidence = 0.5 + |`p̄` − 0.5|. Every member row of the bar gets that side and
+  that confidence, and the **unchanged backtester** (`backtest.run`, `WINNER_SPEC`, coverage
+  0.02, tie-inclusive, over the fold-seed's pair-bars) is run on it — so the gated bars are
+  the top 2 % of basket bars, every member is signalled at each, and a pair already in a
+  position ignores the signal. Then the BTC and ETH trades are dropped, as in `OWN` (an exact
+  subset under serial-per-pair with no cap). BTC and ETH stay in the average, in the cut's
+  population and in the regime key. 🔴 The member minimum, the equal weights, the coverage
+  0.02 and the dropped set are fixed here; no other weighting (volume, beta, confidence), no
+  breadth threshold ("at least k pairs agree"), no other coverage and no union of the two
+  triggers may be tried on any fold on any outcome.
+
+**The statistic, fixed now.** **`AVG` − `OWN`, net bps per unit of notional**, day-clustered on
+exit days over the union of the two arms' days, by `walkforward.paired_notional_diff_bps` on
+ledgers net of the per-pair cost — §9.10 A's statistic. **And a guard, because the two arms
+take different trades and "better per trade, less money" is not an improvement:** each arm's
+net P&L per calendar day (Σ net × size by exit day, the three seed-numbers averaged, over
+every calendar day of the stage's fold windows); the guard holds iff `AVG`'s pooled daily
+mean is **not below** `OWN`'s (point estimates). **Reported, not deciding:** each arm's trade
+count, long / short split, mean size, gross and net per notional with its interval, max
+drawdown per fold; the daily difference with its day-level interval (X18's `D`; its power is
+known to be poor, §9.9); the share of `AVG`'s trades whose (pair, entry bar) is also an `OWN`
+trade and the net per notional of the shared and the unshared parts of each arm; at `AVG`'s
+gated bars, how many of the ten pairs clear their own cut (the distribution); the same
+contrast against the full twelve-pair incumbent and at a uniform 14 bps.
+
+**Harness checks, before any contrast is read.** (1) `OWN` reproduces §9.10's recorded kept
+ten on every fold — F0 1,648 and F1 968 trades at exploration, F2 1,785 and F3 1,788 at
+confirmation — from the same code path as `pairkey` (count and Σ size, Σ signed_ret to 1e-9
+against `pairkey.score_seed`). (2) On every fold-seed, `AVG`'s gated pair-bars equal
+`round(0.02 × pair-bars)` within the tie rule, every gated bar has at least nine members, and
+all member rows of a gated bar carry one side and one confidence. (3) Every `AVG` trade's
+side equals the sign of its bar's `p̄` − 0.5 recomputed from the raw dump, and its `fwd_ret`
+is the pair's own. (4) `AVG` trades fall on all ten pairs in every fold-seed whose dump holds
+them. Any failure is fixed first; the registration does not move.
+
+**Exploration gate (F0 + F1).** Passes iff the pooled contrast is **> 0**, it is positive on
+the **median seed-number**, and the daily guard holds. The stage prints the forecast MDE for
+the confirmation shape (SE × √(clusters / 304) × z).
+
+**Confirmation criterion (F2 + F3, once).** **CONFIRMED iff** the pooled day-clustered lower
+bound of the contrast is **> 0 at z = 2.241**, the contrast is positive on the median
+seed-number, and the daily guard holds on F2 + F3. z = 2.241 because this brainstorm registers
+two questions that could each license a served change (this one and X31-B, the trades without
+the shorts) — each is held to 97.5 % two-sided whether or not the other reaches this stage.
+NOT CONFIRMED reads "not detectable at this power" unless the interval excludes the
+exploration's point estimate.
+
+**What each outcome licenses — and nothing more.** CONFIRMED licenses *writing* a
+served-change registration under M3_PROTOCOL §8.3 whose own gate is read forward: the engine's
+`policy_bars` rows hold every pair's side and confidence at every bar, so the averaged trigger
+is a counterfactual arm on the running ledger with no deploy, as R5 and R6 are. Gate not
+passed or NOT CONFIRMED closes the averaged trigger on the folds. Nothing served changes on
+this read.
+
+**Contamination, stated.** F0 as above (the +25.05 was seen on its calendar). F0 + F1 were read
+by §9.1–§9.10's explorations and §10's W-criteria; F2 + F3 by §3/§7, §9.2, §9.7, §10 and
+§9.10 A — none of them for an averaged trigger. A confirmation is one more look at days that
+have been looked at; that is why it licenses a forward gate and not a deploy.
+
+**Expectation, recorded before any number.** **Not detectable: about 60 %** — the arms share
+their best bars (when the market call is strong most pairs clear their own cut too), so the
+contrast lives on the unshared trades and its SE will be several times §9.10 A's 1.6; the
++25.05 against +17.5 that suggested it is half a seed sd. **Gate passed and confirmed: about
+25 %. `AVG` worse: about 15 %** — averaging also discards whatever pair-specific information
+the per-pair cut uses, and enters the laggards of a move with the leaders. Expected texture:
+`AVG` trades in bursts (ten entries on one bar), fewer distinct days than `OWN`.
+
+**Commands.**
+
+```sh
+./scripts/m3.sh -m m3 validate                                   # C3: must pass first
+./scripts/m3.sh tests/test_basketcall.py                         # the harness on planted dumps
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 basketcall --stage explore 2>&1 | tee logs/x30_explore_$(date -u +%Y%m%d).log
+# record the checks, the table, the MDE forecast and the gate verdict in this section
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 basketcall --stage confirm --exploration-recorded 2>&1 | tee logs/x30_confirm_$(date -u +%Y%m%d).log
+```
+
+**Needed from Vadim: nothing** until the read. Claude builds, runs and reads it.
+
+---
+
 ## §10 — REGISTRATION: the X8 recipe on the folds (era `walkforward_x8`) — WRITTEN 2026-09-24, BEFORE ANY RUN
 
 **Funded by Vadim 2026-09-24** ("1. Yes") after X8's one-split read came back MOVED
