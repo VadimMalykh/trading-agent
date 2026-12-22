@@ -2185,6 +2185,146 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 basketcall --stage confirm --explora
 
 ---
 
+### 9.12 X31 and X31-B — is the fold result timing or being on the right side of a drifting market, and do the short trades earn anything: the registration — 🔵 REGISTERED 2026-12-22, nothing built, nothing read
+
+**Written 2026-12-22 on Vadim's "Yes, please go as recommended" (the 2026-12-22 brainstorm,
+BACKLOG rows X31 and X31-B), after §9.11 was read and closed and before any line of this
+harness exists or any number of this section was computed.** Harness `ml/train/m3/drift.py`,
+run as `M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 drift --stage explore` and then `--stage
+confirm --exploration-recorded --questions A` (or `A,B` if B's exploration gate passed and is
+recorded here). **CPU only, inside the analysis container. Nothing served changes on any
+outcome.**
+
+**In plain language.** *A (X31).* The folds certify that the rule's trades made money. They
+were mostly long (3,778 long to 376 short on F2 + F3) in windows where the market mostly rose,
+and nobody has asked the obvious question of that number: how much would the same positions —
+same pair, same side, same size, same four hours' length — have made if they had been opened
+at an arbitrary moment of the same week instead of the moment the model chose? What is left
+after subtracting that is what the model's *timing* earned; the rest is what being on that
+side of that pair in that week earned by itself. *B (X31-B).* Separately: the rule takes short
+entries too, far fewer. Would it have done better taking none?
+
+**What had been seen when this was written.** The long / short counts per fold (§9.10; §6.0's
+note that F2's model is close to long-only in a rising window; §9.11's log printed them again
+today: F0 1,252 / 828, F1 1,414 / 27). §9.3's diagnostic on F0 + F1: of the non-BTC trades'
++40.14 gross per notional, +16.08 is BTC's move over the *same* four hours — the market part
+of the call, which is still timing and is not this question. On the one-split old family
+only (M3_2_RESULTS_REPAIRED D2 / D3; M3_PROTOCOL §3.3): a buy-and-hold line, a momentum-side
+control, and +18.1 long against +2.7 short at taker, named there "a hypothesis for a future
+pre-registration". The fifth start's forward ledger: 241 longs to 13 shorts (texture). **No
+drift baseline and no net by side has been computed on any fold;** `grep` of `docs/` finds no
+placebo or random-entry control.
+
+**A — the matched random-entry control.** Population: the incumbent's trades (`cli.WINNER_SPEC`
+on era `walkforward_x8`, twelve pairs — the ledger §10.8 certified). For trade *i* (pair *p*,
+side *s*, size *z*, entry bar *t*): its **control** is the expected signed return of a
+position of the same pair, side, size and 240-minute hold entered at a bar drawn uniformly
+from pair *p*'s bars of the same fold-seed dump with `ts` in **[t − 3.5 days, t + 3.5 days)**
+— `s · z · m`, *m* the mean of the pair's 240m `fwd_ret` over those bars. The expectation is
+computed exactly (the window mean); 1,000 draws would estimate the same number with noise,
+and a seeded draw is used only as a harness check. A window cut by the fold's edge is
+one-sided there; a trade whose window holds fewer than 288 bars has no control and is
+counted (over 5 % of either fold's trades stops the run).
+
+*The statistic, fixed now.* Per unit of notional, day-clustered on exit days
+(`walkforward.notional_ratio_bps`), pooled over the stage's folds and seeds: **G** = Σ
+signed return / Σ size (the certified gross), **P** = Σ control / Σ size, **T = G − P**, its
+standard error taken on the per-trade differences (signed return − control). The fee is the
+same on a trade and its control and cancels.
+
+*The verdict words, read on F2 + F3 pooled (the folds §3 and §10 decide on):*
+**TIMING** iff T's 95 % lower bound > 0 **and** T ≥ G / 2. **TIMING, BUT HALF OR MORE IS
+DRIFT** iff the lower bound > 0 and T < G / 2. **NOT DISTINGUISHED FROM DRIFT** iff the lower
+bound ≤ 0. z = 1.96: this is a measurement that licenses no served change. *Reported, not
+deciding:* G, P and T per fold and per seed-number; the same on the kept ten (§9.10 A) and by
+side (a short's control is minus the pair's drift, so the two sides' T answer different
+things and are never compared as a rule); the same with the window at ±12 hours and at the
+whole fold (the buy-and-hold line); G net of the per-pair cost beside T.
+
+*Stages.* F0 + F1 first (§9.0 rule 2): it proves the harness on real dumps and is recorded,
+and **it gates nothing** — nothing is chosen between the stages; the window, the statistic
+and the verdict words are the ones above whatever F0 + F1 show. Then F2 + F3, once.
+
+*What it can and cannot say.* The control's window is centred — it uses bars after the entry
+— so it is an attribution of a past result, not a rule anyone could trade; and a control that
+averages a week contains about 2.4 % of the trade's own return (48 overlapping bars of about
+2,016), which pulls T towards zero by that much. A week is a choice: timing against a slower
+drift is credited to timing, timing inside a day against the week's drift is too; the ±12 h
+and whole-fold rows show how much the answer moves.
+
+*What each outcome licenses — and nothing more.* Nothing served and no new registration.
+**TIMING:** §10.8's certified number keeps its reading. **The other two:** the certified
+number is quoted from then on with P beside it ("of which the week's drift on the same side:
+…") in BACKLOG's handoff and REAL_MONEY_TRACK wherever it is used as evidence of an edge;
+the forward readings are unchanged (they are read against costs, not against drift). 🔴 No
+second window as the primary, no filter built from the control (it needs future bars), no
+re-run on another population.
+
+*Expectation, recorded before any number.* **TIMING: about 55 %; half or more is drift, or
+not distinguished: about 45 %.** F2's window rose and its model was close to long-only, so P
+there should be clearly positive; F3 (2024-11 → 2025-04) fell from January and should carry
+most of T. A T near G on F3 and well under G on F2 is the expected texture.
+
+**B — the trades without the shorts.** Arm **`LONG`**: `WINNER_SPEC` with `sides="long"` —
+the backtester's own filter, applied after the coverage cut and before the simulation, so a
+gated short bar is simply not entered and the pair is free for a later long. This is the rule
+a served change would run, **not** the incumbent's ledger with the short rows deleted (under
+one position per pair a removed short can free a long the incumbent could not take); the
+deleted-rows decomposition is reported beside it. Comparator: the incumbent.
+
+*The statistic, fixed now.* **`LONG` − incumbent, net bps per unit of notional at the
+per-pair measured cost** (`pairkey.PAIR_COST_BPS`), day-clustered on exit days over the union
+of days, by `walkforward.paired_notional_diff_bps` — §9.10 A's statistic. *Reported, not
+deciding:* the incumbent's short trades' own net per notional with its interval and count,
+the longs' own, the freed longs (in `LONG`, not in the incumbent) with theirs; each arm's net
+P&L per calendar day and their difference (§9.11's guard series — here information, because
+§9.10 A's shape carries the dropped trades' own net into the licence instead); per fold and
+per seed-number.
+
+*Exploration gate (F0 + F1).* Passes iff the pooled contrast is **> 0** and positive on the
+**median seed-number**. *Confirmation (F2 + F3, once).* **CONFIRMED iff** the pooled
+day-clustered lower bound is **> 0 at z = 2.241** (§9.11's count: two questions of this
+brainstorm could each license a served change) **and** the contrast is positive on the median
+seed-number. F2 holds almost no shorts, so the confirmation is in effect F3's — stated, not a
+reason to re-weight. NOT CONFIRMED reads "not detectable at this power".
+
+*What each outcome licenses — and nothing more.* CONFIRMED licenses *writing* a served-change
+registration (no short entry on the `policy`, `flat_size` and `live` arms) that must carry the
+shorts' own net — if it is above zero the change raises the average and lowers the total —
+and must state that a forward gate has almost no power at the live mix (13 shorts in 254
+trades on the fifth start). Gate not passed or NOT CONFIRMED closes the side question on the
+folds: 🔴 no shorts-only arm, no side-specific cut or coverage, no per-pair side rule, no
+side rule conditioned on the regime or on the control of A.
+
+*Expectation, recorded before any number.* **Not detectable: about 55 %; a small gain,
+confirmed: about 30 %; the shorts earn their keep (contrast negative): about 15 %.**
+
+**Harness checks, before any number is read.** (1) The incumbent reproduces §9.10's recorded
+ledger: F0 2,080 and F1 1,441 trades, 2,666 long / 855 short (exploration); F2 2,090 and F3
+2,064, 3,778 / 376 (confirmation). (2) A: on planted dumps the window mean equals a
+brute-force mean; on the real dumps a seeded 200-draw Monte-Carlo control agrees with the
+exact P within three of its own standard errors, and the control's mean over every bar of a
+pair with the window at the whole fold equals that pair's mean `fwd_ret`. (3) B: `LONG` holds
+no short; on every (fold-seed, pair) where the incumbent has no short, `LONG`'s trades equal
+the incumbent's exactly. Any failure is fixed first; the registration does not move.
+
+**Contamination, stated.** As §9.10 and §9.11: F0 + F1 and F2 + F3 have been read by every
+earlier section, none for a drift baseline or a side contrast.
+
+**Commands.**
+
+```sh
+./scripts/m3.sh -m m3 validate                                   # C3: must pass first
+./scripts/m3.sh tests/test_drift.py                              # the harness on planted dumps
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 drift --stage explore 2>&1 | tee logs/x31_explore_$(date -u +%Y%m%d).log
+# record A's F0+F1 table and B's gate verdict in this section
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 drift --stage confirm --exploration-recorded --questions <A | A,B> 2>&1 | tee logs/x31_confirm_$(date -u +%Y%m%d).log
+```
+
+**Needed from Vadim: nothing** until the read. Claude builds, runs and reads it.
+
+---
+
 ## §10 — REGISTRATION: the X8 recipe on the folds (era `walkforward_x8`) — WRITTEN 2026-09-24, BEFORE ANY RUN
 
 **Funded by Vadim 2026-09-24** ("1. Yes") after X8's one-split read came back MOVED
