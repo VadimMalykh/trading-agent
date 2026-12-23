@@ -1936,6 +1936,10 @@ def n_half_cells(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.Dat
     c = nprice(pd.concat(parts, ignore_index=True), legs, fund, Q, fund_rule="interval" if half == "E" else "both")
     c["side"] = nsides(c)
     c["gate"] = [cut.get(u) is None or d < cut[u] for u, d in zip(c.utype, c.day)]
+    _A3.clear()
+    if half == "E":                                                # AMENDMENT 3: a change of interval is not a hole — the exchange's own call says which
+        c, fund, a3 = n_fund3(c, legs, fund, Q)
+        _A3.update(a3)
     for ut in GATE121:
         code, m = MARKETS121[ut][0], c[c.utype == ut]
         planned = nights[(nights.utype == ut) & (nights.half == half)]
@@ -1962,7 +1966,7 @@ def n_half(half: str, nm: pd.DataFrame, nights: pd.DataFrame, perp: pd.DataFrame
         return c, None, "NOT READ"
     if bad_cost or bad_fund:
         raise SystemExit(f"{REG121} VOID (validity (5), half {half}): {bad_cost} positions without a cost row or quotes at both bars, {bad_fund} whose name's funding rows do not "
-                         f"{'satisfy the amended clause (a stamp within one interval before the entry, none due inside the hold missing)' if half == 'E' else 'reach both sides of the hold'}"
+                         f"{'satisfy the amended clause (a stamp within one interval before the entry, none due inside the hold missing by the call of AMENDMENT 3)' if half == 'E' else 'reach both sides of the hold'}"
                          " — a hole is never read as zero")
     print(f"the MDE, before M (half {half}):", flush=True)
     s = nstats(g, sorted(g.day.unique()))
@@ -2092,6 +2096,108 @@ def n_funding_e(symbols: list[str], stop: pd.Timestamp, root: Path | None = None
     return out[out.ts < end].drop_duplicates(["symbol", "ts"], keep="last").sort_values(["symbol", "ts"]).reset_index(drop=True)
 
 
+# ---- AMENDMENT 3 (PLAN §8, REGISTERED 2026-12-23 04:00 UTC after the check of 00:39 UTC did not pass on two positions): half E's funding
+# clause tells a CHANGE OF INTERVAL from a hole. A stamp due inside the hold by the interval before the entry and absent from the frame is
+# MISSING only if the exchange's own `fundingRate` call — 24 hours before the entry to the hold's end, never past 2026-12-22 02:35 UTC —
+# returns a stamp inside the hold that the frame lacks. The call's stamps inside the hold = the frame's (± 1 s): the position stands,
+# priced with the settlements that exist. A stamp the call has and the frame lacks is merged, one row a stamp, the cells priced again and
+# the sides asserted unmoved. A call that does not answer is exit 3 — nothing read — never a pass. The clause's first half is unchanged.
+# What the text left to the code: only GATE positions are asked about (a cell without a side is in no number); the call is kept, one
+# JSON a position, under <root>/fundingCall3/ and a file already there is read, not asked again (the read sees what the check saw); only
+# the call's stamps INSIDE the hold are merged — a call's stamp before the entry that the frame lacks is counted and printed, not
+# merged (it is in no hold's funding); a frame stamp inside the hold that the call does not return leaves the position failing.
+A3_TOL = pd.Timedelta(seconds=1)
+_A3: dict = {}                                                    # the last half-E run's record, for e_check.json / e_read.json
+
+
+def n_fund_first_ok(idx: pd.DatetimeIndex, a: pd.Timestamp) -> bool:
+    """The clause's first half, unchanged: two stamps at or before the entry, the last of them within one interval (their step) of it."""
+    b = idx[idx <= a]
+    return bool(len(b) >= 2 and b[-1] - b[-2] > pd.Timedelta(0) and a - b[-1] <= b[-1] - b[-2])
+
+
+def n_fund3_call(symbol: str, a: pd.Timestamp, z: pd.Timestamp, root: Path | None = None, get=None) -> list[dict]:
+    """The exchange's settlements of one name from 24 h before the entry to the hold's end, never past `E121_STOP` →
+    <root>/fundingCall3/<name>-<entry>.json. A failed call, or a row outside the window, raises: never an empty file in its place."""
+    from . import archive
+    root = RAW121 if root is None else root
+    get = archive._get if get is None else get
+    ms = lambda x: int(pd.Timestamp(x).value // 10**6)             # noqa: E731
+    lo, hi = ms(a - pd.Timedelta(hours=24)), ms(min(z, E121_STOP))
+    f = root / "fundingCall3" / f"{symbol}-{a:%Y%m%d_%H%M}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    rows = json.loads(get(f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={symbol}&startTime={lo}&endTime={hi}&limit=1000"))
+    assert isinstance(rows, list) and len(rows) < 1000 and all(lo <= int(r["fundingTime"]) <= hi for r in rows), "the call's rows are not the window's"
+    rows = [{"fundingTime": int(r["fundingTime"]), "fundingRate": r["fundingRate"]} for r in rows]
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(rows))
+    return rows
+
+
+def n_fund3(c: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, root: Path | None = None, get=None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """AMENDMENT 3 on half E's priced cells (with `side` and `gate`): each gate position failing `n_fund_ok` is put to the exchange's own
+    call. Returns the cells (`fund_ok` true where the position stands; priced again if a stamp was merged; `fund_a3` marks the standing
+    ones), the funding table and the record. Stamps only — no return, no price."""
+    c = c.copy()
+    c["fund_a3"] = False
+    bad = c[c.gate & (c.side != 0) & ~c.fund_ok]
+    rec = {"failing_before_the_call": int(len(bad)), "standing_an_interval_changed": [], "merged_stamps": [], "still_failing": [], "positions": []}
+    if not len(bad):
+        return c, fund, rec
+    F = {k: pd.DatetimeIndex(g.ts).sort_values() for k, g in fund.groupby("symbol")}
+    near = lambda x, other: bool(len(other)) and bool((abs(other - x) <= A3_TOL).any())      # noqa: E731
+    txt = lambda xs: [f"{x:%Y-%m-%d %H:%M:%S}" for x in xs]        # noqa: E731
+    stand, new = [], []
+    for r in bad.itertuples():
+        a, z, lab = r.t1 + BAR, r.tx + BAR, f"{r.symbol} {r.day}"
+        idx = F.get(r.symbol, pd.DatetimeIndex([], tz="UTC"))
+        if not n_fund_first_ok(idx, a):
+            rec["still_failing"].append(lab)
+            rec["positions"].append({"position": lab, "why": "no stamp within one interval before the entry (the clause's first half, unchanged) — the call is not asked"})
+            print(f"  AMENDMENT 3 — {lab}: STILL FAILING, no stamp within one interval before the entry", flush=True)
+            continue
+        try:
+            rows = n_fund3_call(r.symbol, a, z, root, get)
+        except Exception as e:                                     # noqa: BLE001 — a call that does not answer is never a pass
+            print(f"{REG121} STOPPED before any return is computed — AMENDMENT 3: the exchange's fundingRate call for {lab} did not answer ({e!r}). Nothing is read, nothing is "
+                  "spent; relaunch.", flush=True)
+            raise SystemExit(3)
+        cts = pd.DatetimeIndex(pd.to_datetime([x["fundingTime"] for x in rows], unit="ms", utc=True).round("s"))
+        rate = dict(zip(cts, [float(x["fundingRate"]) for x in rows]))
+        ch, fh = cts[(cts > a) & (cts <= z)], idx[(idx > a) & (idx <= z)]
+        lacking = [x for x in ch if not near(x, fh)]              # the call has it, the frame lacks it: MISSING — merged
+        frame_only = [x for x in fh if not near(x, ch)]
+        before = [x for x in cts[cts <= a] if not near(x, idx)]
+        new += [(r.symbol, x, rate[x]) for x in lacking]
+        row = {"position": lab, "entry": f"{a:%Y-%m-%d %H:%M}", "exit": f"{z:%Y-%m-%d %H:%M}", "the_calls_stamps": txt(cts), "the_frames_stamps_inside_the_hold": txt(fh),
+               "the_calls_stamps_inside_the_hold": txt(ch), "merged": txt(lacking), "in_the_frame_and_not_in_the_call": txt(frame_only),
+               "the_calls_stamps_before_the_entry_the_frame_lacks_not_merged": txt(before)}
+        if frame_only:
+            row["why"] = "the frame holds a stamp inside the hold that the exchange's call does not return"
+            rec["still_failing"].append(lab)
+        else:
+            row["why"] = ("the call's stamps inside the hold are the frame's: the interval changed, nothing is missing" if not lacking
+                          else "the call returned stamps the frame lacked: merged, the cell priced again")
+            stand.append(r.Index)
+            rec["standing_an_interval_changed" if not lacking else "merged_stamps"].append(lab)
+        rec["positions"].append(row)
+        print(f"  AMENDMENT 3 — {lab} (hold {row['entry']} → {row['exit']}): the call's stamps {row['the_calls_stamps']}; inside the hold — the frame {row['the_frames_stamps_inside_the_hold']}, "
+              f"the call {row['the_calls_stamps_inside_the_hold']}; merged {row['merged']}; {row['why']}", flush=True)
+    if new:
+        add = pd.DataFrame(new, columns=["symbol", "ts", "rate"])
+        fund = pd.concat([fund, add], ignore_index=True).drop_duplicates(["symbol", "ts"], keep="first").sort_values(["symbol", "ts"]).reset_index(drop=True)
+        side, gate, sym, day = c.side.to_numpy().copy(), c.gate.to_numpy().copy(), c.symbol.to_numpy().copy(), c.day.to_numpy().copy()
+        c = nprice(c, legs, fund, Q, fund_rule="interval")
+        assert len(c) == len(side) and (c.symbol.to_numpy() == sym).all() and (c.day.to_numpy() == day).all() and (nsides(c) == side).all(), "funding is in no feature: the sides moved"
+        c["side"], c["gate"], c["fund_a3"] = side, gate, False
+    c.loc[stand, "fund_ok"] = True
+    c.loc[stand, "fund_a3"] = True
+    print(f"  AMENDMENT 3: {len(bad)} gate positions failed the clause before the exchange's call; standing (an interval changed) {len(rec['standing_an_interval_changed'])}, standing "
+          f"after a merge {len(rec['merged_stamps'])}, still failing {len(rec['still_failing'])}", flush=True)
+    return c, fund, rec
+
+
 def _n_guards() -> tuple:
     """The guards every launch passes first: the commit, the heading, what was read already. Returns (commit, E's line or None)."""
     import os
@@ -2191,7 +2297,7 @@ def ncheck() -> None:
            "nights_planned": int(len(X["hn"])), "cells": int(len(c)), "gate_cells": int(len(g)), "positions": int(len(pos)), "gate_dates": n_dates, "markets": per,
            "legs_priced_from_a_quote": int(pos.qlegs.sum()), "legs": int(2 * len(pos)), "last_night": str(pos.day.max()) if len(pos) else None,
            "last_nights_legs_from_a_quote": int(last.qlegs.sum()), "last_nights_legs": int(2 * len(last)),
-           "positions_without_a_cost_row_or_quotes": bad_cost, "positions_failing_the_funding_clause": bad_fund}
+           "positions_without_a_cost_row_or_quotes": bad_cost, "positions_failing_the_funding_clause": bad_fund, "funding_amendment_3": dict(_A3)}
     rep["pass"] = bool(n_dates >= MIN_DATES121 and bad_cost == 0 and bad_fund == 0)
     (R121 / "e_check.json").write_text(json.dumps(rep, indent=1, default=str))
     print(json.dumps(rep, indent=1, default=str))
@@ -2245,6 +2351,8 @@ def nread() -> None:
         rec = {"registration": REG121, "half": half, "read_at": now, "commit": commit, "verdict": line, "book": res, "names": gsyms, "new_names": ninfo, "holidays": {k: sorted(map(str, v)) for k, v in hol.items() if v is not None},
                "nights_planned": int(len(hn)), "cells_entered": int(len(c)), "validity_2": v2, "fetch": {k: v for k, v in fetch.items() if k != "per_name"}, "quotes": qinfo,
                "frame_last_bar": str(perp.open_time.max()), "leg_bps_median_proxy": float(legs.leg.median())}
+        if half == "E":
+            rec["funding_amendment_3"] = dict(_A3)
         path = e_path if half == "E" else c_path
         path.write_text(json.dumps(rec, indent=1, default=str))    # the gate's record first: a failure below cannot lose it
         if half == "E":

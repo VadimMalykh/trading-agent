@@ -624,3 +624,105 @@ def test_the_amended_funding_clause():
     assert tf.n_fund_ok(four, a, z) and not tf.n_fund_ok(four.delete(-1), a, z)
     hourly = pd.DatetimeIndex(pd.date_range("2026-12-21 00:00", "2026-12-22 01:00", freq="1h", tz="UTC"))
     assert tf.n_fund_ok(hourly, a, z) and not tf.n_fund_ok(hourly.delete(-2), a, z)                # every due stamp of the hold, not only the first
+
+
+# ---------------------------------------------------------------------------------------------------------------- AMENDMENT 3 (2026-12-23)
+def _a3_world(tmp_path, monkeypatch, answer=True):
+    """Half E's early session with two funding oddities planted on the Korean names: on the evening of 2026-10-13 the exchange settles
+    HOURLY (17:00 … 23:00) and goes back to its 8 hours — the frame has every stamp —, and the frame LACKS the settlement of 2026-10-21
+    00:00 that the exchange made. `archive._get` is the exchange: it answers `fundingRate` from its own table, or not at all."""
+    from urllib.parse import parse_qs, urlparse
+    from ft2 import archive
+    perp, _, _ = planted(0.5, 0, "2026-08-03", "2027-03-16")
+    bt, fetched, loads = _world(tmp_path, monkeypatch, perp, now="2026-12-23 05:00")
+    led = bt.READS.read_text().splitlines()
+    bt.READS.write_text(led[0] + "\n" + led[1] + "\n")
+    grid = pd.date_range("2026-08-03", "2027-03-16", freq="8h", tz="UTC")
+    hourly = pd.date_range("2026-10-13 17:00", "2026-10-13 23:00", freq="1h", tz="UTC")
+    exch = pd.concat([pd.DataFrame({"symbol": s, "ts": grid.union(hourly) if s in KR else grid, "rate": 0.0001}) for s in KR + HK + [TWIN]], ignore_index=True)
+    frame = exch[~(exch.symbol.isin(KR) & (exch.ts == ts("2026-10-21 00:00")))].reset_index(drop=True)
+    monkeypatch.setattr(tf, "_load_f6_funding", lambda symbols, end, root=None: frame)
+    asked = []
+
+    def get(url):
+        q = parse_qs(urlparse(url).query)
+        asked.append((q["symbol"][0], int(q["startTime"][0]), int(q["endTime"][0])))
+        if not answer:
+            raise OSError("the exchange does not answer")
+        ms = exch.ts.astype("int64") // 10**6
+        k = exch[(exch.symbol == q["symbol"][0]) & (ms >= int(q["startTime"][0])) & (ms <= int(q["endTime"][0]))]
+        return json.dumps([{"symbol": s, "fundingTime": int(t.value // 10**6) + 2, "fundingRate": "0.00010000", "markPrice": "1"} for s, t in zip(k.symbol, k.ts)])
+
+    monkeypatch.setattr(archive, "_get", get)
+    return bt, asked
+
+
+def test_amendment_3_a_changed_interval_stands_and_a_real_hole_is_merged(tmp_path, monkeypatch, capsys):
+    bt, asked = _a3_world(tmp_path, monkeypatch)
+    tf.ncheck()
+    out = capsys.readouterr().out
+    chk = json.loads((tf.R121 / "e_check.json").read_text())
+    a3 = chk["funding_amendment_3"]
+    assert chk["pass"] is True and chk["positions_failing_the_funding_clause"] == 0 and a3["still_failing"] == []
+    assert a3["failing_before_the_call"] == len(a3["standing_an_interval_changed"]) + len(a3["merged_stamps"]) == len(asked) >= 2
+    assert a3["standing_an_interval_changed"] and all(x.endswith("2026-10-13") and x.split("USDT")[0] + "USDT" in KR for x in a3["standing_an_interval_changed"])
+    assert a3["merged_stamps"] and all(x.endswith("2026-10-20") for x in a3["merged_stamps"])
+    for row in a3["positions"]:                                                                    # each position is printed with the call's stamps; no return in the record
+        assert row["position"] in out and set(row) <= {"position", "entry", "exit", "why", "the_calls_stamps", "the_frames_stamps_inside_the_hold", "the_calls_stamps_inside_the_hold",
+                                                        "merged", "in_the_frame_and_not_in_the_call", "the_calls_stamps_before_the_entry_the_frame_lacks_not_merged"}
+        if row["position"].endswith("2026-10-13"):                                                 # the hourly evening: 23:00 and 00:00 inside the hold, none at 01:00 — and none is missing
+            assert row["the_calls_stamps_inside_the_hold"] == row["the_frames_stamps_inside_the_hold"] == ["2026-10-13 23:00:00", "2026-10-14 00:00:00"] and row["merged"] == []
+        else:
+            assert row["merged"] == ["2026-10-21 00:00:00"] and row["the_frames_stamps_inside_the_hold"] == []
+    assert all(e - s == (27 * 3600) * 1000 for _, s, e in asked)                                   # 24 h before the entry → the hold's end
+    assert "M_net" not in out and "net of all" not in out                                         # the check stays label-free
+    n = len(asked)
+    tf.nread()                                                                                     # the read: the same path, the calls read from their files — not asked again
+    assert len(asked) == n and len(list((tf.RAW121 / "fundingCall3").glob("*.json"))) == n
+    e = json.loads((tf.R121 / "e_read.json").read_text())
+    assert e["verdict"] == "CLEARS" and e["funding_amendment_3"]["standing_an_interval_changed"] == a3["standing_an_interval_changed"]
+    c = pd.read_parquet(tf.R121 / "e_cells.parquet")
+    pos = c[c.side != 0]
+    assert pos.fund_ok.all() and int(pos.fund_a3.sum()) == len(a3["standing_an_interval_changed"]) + len(a3["merged_stamps"])
+    hole = pos[(pos.day == date(2026, 10, 20)) & pos.symbol.isin(KR)]
+    assert len(hole) and (hole.nset == 1).all() and hole.fund.to_numpy() == pytest.approx(1.0)     # the merged settlement is priced — never zero
+    hour = pos[(pos.day == date(2026, 10, 13)) & pos.symbol.isin(KR)]
+    assert len(hour) and (hour.nset == 2).all() and hour.fund.to_numpy() == pytest.approx(2.0)     # the hourly evening: the settlements that exist
+
+
+def test_amendment_3_a_call_that_does_not_answer_stops_and_reads_nothing(tmp_path, monkeypatch, capsys):
+    bt, asked = _a3_world(tmp_path, monkeypatch, answer=False)
+    with pytest.raises(SystemExit) as e:
+        tf.ncheck()
+    out = capsys.readouterr().out
+    assert e.value.code == 3 and "STOPPED before any return is computed" in out and len(asked) == 1
+    assert not (tf.R121 / "e_check.json").exists() and not (tf.RAW121 / "fundingCall3").exists()  # never an empty file, never a pass
+    with pytest.raises(SystemExit, match="did not pass"):
+        tf.nread()
+    assert not (tf.R121 / "e_read.json").exists() and list(pd.read_csv(bt.READS).registration) == ["R106"]
+
+
+def test_amendment_3_what_still_fails_and_the_calls_window(tmp_path):
+    hours = pd.date_range("2026-12-20 00:00", "2026-12-22 00:00", freq="4h", tz="UTC")
+    a, z = ts("2026-12-21 22:05"), ts("2026-12-22 01:05")
+    cell = lambda s, t1, tx: {"symbol": s, "day": date(2026, 12, 21), "t1": t1, "tx": tx, "gate": True, "side": 1, "fund_ok": False}      # noqa: E731
+    c = pd.DataFrame([cell("ONEUSDT", a - tf.BAR, z - tf.BAR), cell("EXTRAUSDT", a - tf.BAR, z - tf.BAR), cell("LATEUSDT", a - tf.BAR, ts("2026-12-22 05:00")),
+                      {**cell("NOSIDEUSDT", a - tf.BAR, z - tf.BAR), "side": 0}])
+    fund = pd.concat([pd.DataFrame({"symbol": "ONEUSDT", "ts": hours[:1], "rate": 0.0}),          # one stamp: no interval — the first half, unchanged; not asked
+                      pd.DataFrame({"symbol": "EXTRAUSDT", "ts": hours, "rate": 0.0}), pd.DataFrame({"symbol": "LATEUSDT", "ts": hours, "rate": 0.0})], ignore_index=True)
+    urls = []
+
+    def get(url):
+        urls.append(url)
+        lo, hi = (int(url.split(k + "=")[1].split("&")[0]) for k in ("startTime", "endTime"))
+        return json.dumps([{"fundingTime": int(t.value // 10**6), "fundingRate": "0"} for t in hours[:-1] if lo <= t.value // 10**6 <= hi])      # the exchange has no 12-22 00:00 row: the frame's is not its
+    c2, fund2, rec = tf.n_fund3(c, None, fund, {}, root=tmp_path, get=get)
+    assert "ONEUSDT 2026-12-21" in rec["still_failing"] and "EXTRAUSDT 2026-12-21" in rec["still_failing"] and rec["failing_before_the_call"] == 3
+    assert not c2.fund_ok[c2.symbol.isin(["ONEUSDT", "EXTRAUSDT", "NOSIDEUSDT"])].any() and len(fund2) == len(fund)
+    assert len(urls) == 2 and all("ONEUSDT" not in u and "NOSIDEUSDT" not in u for u in urls)      # a cell without a side, and a failed first half, are not asked about
+    late = [u for u in urls if "LATEUSDT" in u][0]
+    ms = lambda t: int(t.value // 10**6)                                                           # noqa: E731
+    assert f"startTime={ms(a - pd.Timedelta(hours=24))}&endTime={ms(tf.E121_STOP)}" in late        # never past 2026-12-22 02:35 UTC, whatever the hold
+    with pytest.raises(AssertionError, match="not the window's"):                                  # a row outside the window is an error, and no file is kept
+        tf.n_fund3_call("WIDEUSDT", a, z, tmp_path, lambda u: json.dumps([{"fundingTime": ms(z) + 1, "fundingRate": "0"}]))
+    assert not (tmp_path / "fundingCall3" / "WIDEUSDT-20261221_2205.json").exists() and (tmp_path / "fundingCall3" / "EXTRAUSDT-20261221_2205.json").exists()
