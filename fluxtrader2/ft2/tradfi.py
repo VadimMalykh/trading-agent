@@ -3314,3 +3314,409 @@ def fund_count110(c: pd.DataFrame, plan: pd.DataFrame, perp: pd.DataFrame, cal: 
               "no MDE, no M, no ledger row. There is no relaunch word — this is a question for Vadim.", flush=True)
         raise SystemExit(3)
     return c2, fund, rec
+
+
+# ================================================================================================ R124 — R109's book on its own 29 names, the 14 passed weekends of F6, EARLY (PLAN §8, registered 2026-12-23 22:25 UTC)
+# `ft2 tradfi echeck | eread`, on the work VM, in two launches (`scripts/r124_chain.sh fetch | read`): the label-free counts are read
+# by a person before the ONE read. Nothing above this line is edited: `f6_plan`, `w_volume`, `cells110`, `fund_count110`, `gate110`,
+# `described110`, `load_quotes` and `x_fetch_rest_funding` are called as they are. R110's step (`confirm`), its root and its files are
+# not touched. What the registration left to the code, written before any bar, quote or funding row of these names on an F6 day:
+#   - The names: the EQUITY rows of `f5_contract_types.csv` (md5 checked) — R109's 29. The plan = `f6_plan` between F6's start and the
+#     cut (2026-12-22 00:00 UTC), asserted at 29 names / 406 rows / 14 weekends (2026-09-19 … 12-19, none joined to a holiday).
+#   - The fetch, into this block's OWN root (`binance_tradfi_early`), never R110's (`binance_tradfi`): monthly 5m files 2026-08 … 11,
+#     daily files 2026-12-01 … 21, the funding months 2026-09 … 11, December's settlements by the exchange's call with endTime =
+#     the cut − 1 ms. No file of a day at or after the cut is asked for; a bar, a funding row or a file at or after it VOIDS (never
+#     filtered away in silence).
+#   - `fund_count110` writes the call's answer under the module's `RAW` — R110's root, where a file `<name>-f6.json` that stops at
+#     the cut would be taken in April for the fold's whole answer. Here it is called inside `_root124`, which points `RAW` at this
+#     block's root for the call and puts it back; the test holds that nothing lands in R110's root. Its stop (exit 3) is this
+#     block's VOID (validity (5)): no file, no M, no ledger row.
+#   - December's funding file is read by its own name only: the call's `<name>-f6.json` (written by a count that found a hole)
+#     enters through `fund_count110`'s merge and nowhere else, so the check and the read walk the same path.
+#   - Validity (1): the same path, the volume line off and no quote (R109 had neither), on R109's sample → +90.506.
+#   - Validity (2): the FAQ is fetched in `echeck`, BEFORE the fetch; a changed text, or none, STOPS it (exit 3) — the word
+#     FT2_R124_FAQ=none is Vadim's alone (the registration: "a question for Vadim"). The read takes the check's record.
+#   - The bar's "gross passes both": the weekend t of the gross mean ≥ 2.0 and the shuffle's gross p ≤ 0.05.
+#   - NOT READ (fewer than 12 weekends with a book) is a word of the bar: `read.json` and the ledger's row are written, no return.
+#   - `echeck` prints COUNTS only (validity (1)'s line is R109's own sample, read 2026-12-04) — no return, no label, no mean of F6.
+REG124 = "R124"
+R124 = OUT / "r124"
+RAW124 = Path("data/raw/external/binance_tradfi_early")          # this block's own root — never R110's `RAW`
+FOLD124 = "F6 — the stock perpetuals' passed weekends, early"   # the ledger's row, as registered
+CUT124 = pd.Timestamp("2026-12-22", tz="UTC")                   # no bar, quote or funding row at or after it enters any frame
+TYPES_MD5 = "ba761b2090f4844a6f607ed0142c37d7"                  # ft2/f5_contract_types.csv, frozen 2026-11-11
+PLAN124 = {"names": 29, "cells": 406, "weekends": 14}
+SATS124 = (date(2026, 9, 19), date(2026, 12, 19))
+T124, P124, MIN_WEEKENDS124 = 2.0, 0.05, 12
+MONTHS124, FMONTHS124 = ["2026-08", "2026-09", "2026-10", "2026-11"], ["2026-09", "2026-10", "2026-11"]
+DAYS124 = (date(2026, 12, 1), date(2026, 12, 21))
+
+
+def _reg124() -> str:
+    import os
+    from . import backtest as bt
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG124}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (R124 / "read.json").exists():
+        raise SystemExit(f"{REG124} is READ — {R124 / 'read.json'} exists; it is read once")
+    if not any(ln.startswith(f"### {REG124} — REGISTERED") for ln in PLAN_MD.read_text().splitlines()):
+        raise SystemExit(f"{REG124}: {PLAN_MD} carries no '### {REG124} — REGISTERED' heading — a draft is not coded against, fetched for or read")
+    r = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    if (r["registration"] == REG124).any():
+        raise SystemExit(f"{REG124} has its row in {bt.READS}: these weekends are read once")
+    return commit
+
+
+def e_names() -> pd.DataFrame:
+    """The Cells line's names: the EQUITY rows of F5's frozen contract-type file — R109's own 29."""
+    import hashlib
+    md5 = hashlib.md5(TYPES.read_bytes()).hexdigest()
+    if md5 != TYPES_MD5:
+        raise SystemExit(f"{REG124} VOID: {TYPES} is {md5}, the registered file is {TYPES_MD5}")
+    nm = names()
+    return nm[nm.utype == "EQUITY"].reset_index(drop=True)
+
+
+def e_plan(nm: pd.DataFrame, frozen: bool = True) -> pd.DataFrame:
+    """The Fold line: every (name, weekend) whose closure starts at or after F6's start and whose exit (A) bar closes at or before
+    the cut (`f6_plan`, R110's own). With the registered names the counts are the registration's."""
+    start, end = _f6_span()
+    assert start < CUT124 < end
+    p = f6_plan(nm, start, CUT124)
+    sat = sorted(p.saturday.unique())
+    got = {"names": int(p.symbol.nunique()), "cells": int(len(p)), "weekends": len(sat)}
+    if (sat[0], sat[-1]) != SATS124 or len(sat) != PLAN124["weekends"] or bool(p.holiday.any()) or not (p["mode"] == "orderbook").all():
+        raise SystemExit(f"{REG124} VOID: the calendar gives {len(sat)} weekends {sat[0]} … {sat[-1]} (holiday-joined: {int(p.drop_duplicates('saturday').holiday.sum())}), "
+                         f"registered {PLAN124['weekends']}, {SATS124[0]} … {SATS124[1]}, none")
+    if frozen and got != PLAN124:
+        raise SystemExit(f"{REG124} VOID: the plan is {got}, registered {PLAN124}")
+    assert (p.reopen + EXIT_A + BAR <= CUT124).all() and max(exit_b(r) for r in p.reopen.unique()) + BAR <= CUT124
+    return p
+
+
+def e_fetch(nm: pd.DataFrame, root: Path | None = None) -> dict:
+    """Validity (3): the names' 5m bars (monthly 2026-08 … 11, daily 2026-12-01 … 21) and funding (the months 2026-09 … 11, then
+    December to the cut − 1 ms by the exchange's call) → this block's own root. A failed or corrupt file is exit 2 — nothing is read."""
+    from . import archive
+    root = RAW124 if root is None else root
+    per, tot = {}, {}
+    for r in nm.itertuples():
+        a = archive.fetch_monthly("klines", r.symbol, sub="5m", months=MONTHS124, root=root)
+        b = archive.fetch_daily("klines", r.symbol, DAYS124[0], DAYS124[1], sub="5m", root=root)
+        f = archive.fetch_monthly("fundingRate", r.symbol, months=FMONTHS124, root=root)
+        per[r.symbol] = {"months": a, "days": b, "funding": f}
+        for x in (a, b, f):
+            for k, v in x.items():
+                tot[k] = tot.get(k, 0) + v
+        print(f"{r.symbol:14s} months {a} | days {b} | funding {f}", flush=True)
+    rest = x_fetch_rest_funding(list(nm.symbol), pd.Timestamp(DAYS124[0], tz="UTC"), CUT124, root)
+    asked_late = int(sum(m >= f"{CUT124:%Y-%m}" for m in MONTHS124 + FMONTHS124) + (DAYS124[1] >= CUT124.date()))
+    rep = {"root": str(root), "months": MONTHS124, "days": [str(DAYS124[0]), str(DAYS124[1])], "funding_months": FMONTHS124, "totals": tot,
+           "decembers_funding_by_the_call": rest, "files_of_a_day_at_or_after_the_cut_asked_for": asked_late, "per_name": per}
+    print("fetch totals", tot, "| December's funding by the call", rest, f"| files of a day at or after {CUT124:%Y-%m-%d} asked for (must be 0): {asked_late}", flush=True)
+    if tot.get("err", 0) or tot.get("bad", 0) or rest["err"] or asked_late:
+        raise SystemExit(2)
+    return rep
+
+
+def e_late_files(root: Path | None = None) -> list[str]:
+    """The files under this block's root whose name carries a day at or after the cut, or the cut's month whole."""
+    import re
+    root = RAW124 if root is None else root
+    late = []
+    for f in sorted(root.rglob("*.zip")) if root.exists() else []:
+        m = re.search(r"(\d{4}-\d{2})(-\d{2})?\.zip$", f.name)
+        if m and (m.group(1) + (m.group(2) or "-99")) >= f"{CUT124:%Y-%m-%d}":
+            late.append(f.name)
+    return late
+
+
+def e_funding(symbols: list[str], root: Path | None = None) -> pd.DataFrame:
+    """The archive's months and December's call (its own file, by name) as one table (symbol, ts, rate), one row a stamp: a call's
+    row within a minute of an archive row of the same name is the same settlement. NOT cut here — `e_frames` counts what lies late."""
+    root = RAW124 if root is None else root
+    parts = [_load_f6_funding(symbols, pd.Timestamp("2100-01-01", tz="UTC"), root)]
+    for s in symbols:
+        f = root / "fundingRest" / f"{s}-{DAYS124[0]:%Y%m%d}_{DAYS124[1]:%Y%m%d}.json"
+        rows = json.loads(f.read_text()) if f.exists() else []
+        if rows:
+            parts.append(pd.DataFrame({"symbol": s, "ts": pd.to_datetime([r["fundingTime"] for r in rows], unit="ms", utc=True).round("s"),
+                                       "rate": [float(r["fundingRate"]) for r in rows]}))
+    out = pd.concat([p for p in parts if len(p)], ignore_index=True) if any(len(p) for p in parts) else parts[0]
+    out = out.sort_values(["symbol", "ts"], kind="stable").reset_index(drop=True)        # the archive's rows come first: they stand
+    near = (out.symbol == out.symbol.shift()) & ((out.ts - out.ts.shift()) <= pd.Timedelta(seconds=60))
+    return out[~near].reset_index(drop=True)
+
+
+def e_frames(nm: pd.DataFrame, plan: pd.DataFrame, root: Path | None = None) -> tuple:
+    """The bars, the proxy's cost rows, the funding table and the recorder's quotes of these names — and validity (3)'s count: bars,
+    funding rows, quotes and files at or after the cut. Any of them > 0 VOIDS: nothing past the cut was asked for."""
+    root = RAW124 if root is None else root
+    sy = list(nm.symbol)
+    perp = _load_f6(sy, pd.Timestamp("2100-01-01", tz="UTC"), root)
+    fund = e_funding(sy, root)
+    win = quote_windows(plan)
+    assert all(b <= CUT124 for _, b in win)
+    Q, qinfo = load_quotes(sy, win)
+    late = {"bars": int((perp.open_time >= CUT124).sum()), "funding_rows": int((fund.ts >= CUT124).sum()),
+            "quotes": int(sum((q.index >= CUT124).sum() for q in Q.values())), "files": e_late_files(root)}
+    print(f"validity (3): at or after {CUT124:%Y-%m-%d %H:%M} UTC — bars {late['bars']}, funding rows {late['funding_rows']}, quotes {late['quotes']}, files {len(late['files'])} "
+          f"(each must be 0); the last bar {perp.open_time.max()}, the last funding stamp {fund.ts.max() if len(fund) else None}", flush=True)
+    if late["bars"] or late["funding_rows"] or late["quotes"] or late["files"]:
+        raise SystemExit(f"{REG124} VOID (validity (3)): {late} — something at or after the cut is in this block's root or frames")
+    return perp, cost_rows(perp), fund, Q, qinfo, late
+
+
+def e_cells(plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict | None = None,
+            vol_line: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """The read's ONE path from a plan and bars to priced cells with their sides: (R123's volume line — a row dropped BEFORE the
+    feature,) then `cells110`, R110's own. Returns the cells, the plan that entered `cells110` and the volume line's count."""
+    info = {}
+    if vol_line:
+        plan, info = w_volume(plan, perp)
+    return cells110(plan, perp, cal, legs, fund, Q), plan, info
+
+
+def e_r109() -> tuple[dict, pd.DataFrame]:
+    """Validity (1), before any F6 bar is priced: `e_cells` (the volume line off, no quote) on R109's sample returns `read.json`'s
+    gross mean of book (A) to 1e-6."""
+    import hashlib
+    p = R109 / "read.json"
+    md5 = hashlib.md5(p.read_bytes()).hexdigest() if p.exists() else None
+    if md5 != R109_READ_MD5:
+        raise SystemExit(f"{REG124} VOID (validity (1)): {p} is {md5}, R109's read is {R109_READ_MD5}")
+    want = json.loads(p.read_text())["books"]["A"]
+    nm = names()
+    eq = list(nm.symbol[nm.utype == "EQUITY"])
+    plan = cells_plan(nm)
+    plan = plan[(plan.utype == "EQUITY") & (plan["mode"] == "orderbook")]
+    pe = _load_perp(eq)
+    fund = pd.read_parquet(FUNDING, columns=["symbol", "ts", "rate"])
+    fund = fund[fund.symbol.astype(str).isin(eq) & (fund.ts < END)].assign(symbol=lambda d: d.symbol.astype(str))
+    c, _, _ = e_cells(plan, pe, closures("EQUITY", date(2025, 12, 1), END.date()), cost_rows(pe), fund, None, vol_line=False)
+    k = book(c, "A", c.side.to_numpy())
+    rep = {"read_json_md5": md5, "cells": int(len(c)), "positions": int(k["on"].sum()), "weekends": int(c.saturday.nunique()), "M_gross": float(k["gross"].mean()),
+           "M_gross_read": float(want["M_gross"]), "M_net": float(k["net"].mean()), "M_net_read": float(want["M_net"])}
+    rep["pass"] = bool(abs(rep["M_gross"] - rep["M_gross_read"]) <= 1e-6 and abs(rep["M_gross_read"] - R109_GROSS_A) < 1e-3)
+    print(f"validity (1): the read's path on R109's sample (read 2026-12-04) — book (A) gross {rep['M_gross']:+.6f} against the read's {rep['M_gross_read']:+.6f} on "
+          f"{rep['positions']} positions, {rep['weekends']} weekends ({rep['cells']} cells); beside: net {rep['M_net']:+.4f} against {rep['M_net_read']:+.4f} — "
+          f"{'PASS' if rep['pass'] else 'FAIL'}", flush=True)
+    if not rep["pass"]:
+        raise SystemExit(f"{REG124} VOID (validity (1)): the read's code does not reproduce R109's gross mean — no F6 bar of these names was priced")
+    return rep, c
+
+
+def e_faq(word: str | None = None, fetch=None) -> dict:
+    """Validity (2), BEFORE the fetch. The FAQ's text unchanged since 2026-12-04 → go on. Changed, or not fetched: the diff is written
+    under this block's folder and the step STOPS (exit 3) — nothing fetched, nothing spent, a question for Vadim; his answer that no
+    dated change of the equities' closed-hours index or band lies inside the 14 weekends is the word FT2_R124_FAQ=none."""
+    import hashlib
+    import os
+    word = (os.environ.get("FT2_R124_FAQ", "") if word is None else word).strip()
+    rec = {"word": word or None, "old_file": str(FAQ_1204), "changed": None}
+    old = FAQ_1204.read_text() if FAQ_1204.exists() and hashlib.md5(FAQ_1204.read_bytes()).hexdigest().startswith(FAQ_1204_MD5) else None
+    try:
+        new = (faq_fetch if fetch is None else fetch)()
+    except Exception as e:                                         # noqa: BLE001
+        new, rec["fetch_error"] = None, repr(e)[:300]
+    if old is not None and new:
+        df = faq_diff(old, new)
+        rec.update({k: v for k, v in df.items() if k != "diff"})
+        rec["new_md5"] = hashlib.md5(new.encode()).hexdigest()
+        if df["changed"]:
+            R124.mkdir(parents=True, exist_ok=True)
+            (R124 / "faq_diff.txt").write_text(df["diff"])
+            print(f"validity (2): the FAQ's text CHANGED since 2026-12-04 — {df['changed_lines']} lines, {df['watched_lines']} of them on the index / the band / the closed hours (»):\n"
+                  + df["diff"], flush=True)
+    if word:
+        if word.lower() != "none":
+            raise SystemExit(f"{REG124}: FT2_R124_FAQ is {word!r} — the one word is `none` (Vadim's, after he has read the diff)")
+        rec["basis"] = "Vadim's word in FT2_R124_FAQ"
+    elif rec["changed"] is False:
+        rec["basis"] = "the text is 2026-12-04's"
+    else:
+        why = "the FAQ's text changed" if rec["changed"] else (f"no comparison was possible (the 2026-12-04 file as recorded: {old is not None}; fetch: "
+                                                              f"{rec.get('fetch_error', 'empty' if not new else 'ok')})")
+        print(f"{REG124} STOPPED before the fetch — validity (2): {why}. Nothing is fetched or spent. A dated change of the equities' closed-hours index or band inside "
+              f"{SATS124[0]} … {SATS124[1]} is a question for Vadim; his word that there is none: FT2_R124_FAQ=none.", flush=True)
+        raise SystemExit(3)
+    print(f"validity (2): {rec['basis']}; every weekend is read", flush=True)
+    return rec
+
+
+def _root124(fn, *a):
+    """Call `fn` with the module's `RAW` pointed at this block's root (see the section's head), and put it back."""
+    global RAW
+    old, RAW = RAW, RAW124
+    try:
+        return fn(*a)
+    finally:
+        RAW = old
+
+
+def e_fund_count(c: pd.DataFrame, plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, order: list) -> tuple:
+    """R110's validity (5) with both its amended sentences, as it is, on these cells: every weekend is a gate weekend; the call's
+    window is F6's start → the cut − 1 ms; the call's files land in this block's root. Its stop is this block's VOID."""
+    start, _ = _f6_span()
+    try:
+        return _root124(fund_count110, c, plan, perp, cal, legs, fund, Q, order, start, CUT124)
+    except SystemExit as e:
+        if e.code != 3:
+            raise
+        raise SystemExit(f"{REG124} VOID (validity (5)): a position fails the funding count after the exchange's call (the line above is `fund_count110`'s own; R110 is not "
+                         "touched) — never read as zero; no return was read, no file written, nothing spent") from None
+
+
+def verdict124(s: dict) -> str:
+    """R124's Bar line: one book, its own stricter t."""
+    if s["M_net"] > 0 and s["t_w"] >= T124 and s["p_net"] <= P124:
+        return "CONFIRMED EARLY"
+    if s["t_w_gross"] >= T124 and s["p_gross"] <= P124 and s["M_net"] <= 0:
+        return "UNDER THE COST"
+    return "NOT CONFIRMED EARLY"
+
+
+def gate124(c: pd.DataFrame, order: list, draws: int | None = None) -> dict:
+    """R109's statistic (`stats`, book (A), its own seed: the MDE first, from the shuffles alone), read against R124's bar."""
+    s = gate110(c, order, draws)
+    s["verdict"] = verdict124(s)
+    return s
+
+
+def e_counts(c: pd.DataFrame, perp: pd.DataFrame) -> dict:
+    """Validity (4)'s counts on the entered cells — stamps, rows and traded dollars; no return, no label."""
+    pos = c[c.side != 0]
+    rec = np.array([s >= RECORDER_FROM for s in pos.saturday], dtype=bool)
+    V = {k: g.set_index("open_time").quote_volume for k, g in perp.groupby("symbol")}
+    de = np.array([float(V[r.symbol].get(r.t1, np.nan)) for r in pos.itertuples()])
+    dx = np.array([float(V[r.symbol].get(r.ta, np.nan)) for r in pos.itertuples()])
+    out = _w_counts(c)
+    out.update({"cells_without_a_cost_row": int(c.legsA.isna().sum()), "positions_without_a_cost_row": int(pos.legsA.isna().sum()),
+                "recorder_weekends_with_a_book": int(pos.saturday[rec].nunique()), "legs_on_recorder_weekends": int(2 * rec.sum()),
+                "of_them_priced_from_a_quote": int(pos.qlegsA[rec].sum()), "legs_priced_by_the_proxy_row": int(2 * len(pos) - pos.qlegsA[rec].sum()),
+                "positions_whose_entry_bar_traded_under_the_order": int((de < NOTIONAL).sum()),
+                "share_of_positions_whose_entry_bar_traded_under_the_order": round(float((de < NOTIONAL).mean()), 4) if len(pos) else None,
+                "share_of_positions_whose_exit_bar_traded_under_the_order": round(float((dx < NOTIONAL).mean()), 4) if len(pos) else None,
+                "entry_bar_usdt_median": round(float(np.median(de)), 0) if len(pos) else None, "entry_bar_usdt_p10": round(float(np.quantile(de, 0.1)), 0) if len(pos) else None})
+    return out
+
+
+def echeck() -> None:
+    """R124's first launch: the guards, the names and the plan (printed before any bar is fetched), validity (1) and (2), the fetch
+    into this block's own root, then validity (3) and (4) — the label-free counts, the funding count with the exchange's call
+    among them. COUNTS only: no return, no label and no mean of an F6 weekend is printed or written. It may be run again."""
+    commit = _reg124()
+    nm = e_names()
+    plan = e_plan(nm)
+    order = sorted(plan.saturday.unique())
+    R124.mkdir(parents=True, exist_ok=True)
+    print(f"{REG124} check: commit {commit}; {len(nm)} names ({', '.join(nm.symbol)}); cells planned {len(plan)} on {len(order)} weekends ({order[0]} … {order[-1]}); "
+          f"the cut {CUT124:%Y-%m-%d %H:%M} UTC — printed before any bar of theirs on an F6 day is fetched", flush=True)
+    v1, _ = e_r109()
+    v2 = e_faq()                                                   # STOPS (exit 3) before the fetch
+    fetch = e_fetch(nm)
+    (R124 / "fetch.json").write_text(json.dumps(fetch, indent=1, default=str))
+    perp, legs, fund, Q, qinfo, late = e_frames(nm, plan)
+    cal = closures("EQUITY", date(2025, 12, 1), CUT124.date())
+    c, plan_v, vol = e_cells(plan, perp, cal, legs, fund, Q)
+    ext = perp.groupby("symbol").open_time.agg(["min", "max", "size"])
+    rep = {"registration": REG124, "checked_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "plan": PLAN124, "cut": str(CUT124),
+           "validity_1": {k: v1[k] for k in ("pass", "cells", "positions", "weekends", "read_json_md5")}, "validity_2": v2,
+           "fetch_totals": {"klines_and_funding": fetch["totals"], "decembers_funding_by_the_call": fetch["decembers_funding_by_the_call"],
+                            "files_of_a_day_at_or_after_the_cut_asked_for": fetch["files_of_a_day_at_or_after_the_cut_asked_for"]},
+           "validity_3_at_or_after_the_cut": late, "names_with_bars": int(perp.symbol.nunique()), "names_without_bars": sorted(set(nm.symbol) - set(perp.symbol)),
+           "bars": int(len(perp)), "first_bar": str(perp.open_time.min()), "last_bar": str(perp.open_time.max()),
+           "names_whose_last_bar_is_not_the_cuts_last": sorted(ext.index[ext["max"] < CUT124 - BAR]), "bars_a_name_min_max": [int(ext["size"].min()), int(ext["size"].max())],
+           "funding_rows": int(len(fund)), "names_with_funding_rows": int(fund.symbol.nunique()), "quotes": {**qinfo, "names": len(Q)}, "volume_line": vol}
+    if c.empty or not (c.side != 0).any():
+        rep.update({"entering": {"cells": int(len(c)), "positions": 0, "weekends_with_a_book": 0}, "validity_5": None, "pass": False})
+    else:
+        rep["entering"] = e_counts(c, perp)
+        rep["plan_rows_that_do_not_enter_after_the_volume_line"] = int(len(plan_v) - len(c))
+        try:
+            _, _, rep["validity_5"] = e_fund_count(c, plan_v, perp, cal, legs, fund, Q, order)
+            v5 = True
+        except SystemExit as e:
+            rep["validity_5"], v5 = str(e)[:300], False
+        rep["pass"] = bool(v1["pass"] and v5 and rep["entering"]["positions_without_a_cost_row"] == 0 and rep["entering"]["weekends_with_a_book"] >= MIN_WEEKENDS124)
+    (R124 / "check.json").write_text(json.dumps(rep, indent=1, default=str))
+    print("the label-free counts:\n" + json.dumps({k: v for k, v in rep.items() if k != "validity_1"}, indent=1, default=str))
+    print(f"\n{REG124} check (no return of an F6 weekend read): {'PASS' if rep['pass'] else 'NOT PASSED — the read would void or not be read; nothing is spent'}", flush=True)
+
+
+def e_described(c: pd.DataFrame, Q: dict, c109: pd.DataFrame, perp: pd.DataFrame, order: list) -> dict:
+    """R124's Described line — no gate: R110's own rows on these cells, the two halves of the 14 by date, R109's positions beside."""
+    d = described110(c, Q, c109, None)
+    for k in ("holiday_weekends", "plain_weekends"):               # none of the 14 is joined to a holiday
+        d.pop(k, None)
+    first = set(order[: (len(order) + 1) // 2])
+    h = c.saturday.isin(first).to_numpy()
+    d["first_half_of_the_weekends"], d["second_half"] = _mrow(c[h].reset_index(drop=True)), _mrow(c[~h].reset_index(drop=True))
+    d["R109s_156_positions"] = _mrow(c109)
+    d["pooled_with_R109 (two samples, by weekend — not a statistic of either)"] = d.pop("pooled_with_R109", None)
+    e = e_counts(c, perp)
+    d["entry_bars"] = {k: e[k] for k in ("share_of_positions_whose_entry_bar_traded_under_the_order", "share_of_positions_whose_exit_bar_traded_under_the_order",
+                                         "entry_bar_usdt_median", "entry_bar_usdt_p10")}
+    return d
+
+
+def eread() -> None:
+    """R124, ONCE: the guards, the passed check, validity (1), (3) and (5), the MDE, then book (A) against the bar, the ledger's row,
+    the described rows → output/tradfi/r124/. A void writes no file and spends nothing."""
+    from . import backtest as bt
+    commit = _reg124()
+    chk = json.loads((R124 / "check.json").read_text()) if (R124 / "check.json").exists() else None
+    if chk is None or not chk.get("pass"):
+        raise SystemExit(f"{REG124}: the label-free check ({R124 / 'check.json'}) is missing or did not pass — validity (4) comes BEFORE the read")
+    nm = e_names()
+    plan = e_plan(nm)
+    order = sorted(plan.saturday.unique())
+    print(f"{REG124}: commit {commit}; {len(nm)} names, {len(plan)} plan rows on {len(order)} weekends ({order[0]} … {order[-1]}); the check of {chk['checked_at']} at "
+          f"{chk['commit']} passed; validity (2) by the check: {chk['validity_2'].get('basis')}", flush=True)
+    v1, c109 = e_r109()                                            # validity (1): before any F6 bar is priced
+    perp, legs, fund, Q, qinfo, late = e_frames(nm, plan)          # validity (3)
+    cal = closures("EQUITY", date(2025, 12, 1), CUT124.date())
+    c, plan_v, vol = e_cells(plan, perp, cal, legs, fund, Q)
+    if c.empty or not (c.side != 0).any():
+        raise SystemExit(f"{REG124} VOID: no weekend with {MIN_N} entered cells")
+    nocost = int(c.legsA[c.side != 0].isna().sum())
+    if nocost:
+        raise SystemExit(f"{REG124} VOID (validity (5)): {nocost} positions without a cost row — never read as zero; no return was read")
+    c, fund, v5 = e_fund_count(c, plan_v, perp, cal, legs, fund, Q, order)       # validity (5): VOID on a hole that stays
+    cnt = e_counts(c, perp)
+    print(f"  the volume line dropped {vol['dropped']} of {vol['plan_rows']} plan rows; ENTER {cnt['cells']} cells ({cnt['names']} names) on {cnt['weekends_with_cells']} weekends; "
+          f"positions {cnt['positions']} on {cnt['weekends_with_a_book']} weekends; legs with a quote {cnt['of_them_priced_from_a_quote']} of {cnt['legs_on_recorder_weekends']} on "
+          f"the recorder's weekends; beta median {c.beta.median():.2f}", flush=True)
+    now = f"{pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC"
+    rec = {"registration": REG124, "read_at": now, "commit": commit, "names": list(nm.symbol), "plan": PLAN124, "cut": str(CUT124), "weekends": [str(w) for w in order],
+           "validity_1": v1, "validity_2": chk["validity_2"], "validity_3_at_or_after_the_cut": late, "volume_line": vol, "entering": cnt, "validity_5": v5, "quotes": qinfo,
+           "leg_bps_median_proxy": float(legs.leg.median())}
+    if cnt["weekends_with_a_book"] < MIN_WEEKENDS124:
+        s, line = None, "NOT READ"
+        print(f"validity (6): {cnt['weekends_with_a_book']} weekends with a book, {MIN_WEEKENDS124} needed — no return is read", flush=True)
+    else:
+        c.to_parquet(R124 / "cells.parquet", index=False)
+        print("the MDE, before M:", flush=True)
+        s = gate124(c, order)
+        line = s["verdict"]
+        print(f"  book (A) — **{line}**: net of all {s['M_net']:+.1f} bps a position (net of fee {s['M_fee']:+.1f}, gross {s['M_gross']:+.1f}) on {s['positions']} positions, "
+              f"{s['weekends']} weekends; t_w {s['t_w']:+.2f} (se {s['se_w']:.1f}; the gross's t_w {s['t_w_gross']:+.2f}); shuffle: net u {s['u_net']:+.2f} p {s['p_net']:.4f}, "
+              f"gross u {s['u_gross']:+.2f} p {s['p_gross']:.4f}; halves gross {s['half1_gross']:+.1f} / {s['half2_gross']:+.1f}; the bar: t_w ≥ {T124}, p ≤ {P124}", flush=True)
+    bt.READS.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"read_at": [now], "registration": REG124, "fold": FOLD124, "strategy": "tradfi_weekend_fade_A",
+                  "params": json.dumps({"lead_h": LEAD.total_seconds() / 3600, "fifth": FIFTH, "min_n": MIN_N, "t_bar": T124, "verdict": line, "commit": commit})}).to_csv(
+        bt.READS, mode="a", header=not bt.READS.exists(), index=False)
+    rec.update({"verdict": line, "book_A": s})
+    (R124 / "read.json").write_text(json.dumps(rec, indent=1, default=str))         # the gate's record first: a failure below cannot lose it
+    print(f"\n{REG124} READ — **{line}**; the ledger's row ({REG124}, {FOLD124}) is written", flush=True)
+    if s is not None:
+        try:
+            rec["described"] = e_described(c, Q, c109, perp, order)
+        except Exception as e:                                     # noqa: BLE001 — the described rows carry no gate
+            rec["described_error"] = repr(e)[:400]
+        (R124 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+        print("described (no gate):", json.dumps(rec.get("described", rec.get("described_error")), indent=1, default=str), flush=True)
+
+
+ACTIONS.update({"echeck": echeck, "eread": eread})
