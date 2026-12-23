@@ -587,3 +587,65 @@ def test_a_funding_hole_that_stays_stops_before_m(tmp_path, monkeypatch, capsys)
     v5 = rec["validity_5"]
     assert len(rec["gate_weekends"]) == 13 and rec["verdict"] == "CONFIRMED" and len(v5["failing_after_the_call"]) == 4 and v5["failing_after_the_call_on_gate_weekends"] == []
     assert all(x.endswith("2026-12-19") for x in v5["failing_after_the_call"]) and v5["call"]["err"] == 4
+
+
+def _exchange_of(frame, asked):
+    """The exchange's call answering with a table of its own: the name's stamps from startTime to endTime."""
+    def get(url):
+        asked.append(url)
+        q = dict(kv.split("=") for kv in url.split("?")[1].split("&"))
+        k = frame[frame.symbol == q["symbol"]]
+        ms = np.asarray(pd.DatetimeIndex(k.ts).asi8 // 10**6) + 2
+        return json.dumps([{"symbol": q["symbol"], "fundingTime": int(x), "fundingRate": "0.00010000", "markPrice": "1"} for x in ms if int(q["startTime"]) <= x <= int(q["endTime"])][:1000]).encode()
+    return get
+
+
+def test_a_changed_funding_interval_is_not_a_hole_and_a_failed_first_half_still_stops(tmp_path, monkeypatch, capsys):
+    """The amendment of 2026-12-23: on one gate weekend the exchange settles HOURLY up to the grid stamp inside the hold and goes back to
+    8 hours — a stamp is "due" an hour later that was never made. The call returns what the frame has: the positions stand, priced
+    with the settlements that exist. A weekend whose names have no stamp within an interval before the entry still stops the step."""
+    from ft2 import archive
+    w = {}
+
+    def fund_of(perp, plan):
+        r = plan.drop_duplicates("saturday").iloc[3]
+        g = r.reopen.floor("8h")
+        f = _funding8(perp)
+        extra = pd.date_range(g - pd.Timedelta(hours=7), g - pd.Timedelta(hours=1), freq="1h")
+        w.update(sat=r.saturday, a=r.reopen - tf.LEAD + tf.BAR, z=r.reopen + tf.EXIT_A + tf.BAR, g=g)
+        return pd.concat([f, pd.DataFrame({"symbol": np.repeat(sorted(perp.symbol.unique()), len(extra)), "ts": np.tile(extra, perp.symbol.nunique()), "rate": 0.0001})],
+                         ignore_index=True).sort_values(["symbol", "ts"]).reset_index(drop=True)
+    perp, plan, fund, bt = _f6_session(tmp_path, monkeypatch, fund_of)
+    idx = pd.DatetimeIndex(fund.ts[fund.symbol == fund.symbol.iloc[0]])
+    assert not tf.n_fund_ok(idx, w["a"], w["z"]) and tf.n_fund_first_ok(idx, w["a"])           # the clause as registered calls it a hole
+    asked = []
+    monkeypatch.setattr(archive, "_get", _exchange_of(fund, asked))
+    tf.confirm()
+    out = capsys.readouterr().out
+    rec = json.loads((tf.R110 / "read.json").read_text())
+    v5 = rec["validity_5"]
+    assert "STOPPED before M" not in out and rec["verdict"] == "CONFIRMED" and len(v5["failing_before_the_call"]) == 4 and v5["call"]["ok"] == 4
+    assert len(v5["standing_an_interval_changed"]) == 4 and all(x.endswith(str(w["sat"])) for x in v5["standing_an_interval_changed"])
+    assert v5["failing_after_the_call"] == [] and v5["failing_after_the_call_on_gate_weekends"] == []
+    cells = pd.read_parquet(tf.R110 / "cells.parquet")
+    hit = cells[(cells.saturday == w["sat"]) & (cells.side != 0)]
+    n_in = int(((idx > w["a"]) & (idx <= w["z"])).sum())
+    assert len(hit) == 4 and n_in in (1, 2) and np.allclose(hit.fundA, float(n_in))           # the settlements that exist, each once — the call's copies are not paid twice
+    assert list(pd.read_csv(bt.READS).registration) == ["R106", "R110"]
+
+
+def test_a_failed_first_half_still_stops_after_an_answered_call(tmp_path, monkeypatch, capsys):
+    from ft2 import archive
+
+    def fund_of(perp, plan):
+        r = plan.drop_duplicates("saturday").iloc[3]
+        a = r.reopen - tf.LEAD + tf.BAR
+        f = _funding8(perp)
+        return f[~((f.ts <= a) & (f.ts > a - pd.Timedelta(hours=20)))].reset_index(drop=True)   # no stamp within an interval before the entry — in the file or at the exchange
+    perp, plan, fund, bt = _f6_session(tmp_path, monkeypatch, fund_of)
+    monkeypatch.setattr(archive, "_get", _exchange_of(fund, []))
+    with pytest.raises(SystemExit) as e:
+        tf.confirm()
+    out = capsys.readouterr().out
+    assert e.value.code == 3 and "STOPPED before M" in out and "an interval changed (no stamp the call has is missing): 0" in out
+    assert not (tf.R110 / "read.json").exists() and list(pd.read_csv(bt.READS).registration) == ["R106"]

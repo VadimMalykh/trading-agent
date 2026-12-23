@@ -3272,6 +3272,19 @@ def f6_fund_merge(funding: pd.DataFrame, symbols: list[str], end: pd.Timestamp, 
     return out[out.ts < end].sort_values(["symbol", "ts"]).reset_index(drop=True)
 
 
+# AMENDMENT (the funding count: a changed interval), REGISTERED 2026-12-23 08:15 UTC: after the call and the merge a position that still
+# fails the clause is NOT a hole when the clause's first half holds and the name's call answered — the call returned every settlement
+# of the fold, so a stamp due by the earlier interval and absent from the merged table was never made: the interval changed. The
+# position stands, priced with the settlements that exist, and is named in `validity_5`. What the text left to the code: "the name's
+# call answered" = its file <root>/fundingRest/<name>-f6.json is on the disk (a failed call never writes one).
+def f6_fund_changed(c: pd.DataFrame, funding: pd.DataFrame, holes: list[tuple], root: Path | None = None) -> list[tuple]:
+    """Of the positions still failing after the call: those whose first half holds and whose name's call answered — stamps only."""
+    root = RAW if root is None else root
+    F = {k: pd.DatetimeIndex(g.ts).sort_values() for k, g in funding.groupby("symbol")}
+    t1 = {(r.symbol, r.saturday): r.t1 for r in c[c.side != 0].itertuples()}
+    return [h for h in holes if h[0] in F and (root / "fundingRest" / f"{h[0]}-f6.json").exists() and n_fund_first_ok(F[h[0]], t1[h] + BAR)]
+
+
 def fund_count110(c: pd.DataFrame, plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame, Q: dict, gate_w: list,
                   start: pd.Timestamp, end: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """R110's validity (5), before the MDE and M. Returns the cells (priced again if a hole was repaired), the funding table and the record."""
@@ -3287,10 +3300,14 @@ def fund_count110(c: pd.DataFrame, plan: pd.DataFrame, perp: pd.DataFrame, cal: 
     c2 = cells110(plan, perp, cal, legs, fund, Q)
     assert len(c2) == len(c) and (c2.symbol.to_numpy() == c.symbol.to_numpy()).all() and (c2.side.to_numpy() == c.side.to_numpy()).all()     # funding is in no feature
     holes = f6_fund_holes(c2, fund)
+    changed = f6_fund_changed(c2, fund, holes)                     # the amendment of 2026-12-23: an interval that changed is not a hole
+    rec["standing_an_interval_changed"] = lab(changed)
+    holes = [h for h in holes if h not in set(changed)]
     rec["failing_after_the_call"] = lab(holes)
     gate = [h for h in holes if h[1] in set(gate_w)]
     rec["failing_after_the_call_on_gate_weekends"] = lab(gate)
-    print(f"validity (5): the exchange's call for {len(who)} names {rec['call']}; failing after it: {len(holes)} ({len(gate)} on gate weekends)"
+    print(f"validity (5): the exchange's call for {len(who)} names {rec['call']}; standing, an interval changed (no stamp the call has is missing): {len(changed)}"
+          + (f" — {', '.join(lab(changed)[:20])}" if changed else "") + f"; failing after it: {len(holes)} ({len(gate)} on gate weekends)"
           + (f" — {', '.join(lab(holes)[:20])}" if holes else ""), flush=True)
     if gate:
         print(f"{REG110} STOPPED before M — validity (5): {len(gate)} positions of the gate have a funding hole the exchange's call did not fill. Nothing is spent: no cells file, "
