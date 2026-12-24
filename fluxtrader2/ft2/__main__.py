@@ -140,6 +140,11 @@ def cmd_tradfi(args):
     tradfi.main(args.action)
 
 
+def cmd_wkpaper(args):
+    from . import wkpaper
+    wkpaper.main(args)
+
+
 def cmd_daypart(args):
     from . import daypart
     daypart.main(args.action)
@@ -813,6 +818,11 @@ def main(argv=None):
     tfi = sub.add_parser("tradfi", help="P8 (decision DK1): the stock / ETF / commodity perpetuals around their cash market's closed hours, the label-free audit — cal: the closure calendar; "
                                         "fetch / ingest: the 5m index bars before F6 (the work VM); audit: counts and spreads of the closure move to two hours before the reopening (see ft2/tradfi.py)")
     tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "wkaudit", "read", "confirm", "kread", "nread", "ncheck", "wfetch", "wcheck", "wread", "xread", "echeck", "eread"])
+    wkp = sub.add_parser("wkpaper", help="P8 (decision EI1, 2026-12-24): R109's weekend book on PAPER and the order book's depth, recorded forward on the serve host — no order, no key. "
+                                         "run: the weekend's session (the timer's call); status: one line; report: the measured cost by order size and the paper positions (described); "
+                                         "replay: a passed weekend's feature and sides from the live kline call, label-free (see ft2/wkpaper.py, docs/SERVE.md)")
+    wkp.add_argument("action", choices=["run", "status", "report", "replay"])
+    wkp.add_argument("--saturday", default=None, help="replay: the weekend's Saturday, YYYY-MM-DD")
     dpt = sub.add_parser("daypart", help="P8 (R111, decision DM1): a coin's return by part of the day on the screener's F1+F2 members — read: the registered read, ONCE, on the work VM (see ft2/daypart.py)")
     dpt.add_argument("action", choices=["read"])
     dbd = sub.add_parser("deepbid", help="P8 (decision DW, 2026-12-11): an order resting AWAY from the touch on the screener's F1+F2 members — audit: the LABEL-FREE count of strict trade-throughs "
@@ -1015,7 +1025,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "delist": cmd_delist, "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "hedgebuy": cmd_hedgebuy, "sector": cmd_sector, "tradfi": cmd_tradfi, "daypart": cmd_daypart, "quotefill": cmd_quotefill, "deepbid": cmd_deepbid, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "delist": cmd_delist, "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "hedgebuy": cmd_hedgebuy, "sector": cmd_sector, "tradfi": cmd_tradfi, "wkpaper": cmd_wkpaper, "daypart": cmd_daypart, "quotefill": cmd_quotefill, "deepbid": cmd_deepbid, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -212,3 +212,62 @@ PLAN P8 decision DF1 (2026-11-28): no documented free source serves a coin's cir
   ON the host (`vm.sh serve-ssh`, then):
   `sudo systemd-run --unit ft2-supplyyear --uid=$(id -u) --gid=$(id -g) -p MemoryMax=400M -p Nice=19 -p WorkingDirectory=$HOME/fluxtrader2 -p Environment="PYTHONPATH=$HOME/fluxtrader2 PYTHONUNBUFFERED=1" -p StandardOutput=append:$HOME/fluxtrader2/output/logs/supplyyear.log -p StandardError=append:$HOME/fluxtrader2/output/logs/supplyyear.log $HOME/ft2-venv/bin/python -m ft2 supply year`
   Check: `systemctl is-active ft2-supplyyear; tail -3 ~/fluxtrader2/output/logs/supplyyear.log`. Its files come with `vm.sh serve-pull-supply`.
+
+## The weekend book on paper and the depth recorder (`ft2-wkpaper`) — a sixth job on this host, independent of the others
+
+PLAN P8 decision EI1 (Vadim's "EI1", 2026-12-24): after R124 (the US stock perpetuals' weekend fade, confirmed early on 14 unseen
+weekends) the one number between the result and a decision to trade it is what SIZE the book takes — and the order book past its
+best quote can only be recorded live. So each weekend this job (a) writes the rule's positions with a timestamp before the entry bar
+closes and (b) records every name's order book through the entry and the exit. **No order, no key: public calls only.** Code:
+`ft2/wkpaper.py` (its header is the specification); tests: `tests/test_p8_wkpaper.py`. Installed 2026-12-24 by
+`vm.sh serve-install` (the same script, idempotent — this IS the reinstall step).
+
+- **Unit:** `ft2-wkpaper.timer` → `ft2-wkpaper.service`. The timer: `OnCalendar=Sun,Mon *-*-* 17:10:00 America/New_York` (the
+  reopening is 20:00 New York winter and summer, so the timer's clock is New York's; Monday is for a holiday Monday) and
+  `OnBootSec=3min` (after a reboot inside a session the run resumes). The service: `Type=simple`, `Restart=on-failure` (a crash
+  resumes in 20 s), `Nice=5`, `MemoryMax=800M`, runs `~/ft2-venv/bin/python -m ft2 wkpaper run`. Outside a session the run prints
+  `no session now; the next T1 is …` and exits in a second — that is what the other evening of each pair, a boot and a hand run do.
+- **One session (≈ 4 h 10 min; T1 = the reopening − 2 h = 18:00 New York = 23:00 UTC in winter, 22:00 in summer):**
+
+  | when | what |
+  |---|---|
+  | T1 − 50 min | the 29 names' closed 5m bars of the last 45 days by the kline call (≈ 2½–4 min, ≈ 2,000 of the 2,400 request weight a minute spread over them) |
+  | T1 − 30 min … the exit bar's close + 10 min | every 30 s: each name's order book (`/fapi/v1/depth`, 500 levels asked, kept to 250,000 USDT a side and never fewer than 20 levels; ≈ 9 s a sweep, weight 290) |
+  | T1 + 8 s | the DECISION: the last bars, the feature by `ft2.tradfi`'s own functions, the fifth sold and the fifth bought; `on_time` if written before T1 + 5 min, else `late` (recorded, not a paper position taken on time) |
+  | the exit bar's close + 10 min 20 s | the MARK: entry and exit closes, each cell's hedged move, funding inside the hold, and what a 10,000 / 25,000 / 50,000 USDT market order paid against the mid in the entry and the exit bar, walked through the recorded books |
+
+- **Files (never under `output/serve/`, never under R110's root or folder):**
+  `data/raw/external/binance_depth_live/depth_<saturday YYYYMMDD>.csv.gz` — `poll_ms, symbol, update_id, event_ms, tx_ms, n_bids,
+  n_asks, bid_usd_all, ask_usd_all, bids, asks` (a side = `price:qty|…` from the touch, the exchange's own strings; `poll_ms` = the
+  moment that name's request was sent; ≈ 6 MB a weekend). `output/wkpaper/<saturday>/`: `decision.json` (status, the host's clock and
+  the exchange's, the names sold and bought, the md5 of the CSV), `decision.csv` (every cell: beta, the move, x, the side),
+  `bars_decide.parquet` (the bars the decision saw, ≈ 10 MB), `costs.csv` (every name × entry / exit bar: half-spread, touch, the
+  cost of each size on each side — label-free), `marks.csv` (every cell). `output/wkpaper/ledger.csv` (the positions, appended once
+  a weekend), `depth_log.csv` (one row a sweep), `runs.log`. `output/wkpaper/replay/` is hand-made (`ft2 wkpaper replay`), never the ledger.
+- **Health:** `vm.sh serve-status` — the `wkpaper (EI1)` line: weekends, the last one's status (`on_time` expected), cells (29) and
+  positions (10), `marked True`, the sweeps (450 a plain session, `failed 0`, median ≈ 9 s), the file's size; then the service
+  (`inactive` between sessions, `active` during one) and the log's last line. On a Monday morning expect a `mark …` line last. A
+  `PAPER FAILED` line = the paper thread died (the depth went on); `late` = the host or the exchange was slow at T1; a weekend with
+  no folder = the session never ran (`journalctl -u ft2-wkpaper -n 50`). **A missed sweep or a missed weekend is gone** — nothing
+  is back-filled; a decided weekend left unmarked is marked by the next run (bars and funding stay on the exchange for months).
+- **Backup:** `vm.sh serve-pull-wkpaper` (rsync, never deletes on the host) after each weekend — the decisions' timestamps exist
+  nowhere else. The table: `python -m ft2 wkpaper report` (the measured cost by size, then the positions weekend by weekend —
+  described, no bar).
+- **After a code change to `ft2/wkpaper.py`:** `vm.sh serve-install` (it never restarts this service: a session in progress keeps
+  its code), then a rehearsal ON the host against the live exchange, in a scratch folder (≈ 26 min; its costs mean nothing, its
+  decision and hedged moves are a passed weekend's own):
+  `cd ~/fluxtrader2 && PYTHONPATH=. ~/ft2-venv/bin/python scripts/wkpaper_rehearse.py 2026-12-19 10 /tmp/wkreh` — hold
+  `/tmp/wkreh/output/wkpaper/20261219/marks.csv` against R124's cells of 2026-12-19 (the same ten positions, `hA` equal), then
+  delete the folder. Not during a session, and not in the minutes of P7's hourly runs if it can be helped (one address, one weight).
+- **Reinstall on a new host:** `vm.sh setup`, `vm.sh serve-install`; copy the last `serve-pull-wkpaper` back into the same two
+  folders (or the ledger starts over and `pending` re-marks nothing). The host needs its timezone data (`/usr/share/zoneinfo`,
+  Debian's default) for the timer and for the calendar.
+- **The calendar ends with the holiday list.** A session is found by `tradfi.closures`, whose `US_HOLIDAYS` ends 2027-03-26. The
+  first weekend it would get wrong is Memorial Day's (2027-05-29: the reopening is Monday, the list says Sunday). The list is
+  R110's code and is not edited before the F6 session; **in that session (April), after R110's read, extend it — or stop this
+  timer.**
+- **Stop:** `vm.sh serve-ssh 'sudo systemctl disable --now ft2-wkpaper.timer'` (a session in progress: also `sudo systemctl stop ft2-wkpaper.service`).
+- These weekends are R110's twelve remaining ones, watched as they happen (R124's Licenses line says so; April's R110 is read by its
+  own frozen code and its own fetch, and its Result says its weeks were watched). Nothing here is a registered statistic, no file
+  of this job is read by R110, and nothing may be written under `data/raw/external/binance_tradfi/` or `output/tradfi/r110/`.
+  Another lead, exit, fifth, beta, size or side tried on these positions is a variant on R110's cells and is forbidden.

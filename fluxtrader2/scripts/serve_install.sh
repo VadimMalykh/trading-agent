@@ -10,6 +10,9 @@
 #               gzipped → data/raw/external/defillama_cex_live/, one row in output/cexflow_live/fetch_log.csv; standard library only
 #   ft2-supply  23:40:10 UTC daily      python scripts/supply_live.py    the supply recorder (PLAN P8 decision DF1): CoinPaprika's tickers and CoinGecko's
 #               markets pages as answered, gzipped → data/raw/external/supply_live/, one row a source in output/supply_live/fetch_log.csv; standard library only
+#   ft2-wkpaper Sunday and Monday 17:10 New York   python -m ft2 wkpaper run   the weekend book on PAPER + the order book's depth (PLAN P8 decision EI1):
+#               exits at once unless a US reopening is 50 minutes away; then ≈ 4 h: depth sweeps every 30 s → data/raw/external/binance_depth_live/,
+#               the decision at T1 + 8 s and the mark → output/wkpaper/ (ft2/wkpaper.py; no order, no key)
 #
 # AccuracySec=1s: systemd's default timer accuracy is one minute, which would make every decision late.
 # Persistent=true: a run missed while the host was down fires at boot (decide then records the bars as `late`, mark catches up).
@@ -100,8 +103,41 @@ MemoryMax=100M
 [Install]
 WantedBy=multi-user.target
 EOF
+# ft2-wkpaper: the weekend book on paper and the depth recorder (PLAN P8 decision EI1) — a timer that starts a run lasting the session
+# (≈ 4 h). The timer's clock is New York's (the reopening is 20:00 there, winter and summer); OnBootSec: after a reboot inside a session the
+# run resumes (the depth file is appended, a written decision stands), outside one it exits in a second. Restart=on-failure: a crash resumes
+# in 20 s. This script never restarts the service: a session in progress keeps the code it started with.
+sudo tee /etc/systemd/system/ft2-wkpaper.service >/dev/null <<EOF
+[Unit]
+Description=fluxtrader2 serve: the weekend book on paper + the order book's depth (decision EI1)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=$U
+WorkingDirectory=$WD
+Environment=PYTHONPATH=$WD PYTHONUNBUFFERED=1
+ExecStart=$PY -m ft2 wkpaper run
+Restart=on-failure
+RestartSec=20
+Nice=5
+MemoryMax=800M
+EOF
+sudo tee /etc/systemd/system/ft2-wkpaper.timer >/dev/null <<EOF
+[Unit]
+Description=fluxtrader2 serve: the weekend book's session, Sunday and Monday 17:10 New York (timer)
+
+[Timer]
+OnCalendar=Sun,Mon *-*-* 17:10:00 America/New_York
+OnBootSec=3min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now ft2-decide.timer ft2-mark.timer ft2-check.timer ft2-cexlive.timer ft2-supply.timer
+sudo systemctl enable --now ft2-decide.timer ft2-mark.timer ft2-check.timer ft2-cexlive.timer ft2-supply.timer ft2-wkpaper.timer
 systemctl list-timers 'ft2-*' --no-pager
 # restart, not only enable: a code change to quotes_live.py takes effect (the gap is one or two polls)
 sudo systemctl enable ft2-quotes.service
