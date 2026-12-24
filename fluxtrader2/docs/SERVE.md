@@ -231,7 +231,7 @@ closes and (b) records every name's order book through the entry and the exit. *
 
   | when | what |
   |---|---|
-  | T1 − 50 min | the 29 names' closed 5m bars of the last 45 days by the kline call (≈ 2½–4 min, ≈ 2,000 of the 2,400 request weight a minute spread over them) |
+  | T1 − 50 min | the 29 names' closed 5m bars of the last 45 days by the kline call (2½–4 min; ≈ 2,000 request weight in all — 805 a minute measured at its end, of the 2,400 a minute the exchange allows this address) |
   | T1 − 30 min … the exit bar's close + 10 min | every 30 s: each name's order book (`/fapi/v1/depth`, 500 levels asked, kept to 250,000 USDT a side and never fewer than 20 levels; ≈ 9 s a sweep, weight 290) |
   | T1 + 8 s | the DECISION: the last bars, the feature by `ft2.tradfi`'s own functions, the fifth sold and the fifth bought; `on_time` if written before T1 + 5 min, else `late` (recorded, not a paper position taken on time) |
   | the exit bar's close + 10 min 20 s | the MARK: entry and exit closes, each cell's hedged move, funding inside the hold, and what a 10,000 / 25,000 / 50,000 USDT market order paid against the mid in the entry and the exit bar, walked through the recorded books |
@@ -250,6 +250,9 @@ closes and (b) records every name's order book through the entry and the exit. *
   `PAPER FAILED` line = the paper thread died (the depth went on); `late` = the host or the exchange was slow at T1; a weekend with
   no folder = the session never ran (`journalctl -u ft2-wkpaper -n 50`). **A missed sweep or a missed weekend is gone** — nothing
   is back-filled; a decided weekend left unmarked is marked by the next run (bars and funding stay on the exchange for months).
+- **The address is shared** with P7's hourly runs and the quote recorder. A rate-limit answer (HTTP 429 / 418) silences this job's
+  connection until the answer's Retry-After has passed (a minute if it names none): the sweeps in between are lost and logged in
+  `depth_log.csv` (`failed`, `last_error`), nothing is hammered. A session's own load is ≈ 600 weight a minute.
 - **Backup:** `vm.sh serve-pull-wkpaper` (rsync, never deletes on the host) after each weekend — the decisions' timestamps exist
   nowhere else. The table: `python -m ft2 wkpaper report` (the measured cost by size, then the positions weekend by weekend —
   described, no bar).

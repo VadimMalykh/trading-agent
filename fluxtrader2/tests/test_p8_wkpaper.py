@@ -167,6 +167,59 @@ def test_depth_line_walk_and_one_books_cost():
     assert wk.snap_cost([(101.0, 1.0)], [(100.0, 1.0)]) is None and wk.snap_cost([], [(100.0, 1.0)]) is None       # crossed, empty
 
 
+def test_a_rate_limit_answer_silences_the_connection_for_its_retry_after(monkeypatch):
+    sent = []
+
+    class Resp:
+        def __init__(self, status, body, headers):
+            self.status, self.body, self.headers = status, body, headers
+
+        def read(self):
+            return self.body
+
+        def getheader(self, k):
+            return self.headers.get(k)
+
+    class Conn:
+        answers = []
+
+        def __init__(self, host, timeout=None):
+            pass
+
+        def request(self, method, q, headers=None):
+            sent.append(q)
+
+        def getresponse(self):
+            return Conn.answers.pop(0)
+
+        def close(self):
+            pass
+
+    clock = [1000.0]
+    monkeypatch.setattr(wk.http.client, "HTTPSConnection", Conn)
+    monkeypatch.setattr(wk.time, "time", lambda: clock[0])
+    monkeypatch.setattr(wk.time, "sleep", lambda s: None)
+    h = wk.Http()
+    Conn.answers = [Resp(200, b'{"serverTime": 5}', {"x-mbx-used-weight-1m": "12"}), Resp(429, b"{}", {"Retry-After": "7"})]
+    assert h.get("/fapi/v1/time") == {"serverTime": 5} and h.weight == "12"
+    with pytest.raises(wk.RateLimited, match="Retry-After 7"):
+        h.get("/fapi/v1/depth", {"symbol": "AAAUSDT", "limit": 500})
+    assert sent == ["/fapi/v1/time", "/fapi/v1/depth?symbol=AAAUSDT&limit=500"]
+    clock[0] += 6.9
+    with pytest.raises(wk.RateLimited, match="not sent"):                                   # inside the wait: nothing leaves the host
+        h.get("/fapi/v1/time")
+    assert len(sent) == 2
+    clock[0] += 0.2
+    Conn.answers = [Resp(500, b"oops", {}), Resp(200, b"[1]", {}), Resp(418, b"{}", {})]
+    assert h.get("/fapi/v1/time") == [1] and len(sent) == 4                                 # another failure reconnects and is tried again
+    with pytest.raises(wk.RateLimited, match="not given"):
+        h.get("/fapi/v1/time")
+    clock[0] += 59
+    with pytest.raises(wk.RateLimited, match="not sent"):                                   # no Retry-After named: a minute
+        h.get("/fapi/v1/time")
+    assert len(sent) == 5
+
+
 def _decide_phase(world, start_offset=pd.Timedelta(minutes=-50), **fake):
     w = world["w"]
     clock = Clock(w.t1 + start_offset)

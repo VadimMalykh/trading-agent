@@ -92,10 +92,11 @@ def _atomic(p: Path, text: str) -> None:
 # ---------------------------------------------------------------------------------------------------------------- the exchange
 class Http:
     """One keep-alive connection to the exchange's public REST host (standard library). A failed call reconnects and is tried again;
-    a 429 / 418 (the rate limit) is raised at once — the caller waits, it does not hammer."""
+    a 429 / 418 (the rate limit) is raised at once and NOTHING is sent on this connection until the answer's Retry-After has passed
+    (a minute if it names none): the host's address is shared with P7's hourly runs and the quote recorder, and a ban would be theirs too."""
 
     def __init__(self, host: str = HOST, timeout: float = 10.0):
-        self.host, self.timeout, self.c, self.weight = host, timeout, None, ""
+        self.host, self.timeout, self.c, self.weight, self.blocked_until = host, timeout, None, "", 0.0
 
     def close(self) -> None:
         try:
@@ -107,6 +108,8 @@ class Http:
     def get(self, path: str, params: dict | None = None, tries: int = 3):
         q = path + ("?" + urllib.parse.urlencode(params) if params else "")
         err = None
+        if time.time() < self.blocked_until:
+            raise RateLimited(f"waiting {self.blocked_until - time.time():.0f} s more after a rate-limit answer; {path} not sent")
         for i in range(tries):
             try:
                 if self.c is None:
@@ -116,7 +119,9 @@ class Http:
                 body = r.read()
                 self.weight = r.getheader("x-mbx-used-weight-1m") or ""
                 if r.status in (418, 429):
-                    raise RateLimited(f"HTTP {r.status} on {path}")
+                    after = r.getheader("Retry-After") or ""
+                    self.blocked_until = time.time() + (float(after) if after.isdigit() else 60.0)
+                    raise RateLimited(f"HTTP {r.status} on {path}, Retry-After {after or 'not given'}")
                 if r.status != 200:
                     raise RuntimeError(f"HTTP {r.status} on {q}: {body[:120]!r}")
                 return json.loads(body)
