@@ -1544,6 +1544,8 @@ names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common att
 - **(cclxxvi) What history each of the three serves — counted, nothing downloaded (`scripts/el_rules_probe.py`, `scripts/el_okx_hist_listing.py`).** *OKX:* 5m bars for the six hours around the reopening on 2026-05-17, 07-19 and 09-13 — 72 of 72 each; **and its public history lists the ORDER BOOK ITSELF for a stock perpetual: `NVDA-USDT-SWAP-L2orderbook-400lv-2026-09-12.tar.gz` (11 MB), 09-13 (14 MB), 09-14 (34 MB), the 5,000-level and 50-level files beside, and trades** (`/api/v5/public/market-data-history`, modules 4 / 5 / 6 / 1; a listing, no file opened). That is more than this exchange's archive gives (bands, (cclv)): on OKX an order of any size can be WALKED through the recorded ladder of its entry and exit bar, on weekends already past — no proxy, no recorder, no waiting. *Bitget:* 5m bars 72 of 72 on the same three dates; a depth archive NOT looked for. *Hyperliquid:* its info API serves hourly bars only for the last 5,000 hours (today from 2026-05-31 01:00 UTC: the 05-16 weekend is gone, the 05-30 window is cut in half, **the 06-06 weekend leaves on ≈ 2026-12-31 and one more each week after**) and no 5m or 15m bar of any of the three dates (0 of 72, 0 of 24); a read of R109's rule there needs the venue's S3 archive (EA4's line: his AWS key, tens of dollars; whether it holds the `xyz` markets is NOT known) or a rule on hours.
 - **(cclxxvii) What it would be worth — arithmetic of mine, rough.** IF what a book takes scales with what trades in it (not known: (cclxxiv)'s last sentence), IF R124's +27 holds, and IF the fade is in those venues' own prices at all: (cclxix)'s ≈ 900 … 1,000 USDT a weekend on this exchange gains ≈ 200 … 250 from OKX, ≈ 250 … 300 from Hyperliquid, ≈ 125 … 140 from Bitget — **half to two thirds as much again from all three, a fifth to a quarter from the first one.** And it is the SAME bet on more books, not a second bet: the same names moving over the same weekend — a second venue adds size, not independence, and its read on R109's weekends is no confirmation of anything (those weekends are read).
 
+**Decision EM — carried out 2026-12-25 (≈ 11:40 → 12:10 UTC).** **(EM2) Hyperliquid's hourly bars are SEALED:** `scripts/em2_hl_seal.py` (committed before it ran) wrote the API's raw answers for the 27 `xyz` names to `data/raw/external/hl_xyz_1h_sealed/` — 24 names with bars (21 from 2026-05-30 23:00 … 05-31 04:00 UTC, the API's first served hour; NBIS from 06-09, SKHY 07-09, KORU 08-05, SOXL 08-06, AAOI 08-18; MUU, SNXX and SOXS empty — listed after 2026-09-14), every file's last bar 2026-09-14 23:00 UTC, no step other than one hour, nothing at or after 2026-09-15 (asserted); `MD5SUMS` md5 099b89fc…, the folder's tarball 20e8b409…; read-only; a second copy on the serve host under `~/fluxtrader2/data/raw/external/hl_xyz_1h_sealed/`, all 27 checksums equal. The script read each bar's opening time and nothing else; **no code may open these files until a registration of his names the root.** What is NOT sealed and still rolls away a week at a time: `xyz`'s SP500 and XYZ100 (the stand-ins for SPY and QQQ), its other ≈ 130 markets, every bar of 5 or 15 minutes (not served for these dates at all), funding. **(EM1) "R126" is DRAFTED in §8, NOT registered** — R109's book (A) on OKX's own 5m bars of the 29 names on R109's 18 weekends (476 planned cells by OKX's listing dates), priced by walking OKX's recorded 400-level order book at 10,000 (25,000 and 50,000 as rows), its own bar with a NO-MARKET word, exploration, no ledger row, nothing of F6. Read for it today, text only: OKX's rule page as archived on 2026-05-08 (`venue_rules_20261225/okx_help_20260508093310.txt`, md5 999442a6…; "Published on Feb 24, 2026 Updated on Apr 21, 2026"): 24/7 trading, an index of several components with EMA smoothing, "capped within a 10% range of equity prices … During weekend market closures … the last available equity price will be used to limit the index price" — the band and a moving weekend index were OKX's rule before the sample's first weekend; the sentence naming its own contract price, Hyperliquid and Binance as weekend components came with the page's rewrite of 2026-08-31, and when the components themselves changed is not stated anywhere read. **OPEN, each his, before a registration: (1) OKX's fee — its fee page does not render for a fetch; read through a browser or from his screen, or 5 bps a side registered as an assumption; (2) 18 closures (R109's, as drafted) or 29 (from OKX's first listing); (3) the bar's t (2.0 drafted) and the tenth of positions without a market.** Nothing of OKX was fetched for the draft beyond what EL's count already held.
+
 **Decision EM (2026-12-25, written ≈ 11:25 UTC) — the count is done and three venues passed; is a registration drafted on one of them, and on which first? — DECIDED 2026-12-25 ≈ 11:40 UTC: Vadim's "Yes go" to the question put to him: "Shall I save Hyperliquid's hourly bars sealed and draft the OKX registration text for your review?" (= EM3: EM2 now, EM1's DRAFT for his word). The venue question was put beside it as: "the only answer I need is whether you rule out a second centralised exchange altogether" — his "Yes go" is READ AS: not ruled out. It is NOT a word to open an account, to register the draft, or to fetch a bar or a book of OKX: the draft is shown to him first. Recorded here before the sealed fetch runs.**
 
 - **EM1 — OKX first (recommended): DRAFT a registration for his word.** R109's rule, not a token changed, on OKX's own 5m bars of the 29 names on OKX's weekends before 2026-09-15 (EXPLORATION — the weekends R109 read here; no ledger row; F6 not touched), **priced by walking OKX's own recorded 400-level books at the entry and exit bars** — the first read of this line with a real ladder under it, at 10,000 / 25,000 / 50,000 by the registered text; a label-free check first, read by a person (the cells, the fill-bar dollars against the order — R123's line —, the one-sided-book scan of EK on OKX's own files, the rule's start date on OKX from its announcements). One session to the draft, one to the code, check and read. *What it can say:* whether the fade is in OKX's price net of OKX's measured costs, and what size its book takes. *What it cannot:* confirm R109 (same weekends), or say anything about F6. *Prior, mine:* the gross fade is there — three in four (its index is partly this exchange's); net of walked costs above zero at 10,000 — one in two (a fifth of the dollars). **It needs the word EA3 has waited for, by name: would he open and fund an account on OKX — a second centralised exchange, its own verification, its own jurisdiction rules ("may be restricted or prohibited in certain jurisdictions", its page) — if the number is good? If the answer is no, EM1 is not worth a session.**
@@ -20954,6 +20956,121 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05: all three hold. The MDE printed befo
 *What follows, by the Licenses line:* NOT DETECTABLE → **the roll is PARKED WHOLE (§7).** No confirmation sentence for F6's rolls, no paper line. **SPENT:** these 72 cells — no other entry bar, exit, floor, side rule, name, size or cost on these days; no described row is a candidate, the jump across the stamp among them; never `ft2 roll read` again (it refuses: `read.json`, the heading, the ledger's row). No roll day at or after 2026-09-15 is read (R108). Decision EJ's "beside either": the fund perpetuals' uncompensated distributions stay unasked until April, and no described row is drafted for them (that needed a clear here).
 
 *Said about this block: every number is the logs' or `read.json`'s, the "beside" paragraph's from the script named. Mine: "the jump is the charge that ended" (a mean, a correlation and a sign count — no test), "knows the calendar". Not checked: whether the predicted rate shown before the stamp equalled the settled rate (the Rule line's "f is public before its stamp" rests on the exchange's page, not on a recorded series); the cost proxy's bias on a commodity perpetual.*
+
+### R126 — DRAFT 2026-12-25, NOT REGISTERED (decision EM1: drafted for Vadim's word on THIS text; until that word no code of it is written and no bar, order-book file, trade or funding row of OKX is fetched or read): R109's book (A), not a token of the rule changed, on OKX's own prices of the same 29 names on R109's 18 weekends — priced by walking OKX's recorded order book. An EXPLORATION of a second venue for size; not a confirmation of anything
+
+```
+ Question:      R124 confirmed the stock perpetuals' weekend fade on this exchange (+27 bps a position net), and EK measured
+                what its books take: some tens of thousands a position. OKX lists the same 29 names, trades them through the
+                weekend from its own order book inside a band, and its entry hour holds about a quarter of this exchange's
+                dollars (decision EL). In plain words: had the rule's ten positions been opened on OKX instead — at OKX's
+                prices, paying OKX's fee and what OKX's recorded order book charged a 10,000 order at that minute — would
+                they have paid, and what would 25,000 and 50,000 have cost there?
+ What it is:    an exploration on a second venue, its own registration, NO ledger row. NOT a confirmation of R109 or R124:
+                the weekends are R109's own, read here on 2026-12-04, and OKX's weekend index is in part this exchange's
+                ("the index relies more on OKX's own contract price and stock perps index price on other exchanges" — its
+                page, 2026-12-25). A yes here says "the same bet fits a second book", never "the bet is truer".
+ Hindsight:     the rule, lead, exit and book are R109's, chosen because they cleared and were confirmed early. SEEN: R109,
+                R123 and R124 whole — the sign and size of the fade on these very weekends, on this exchange's prices; EL's
+                count — OKX's HOURLY DOLLARS of these names on 14 of the 18 weekends (no price); OKX's rule page of
+                2026-12-25 and its archived copy of 2026-05-08; the names and sizes of its history files for one name on
+                three days. NOT seen: any price, bar, premium, funding row, trade or order-book row of OKX, in any number.
+ Fold:          none of the project's. R109's 18 closures, by `tradfi.cells_plan` as committed: the closures that begin on
+                or after 2026-05-16 00:00 UTC and reopen 12 h or more before 2026-09-15 00:00 UTC. No bar, book file,
+                trade or funding row at or after 2026-09-15 00:00 UTC is fetched or enters any frame: F6 is not touched and
+                R108's sentence is NOT set aside by this block.
+                (His one-token choice before the word: "18" — R109's own, as drafted — or "29": every closure from OKX's
+                first listing, 2026-02-28 on. Drafted as 18: on those this exchange's index is the order book's own, which
+                OKX's index follows in part; the 11 before are a described row.)
+ Cells:         OKX's `<BASE>-USDT-SWAP` of the 29 bases of `ft2/f5_contract_types.csv` (all 29 are in OKX's list of
+                2026-12-25, `data/raw/external/venue_lists_20261225/okx_swap.json`) × the 18 weekends, a name listed on OKX
+                at least a day before the closure: 476 planned cells (20 names on the first weekend, 29 from 2026-07-25);
+                456 of them have ten New York weekdays of OKX bars before the closure by the listing dates. A cell enters
+                as in R109 (`build_cells`: a beta, 5m bars at the close, T1, the entry and the exit) and, as in R123 and
+                R124, only with volume > 0 in the entry bar and in the exit bar (dropped BEFORE the feature). The count that
+                enters is printed before any statistic. No other name is a cell or among "the others".
+ Feature, Rule: R109's, by its own functions (`build_cells`, `sides`), on OKX's 5m bars alone: T1 = the reopening − 2 h;
+                x = the move from the closure's start to T1 less beta × the other cells' mean move; beta from OKX's hourly
+                returns in the open hours of the 20 New York weekdays before the closure (at least 10), clipped to [−4, 4];
+                n ≥ 10 cells a weekend, k = ⌊n / 5⌋ sold and k bought, 10,000 USDT a position; in at the close of the bar
+                that opens at T1, out at the close of the bar that opens at the reopening + 1 h — book (A) alone. The
+                closure's clock is the US market's (`tradfi.closures`), as in R109; no bar of this exchange enters the rule.
+ Pricing:       (a) the fee: OKX's taker fee a side for these contracts at an account's first tier. NOT READ YET — its fee
+                page does not render for a fetch and its site does not resolve from the laptop; it is read (a browser, or
+                his own screen) and written into this line BEFORE the registration, or 5 bps a side — this exchange's —
+                is registered as an assumption and called one in the Result.
+                (b) the crossing, MEASURED: OKX's public 400-level order-book history of the name for the day of the bar.
+                The book's state on the 30-second clock inside the entry (exit) bar — ten states, the paper book's sweep;
+                at each, a market order of N USDT walked through the side it crosses; the cost = the average fill price
+                against that state's mid, in bps (half-spread and impact together); the leg's cost = the median over the
+                bar's states (`wkpaper.walk`, `snap_cost` called as they are). N = 10,000 is the registered size.
+                A leg whose walk runs out of book at more than half its states has NO MARKET: its position is taken out
+                of M and COUNTED.
+                (c) the hedge: 2 × |beta| × the other cells' mean quoted half-spread from the same states (R110's line).
+                (d) funding settled inside the hold, from OKX's own funding history.
+                Rows printed: gross, net of fee, net of all.
+ Statistic:     R109's (`stats`): M = the mean net-of-all return a position at 10,000; t_w over the weekend means; u and p
+                from 2,000 within-weekend shuffles of x, one-sided; the MDE printed BEFORE M from the shuffles alone.
+ Bar:           PAYS ON OKX: M > 0, t_w ≥ 2.0, p ≤ 0.05, and no more than a tenth of the positions without a market.
+                NOT TRADEABLE AS PRICED: more than a tenth of the positions without a market, whatever M says.
+                UNDER THE COST: the gross mean passes both (t_w ≥ 2.0, p ≤ 0.05) and M ≤ 0. Otherwise NOT DETECTABLE,
+                the MDE beside it. (His one-token choices: the t — 2.0, 1.645 or 2.65; the tenth.)
+ Described:     no gate, none a candidate — M at 25,000 and 50,000 with the walked cost of each (the size table on a real
+                ladder); how many of a weekend's positions are the same name and side as R109's on this exchange, and the
+                rank correlation of OKX's x with this exchange's (is it one bet?); this exchange's return of the same
+                positions beside (R109's saved cells); the four holiday-joined weekends apart, the Labor Day weekend alone;
+                the two halves by date; the positions on the six thin names apart (EK (cclx)); the weekends before and
+                after OKX's page was rewritten (2026-08-31); the 11 closures before 2026-05-16 by the same rule; OKX's
+                close against this exchange's at T1 and at the exit, in bps (a gap between venues — a row, not a trade).
+ Validity:      (0) the tree clean, the commit printed; (1) the read's own path fed this exchange's bars and R109's proxy
+                costs returns R109's `read.json` gross of book (A), +90.506, to 1e-6, before any OKX bar is priced;
+                (2) OKX's rule page re-fetched and compared with 2026-12-25's text (md5 32202388…): a change STOPS the step
+                before the fetch — a question for Vadim. Said now: the page was rewritten on 2026-08-31, inside the
+                sample, and "OKX reserves the right to adjust index components … without prior notice" — the index's
+                make-up on each weekend is NOT known and no line here depends on it; (3) the cut: the count of bars, book
+                files, trades or funding rows at or after 2026-09-15 00:00 UTC is printed and must be 0; (4) BEFORE the
+                read, a label-free `check` read by a person — the fetch whole against the listing's file names and sizes;
+                the layout of ONE book file described in words (what a row is, how a state at a second is rebuilt) and a
+                planted file rebuilt to the cent; the cells that enter and the positions a weekend; the volume line's
+                drops; the share of positions whose entry bar traded less than 10,000 USDT (R123's line); the states a leg
+                (a leg with fewer than five of ten has no cost); EK's one-sided scan on OKX's own books (a side's dollars
+                within 1 % under a tenth of the other's at more than half a day's states: the name-days listed); the
+                settlements counted a cell against OKX's funding interval (a hole is never zero); the walked cost table at
+                the three sizes — counts and costs only, no return; the read refuses without it; (5) a position with no
+                cost row or a funding hole voids the read — never zero; (6) at least 14 weekends with a book, else NOT
+                READ. A void writes no file and spends nothing.
+ Ledger:        none (exploration; R109's and R123's kind).
+ Expectation:   prior that the gross fade is there (gross t_w ≥ 2.0): three in four — OKX's price is tied to this
+                exchange's by its index and by anyone trading both. Prior PAYS ON OKX: one in two. The noise, with its
+                source: R109's weekend standard error was 21.6 bps on these 18 weekends at 8.7 positions a weekend on this
+                exchange — here the same if the positions are the same names, more if OKX's thin names jump; the MDE near
+                60. What is NOT known and decides it: the walked cost — OKX's entry hour holds a fifth to a quarter of
+                this exchange's dollars, and R121's half E lost 47 bps a position to a thin book. Likeliest single word:
+                PAYS ON OKX or UNDER THE COST, about even.
+ Licenses:      PAYS ON OKX → the venue question is put to Vadim whole (an account on OKX is his decision and his
+                verification; nothing here opens one); OKX's books of these names may be added to the paper book's
+                weekend record (a second cost table; no order — DH3-no stands); a registration on OKX's F6 weekends
+                already past may be DRAFTED for his word (that text would set R108's sentence aside and say so). Nothing
+                more. UNDER THE COST, NOT DETECTABLE or NOT TRADEABLE AS PRICED → OKX is parked for this line; Bitget is
+                not drafted on its account (fewer dollars, a higher fee); Hyperliquid's sealed bars stay sealed until he
+                says. Either way these cells are SPENT: no other lead, exit, fifth, beta, size, side or cost on them, no
+                described row a candidate, no second read.
+ Record:        the clauses in its way: DW's not-proposed "the stock perpetuals on another venue as a replication of R109"
+                — this is not offered as one, and says so; R109's "NO variant on these cells" speaks of this exchange's
+                467 cells — these are another venue's prices on the same weekends, the rule unchanged; his word on this
+                text is the yes to both readings. NOT touched: R108, R110 and its amendments, R121, F6's gates and days,
+                the paper book and its timer.
+ Code:          after the word: a module of its own (`ft2/okxwk.py`: `ft2 okxwk fetch | check | read`) — `tradfi`'s
+                `closures`, `cells_plan`, `build_cells`, `sides`, `stats` and `wkpaper.walk` / `snap_cost` called as they
+                are, nothing in either module edited; planted tests (the cut asserted, a draft refused, a second read
+                refused, the check printing no return, the four words of the bar, a leg without a market counted and not
+                priced, fewer than 14 weekends NOT READ, validity (1) on a planted market); the full suite; a chain in two
+                launches on the work VM (`fetch` + the label-free check, read by a person; then `read`). The fetch: 5m and
+                1h bars by OKX's `history-candles`, the 400-level book files of each cell's two bar-days (≈ 950 files,
+                ≈ 15 … 25 GB by the listing's sizes — an estimate), funding by its history call.
+```
+
+*Said about the draft (2026-12-25): written by Claude after EL's count; nothing of OKX beyond its contract list, hourly volumes, rule pages and one listing of file names has been fetched. OPEN before a registration, each his: (1) the fee — to be read, or the 5 bps assumption; (2) "18" or "29" closures; (3) the bar's t and the tenth. NOT checked: the layout of OKX's order-book files (whether a state every 30 seconds can be rebuilt from them — validity (4) finds out on the first file; if it cannot, the step STOPS before any read and the Pricing line is his to amend); whether OKX's funding history reaches May 2026; what OKX does on an ex-dividend day; whether an account on OKX can be opened from where he lives.*
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
