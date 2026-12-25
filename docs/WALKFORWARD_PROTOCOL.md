@@ -2435,7 +2435,99 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 drift --stage confirm --exploration-
 
 ---
 
-### 9.13 X34 — how much of the fold result a plain "enter against the last day's move" rule earns with no model: the registration — 🔵 REGISTERED 2026-12-25, nothing built or run
+### 9.13 X34 — how much of the fold result a plain "enter against the last day's move" rule earns with no model: the registration — 🔵 REGISTERED 2026-12-25; harness built (`be4b552`); EXPLORATION on F0+F1 recorded 2026-12-25 (gates nothing); F2+F3 not yet read
+
+**EXPLORATION, read 2026-12-25 from `logs/x34_explore_20261225.log` (harness `be4b552`, written
+after the registration's commit `de1f376`; `m3 validate` PASS; `tests/test_reversal.py` 10
+green, `tests/test_drift.py` green) — recorded, gates nothing, not the verdict.** Checks:
+(1) PASS — the incumbent is the recorded ledger (F0 2,080, F1 1,441; 2,666 long / 855 short)
+and its G / P / T reproduce §9.12's to the digit (+40.75 / −13.97 / +54.72); (2) PASS — `REV`
+is one ledger on the three seeds of each fold (F0 380 trades a seed, F1 396), none in a
+window's first 24 hours; (3) PASS — the horizons compound to 3.8e-9 and 6.3e-9. `REV`'s cut:
+`|r24|` ≥ 11.58 % on F0 and ≥ 14.39 % on F1 (11,640 gated bars of 581,988 in each).
+
+| F0 + F1 pooled, bps per unit of notional | n | G (gross) | net at per-pair cost | P (the control) | T = G − P |
+|---|---:|---:|---:|---:|---:|
+| incumbent | 3,521 | +40.75 [+8.11, +73.39] | +28.83 [−3.79, +61.46] | −13.97 | +54.72 [+21.75, +87.69] |
+| **`REV`** | 2,328 | **−2.40 [−36.65, +31.84]** | **−15.26 [−49.47, +18.96]** | −37.52 [−47.94, −27.11] | +35.12 [+4.19, +66.04], se 15.78 |
+| `REV`, F0 / F1 | 1,140 / 1,188 | −9.81 / +4.87 | −23.08 / −7.57 | −46.70 / −28.51 | +36.89 / +33.38 |
+| `REV` longs (after a fall) / shorts (after a rise) | 702 / 1,626 | +30.31 / −18.95 | | −17.62 / −47.59 | +47.93 / +28.64 |
+| `REV`, control window ±12 h / the whole fold | | | | −133.62 / −3.06 | +131.21 / **+0.66 [−33.53, +34.84]** |
+
+**Statistic 2 on F0 + F1: D = incumbent − `REV`, net, +44.09 [+3.66, +84.51]** (se 20.62, 299
+days; gross +43.15; F0 +29.13 [−15.87, +74.12], F1 +63.12 [−9.84, +136.08]; by the
+incumbent's seed-number +49.60 / +33.45 / +49.60; per calendar day incumbent +125.6 against
+`REV` −48.0). On these two folds the words would read **A PLAIN REVERSAL IS PAID** (statistic
+1: `T_REV` 64 % of the incumbent's T, lower bound +4.19) and **THE MODEL ADDS TO THE PLAIN
+RULE** (statistic 2). Forecast for F2 + F3 (304 days): SE of `T_REV` 15.65 (smallest effect
+seen at z 1.96: 30.7); SE of D 20.45 (40.1).
+
+**What the exploration says in plain words.** The plain rule, by itself, earned nothing on
+these two folds: −2.4 gross per unit traded, −15.3 after cost, in either fold. The incumbent
+earned +40.8 on the same days, and the difference is distinguishable from zero. `REV`'s trades
+are not the incumbent's kind of trade: 70 % of them are shorts after a rise (the incumbent is
+three-quarters long), and a third of its notional is ZEC (ZEC 32 %, WLD 19 %, 1000PEPE 11 %,
+HYPE 9 %; BTC 1 %).
+
+**🔴 Statistic 1 turned out to be a poor measure of this rule, and that is said here before
+F2 + F3 are loaded (the registered word is still printed; it is Claude's design error, not a
+finding).** `REV` selects bars *because* the pair has just moved hard against the side it
+takes, so "the same side entered at a random bar of the same week" includes the bars of that
+move and loses by construction (P −37.5 at ±3.5 d, −133.6 at ±12 h). `T_REV` = +35.1 is that
+loss avoided, not money made: G is −2.4 and against the whole-fold control T is +0.66. The
+readable numbers for "what does the plain rule earn" are G, the net, and the whole-fold row;
+the word of statistic 1 is reported as registered and carries this sentence. (The same
+mechanism is present in §9.12's P for the incumbent, 83 % of whose trades are against the
+pair's last day — far milder there, −14.0 / −1.5, and §9.12's whole-fold row, T +41.7 / +38.3,
+does not depend on it.)
+
+**Described rows on F0 + F1 (none a candidate, none changes a word).**
+
+| variant of `REV` | n | G | net | T | D = incumbent − variant, net |
+|---|---:|---:|---:|---:|---:|
+| signal one bar stale | 2,328 | +113.36 | +100.51 [−123.27, +324.29] | +151.01 [−71.65, +373.68] | −71.68 [−272.37, +129.00] |
+| coverage 0.05 | 5,730 | −3.53 | −16.29 [−41.65, +9.07] | +23.11 | +45.13 [+6.67, +83.59] |
+| coverage 0.10 | 11,394 | −1.11 | −13.80 [−31.26, +3.66] | +19.38 | +42.63 [+10.60, +74.66] |
+| every enterable bar | 72,360 | +0.23 | −12.08 [−18.69, −5.47] | +7.75 | +40.91 [+9.01, +72.82] |
+| cut per pair (2 % of each) | 2,496 | +20.70 | +8.45 [−27.24, +44.14] | +53.29 | +20.38 [−18.28, +59.05] |
+| lookback 240 minutes | 4,470 | +16.00 | +3.28 [−38.28, +44.84] | +30.57 | +25.56 [−8.58, +59.69] |
+
+- **The one-bar-stale row is one five-minute bar, not a bounce.** With the signal five minutes
+  old the words would read NOT SEEN / NOT DISTINGUISHED, and the whole of the change is the
+  bar that closed at 2025-10-10 21:15 UTC — the low of that evening's liquidation cascade. The
+  stale variant opens eleven longs at that close (WLD +224 % over the next four hours,
+  1000PEPE +108 %, ADA +89 %, AVAX +87 %, DOGE +70 %, LINK +59 %, XRP +48 %, HYPE +29 %):
+  127,691 of the variant's 124,923 summed bps-units on F1 come from that one exit day. `REV`
+  itself was already in those pairs from a bar or more earlier and held through the low.
+  Without that day the stale variant earns −8.53 gross (−21.38 net), as `REV` does, and D
+  against it is +38.23 [+1.52, +74.94]. (Looked at with `ml/train/output/freshness/x34_look.py`
+  on F0 s1 and F1 s1 only — the two exploration folds; no F2 / F3 dump was opened.) Nobody was
+  filled in size at that print: **any rule's P&L on F1 that enters or exits on 2025-10-10/11
+  is a statement about one bar.**
+- **The incumbent's own ledger against the last day's move:** 2,909 of its 3,520 trades with an
+  `r24` (83 %) are on the side against the pair's last 24 hours, gross +43.38 [+6.11, +80.66];
+  the 611 with the move +24.59 [−2.98, +52.16]. Only 275 of its entry bars (7.8 %) are inside
+  `REV`'s top 2 % (gross +189 [−59, +437] — the cascade again). **Its own bars with the side
+  simply set against the last day's move earn +33.83 [+1.81, +65.85], against +40.74 with the
+  model's side.** So on F0 + F1 the model's side is close to "against the last day", and what
+  it adds is *which bars*: a rule that takes that side on the largest moves earns nothing; the
+  same side on the model's bars earns four-fifths of the certified gross.
+
+**AMENDMENT 1, written 2026-12-25 after the exploration and before F2 + F3 are loaded —
+described rows only; the arm, the two statistics, their words and the licences are unchanged.**
+The exploration showed that one exit day can carry an arm (`REV`'s largest, 2026-08-21, is 4.5
+times its summed gross with the opposite sign to the rest; the incumbent's largest,
+2025-10-11, is 31 % of its F0 + F1 summed gross). So the report also prints, **for each arm,
+its G, net and T without the one exit day whose trades sum to the largest |gross|, D with that
+day removed from both arms, and the same for the one-bar-stale variant** (`reversal.largest_day`
+/ `drop_day`; one planted test). On F0 + F1 (`logs/x34_explore2_20261225.log`; the registered
+rows of the two exploration logs are identical line for line): without `REV`'s largest day
+`REV` G +8.64, net −4.20 [−31.87, +23.47], D +35.93 [−3.24, +75.11]; without the incumbent's
+largest day the incumbent G +28.77, net +16.85 [−6.89, +40.59], T +42.60 [+18.46, +66.74], D
++33.24 [−3.78, +70.25]. The rows describe how much of a number is one day; a word that would
+change without one day is written with that said beside it, as for the stale row.
+
+*The registration as written on 2026-12-25 follows, unchanged.*
 
 **Written 2026-12-25 on Vadim's "Yes, go with second first as recommended" (the question §9.12
 left open, BACKLOG "Right now" D), after X29 was read and closed and before any line of this

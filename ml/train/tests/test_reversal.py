@@ -187,6 +187,16 @@ def test_contrast_by_hand_and_constants():
                                "cut per pair (2 % of each)", "lookback 240 minutes"}
 
 
+def test_the_largest_day_is_found_and_dropped():
+    t = pd.DataFrame({"pair": "SOLUSDT", "entry_ts": [T0, T0 + DAY, T0 + DAY + BAR, T0 + 2 * DAY],
+                      "exit_ts": [T0 + 48 * BAR, T0 + DAY + 48 * BAR, T0 + DAY + 49 * BAR, T0 + 2 * DAY + 48 * BAR],
+                      "side": 1.0, "size": 1.0, "signed_ret": [50e-4, -40e-4, -30e-4, 60e-4]})
+    day = R.largest_day(t)                                          # day 2: |−40 − 30| beats 50 and 60
+    assert pd.Timestamp(day) == pd.Timestamp(T0 + DAY, tz="UTC")
+    rest = R.drop_day(t, day)
+    assert len(rest) == 2 and np.allclose(rest["signed_ret"], [50e-4, 60e-4])
+
+
 def test_variants_are_what_their_names_say():
     paths = _paths(20, rng_seed=8)
     d = _dump(paths)

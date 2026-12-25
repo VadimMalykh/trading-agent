@@ -188,6 +188,17 @@ def word_2(d: dict) -> str:
     return "NOT DISTINGUISHED"
 
 
+def largest_day(t: pd.DataFrame):
+    """§9.13 Amendment 1 (described rows): the exit day whose trades sum to the largest |gross|."""
+    day = pd.to_datetime(t["exit_ts"], unit="ns", utc=True).dt.floor("D")
+    return t["signed_ret"].groupby(day.to_numpy()).sum().abs().idxmax()
+
+
+def drop_day(t: pd.DataFrame, day) -> pd.DataFrame:
+    keep = (pd.to_datetime(t["exit_ts"], unit="ns", utc=True).dt.floor("D") != day).to_numpy()
+    return t[keep].reset_index(drop=True)
+
+
 def same_ledger(a: pd.DataFrame, b: pd.DataFrame) -> tuple[bool, str]:
     """Check (2), real dumps: two seeds' REV ledgers are the same trades to 1e-12."""
     if len(a) != len(b):
@@ -431,6 +442,24 @@ def report(sized_fields: dict, stage: str, exploration_recorded: bool = False) -
     w1_lag, w2_lag = word_1(dr.gpt(lag)), word_2(contrast(inc, lag))
     print(f"    the bounce caveat: with the signal one bar stale the words would read \"{w1_lag}\" and "
           f"\"{w2_lag}\"" + ("" if (w1_lag, w2_lag) == (w1, w2) else "  <- DIFFERENT: write the result with both"))
+
+    print("\n  Amendment 1 — each arm without the one exit day that carries the most (described; no word):")
+    for nm, t in (("REV", rev), ("incumbent", inc)):
+        day = largest_day(t)
+        i2, r2 = drop_day(inc, day), drop_day(rev, day)
+        own = r2 if nm == "REV" else i2
+        go, no = dr.gpt(own), net_rate(own)
+        share = float(t.loc[(pd.to_datetime(t["exit_ts"], unit="ns", utc=True).dt.floor("D") == day).to_numpy(),
+                            "signed_ret"].sum() / t["signed_ret"].sum())
+        print(f"    {nm}'s largest day {pd.Timestamp(day).date()} ({share:+.0%} of its summed gross): without it "
+              f"{nm} G {go['G']['mean_bps']:+.2f}, net {no['mean_bps']:+.2f} [{no['lo95_bps']:+.2f}, {no['hi95_bps']:+.2f}], "
+              f"T {go['T']['mean_bps']:+.2f} [{go['T']['lo95_bps']:+.2f}, {go['T']['hi95_bps']:+.2f}]")
+        print(_diff(f"    D, net, both arms without it", contrast(i2, r2)))
+    day = largest_day(lag)
+    l2 = drop_day(lag, day)
+    print(f"    the one-bar-stale variant's largest day {pd.Timestamp(day).date()}: without it G "
+          f"{dr.gpt(l2)['G']['mean_bps']:+.2f}, net {net_rate(l2)['mean_bps']:+.2f}")
+    print(_diff("    D vs that variant, without it", contrast(drop_day(inc, day), l2)))
 
     print("\n  the incumbent's own ledger against the last day's move (no re-simulation):")
     h = inc[inc["has_r24"]]
