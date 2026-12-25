@@ -401,12 +401,15 @@ def _fund_rows(b: bytes) -> pd.DataFrame:
 
 def fetch_funding(nm: pd.DataFrame, root: Path | None = None, get=None) -> dict:
     """The names' monthly files to 2026-08 and the all-names DAILY files 2026-09-01 … 14. A daily file is asked for only if, by the
-    files already here, its last stamp falls before END (the days are UTC+8 days: a file's stamps end at 08:00 UTC of its date)."""
+    files already here, its last stamp falls before END (the days are UTC+8 days: a file's stamps end at 08:00 UTC of its date).
+    A month for which OKX keeps no file of a listed name (404) is filled from that month's daily all-names files — the same history,
+    cut by day (added 2026-12-25 after the fetch found SPCX's May file missing; before the check, no return read)."""
     root = RAW if root is None else root
     get = _get if get is None else get
     d = root / "funding"
     d.mkdir(parents=True, exist_ok=True)
-    tot = {"ok": 0, "skip": 0, "none": [], "err": [], "held_back": []}
+    tot = {"ok": 0, "skip": 0, "none": [], "none_filled_by_daily_files": 0, "err": [], "held_back": []}
+    gaps = set()
     for r in nm.itertuples():
         first = f"{(r.onboard + pd.Timedelta(hours=8)):%Y-%m}"
         for m in MONTHS:
@@ -421,6 +424,8 @@ def fetch_funding(nm: pd.DataFrame, root: Path | None = None, get=None) -> dict:
                 _fund_rows(b)
             except urllib.error.HTTPError as e:
                 (tot["none"] if e.code == 404 else tot["err"]).append(f.name)
+                if e.code == 404:                                  # OKX keeps no monthly file of this name: the month's DAILY all-names files hold its rows
+                    gaps.add(m)
                 continue
             except Exception as e:                                 # noqa: BLE001
                 tot["err"].append(f"{f.name}: {e!r}"[:160])
@@ -428,6 +433,18 @@ def fetch_funding(nm: pd.DataFrame, root: Path | None = None, get=None) -> dict:
             f.write_bytes(b)
             tot["ok"] += 1
             time.sleep(0.05)
+    for m in sorted(gaps):
+        for day in pd.date_range(f"{m}-01", pd.Timestamp(f"{m}-01") + pd.offsets.MonthEnd(0)).date:
+            f = d / f"allswap-fundingrates-{day}.zip"
+            if f.exists():
+                continue
+            try:
+                b = get(f"{STATIC}/daily/{day:%Y%m%d}/allswap-fundingrates-{day}.zip")
+                _fund_rows(b)
+                f.write_bytes(b)
+                tot["none_filled_by_daily_files"] += 1
+            except Exception as e:                                 # noqa: BLE001
+                tot["err"].append(f"{f.name}: {e!r}"[:160])
     lag = pd.Timedelta(0)
     day = SEP[0]
     while day <= SEP[1]:

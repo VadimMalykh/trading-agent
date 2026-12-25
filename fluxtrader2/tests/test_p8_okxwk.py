@@ -264,6 +264,17 @@ def test_funding_holes_and_the_daily_files_guard(tmp_path):
     tot = o.fetch_funding(nm, root=tmp_path / "late", get=late)
     assert tot["held_back"] == ["2026-09-14"] and o.load_funding(["A-USDT-SWAP"], root=tmp_path / "late")[1] == 0
 
+    def gap(url, *_a):                                                                      # OKX keeps no monthly file of the name for July: the month's daily files fill it
+        if "monthly/202607" in url:
+            raise o.urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        return get(url)
+
+    tot = o.fetch_funding(nm, root=tmp_path / "gap", get=gap)
+    assert tot["none"] == ["A-USDT-SWAP-fundingrates-2026-07.zip"] and tot["none_filled_by_daily_files"] == 31 and not tot["err"]
+    fr, past = o.load_funding(["A-USDT-SWAP"], root=tmp_path / "gap")
+    july = fr[(fr.ts >= ts("2026-07-01")) & (fr.ts < ts("2026-07-31 08:01"))]
+    assert past == 0 and len(july) == 3 * 31 - 1 and july.ts.diff().dropna().eq(pd.Timedelta(hours=8)).all()   # 07-01 00:00 … 07-31 08:00: the grid has no hole
+
 
 # ------------------------------------------------------------------------------------------------------------ the rule page, the guards
 PAGE = "<html><script>x</script><div>menu {m}</div><div>Article</div><h1>Stock perpetuals</h1><p>Updated on {u}</p><p>The index relies on the book.</p><div>©2017 - 2026 OKX.COM</div><div>foot {m}</div></html>"
