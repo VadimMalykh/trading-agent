@@ -20957,7 +20957,7 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05: all three hold. The MDE printed befo
 
 *Said about this block: every number is the logs' or `read.json`'s, the "beside" paragraph's from the script named. Mine: "the jump is the charge that ended" (a mean, a correlation and a sign count — no test), "knows the calendar". Not checked: whether the predicted rate shown before the stamp equalled the settled rate (the Rule line's "f is public before its stamp" rests on the exchange's page, not on a recorded series); the cost proxy's bias on a commodity perpetual.*
 
-### R126 — DRAFT 2026-12-25, NOT REGISTERED (decision EM1: drafted for Vadim's word on THIS text; until that word no code of it is written and no bar, order-book file, trade or funding row of OKX is fetched or read): R109's book (A), not a token of the rule changed, on OKX's own prices of the same 29 names on R109's 18 weekends — priced by walking OKX's recorded order book. An EXPLORATION of a second venue for size; not a confirmation of anything
+### R126 — REGISTERED 2026-12-25 ≈ 14:25 UTC on Vadim's "register" (the text as drafted that morning for decision EM1; his three choices taken as drafted — 18 closures, t ≥ 2.0, a tenth without a market; the fee READ before this heading changed and written into Pricing (a): 5 bps a side; at this heading no code of it is written and no bar, order-book file, trade or funding row of OKX has been fetched or read): R109's book (A), not a token of the rule changed, on OKX's own prices of the same 29 names on R109's 18 weekends — priced by walking OKX's recorded order book. An EXPLORATION of a second venue for size; not a confirmation of anything
 
 ```
  Question:      R124 confirmed the stock perpetuals' weekend fade on this exchange (+27 bps a position net), and EK measured
@@ -20995,10 +20995,12 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05: all three hold. The MDE printed befo
                 n ≥ 10 cells a weekend, k = ⌊n / 5⌋ sold and k bought, 10,000 USDT a position; in at the close of the bar
                 that opens at T1, out at the close of the bar that opens at the reopening + 1 h — book (A) alone. The
                 closure's clock is the US market's (`tradfi.closures`), as in R109; no bar of this exchange enters the rule.
- Pricing:       (a) the fee: OKX's taker fee a side for these contracts at an account's first tier. NOT READ YET — its fee
-                page does not render for a fetch and its site does not resolve from the laptop; it is read (a browser, or
-                his own screen) and written into this line BEFORE the registration, or 5 bps a side — this exchange's —
-                is registered as an assumption and called one in the Result.
+ Pricing:       (a) the fee: OKX's taker fee a side for these contracts at an account's first tier: 5 bps (0.0005), READ
+                2026-12-25 ≈ 14:19 UTC before the registration — the table OKX's own fee page asks for (Futures,
+                "Standard": "Regular user" maker 0.0002, taker 0.0005), and all 29 `<BASE>-USDT-SWAP` are in that
+                class's instrument list (847 names, BTC-USDT-SWAP among them); the answers saved raw in
+                `data/raw/external/venue_rules_20261225/okx_fee/` (table md5 ef0b2d95…, list md5 d3a77297…). It is
+                TODAY's table: what OKX charged on the sample's weekends is NOT known, and the Result says so.
                 (b) the crossing, MEASURED: OKX's public 400-level order-book history of the name for the day of the bar.
                 The book's state on the 30-second clock inside the entry (exit) bar — ten states, the paper book's sweep;
                 at each, a market order of N USDT walked through the side it crosses; the cost = the average fill price
@@ -21069,6 +21071,8 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05: all three hold. The MDE printed befo
                 1h bars by OKX's `history-candles`, the 400-level book files of each cell's two bar-days (≈ 950 files,
                 ≈ 15 … 25 GB by the listing's sizes — an estimate), funding by its history call.
 ```
+
+*Said at the registration (2026-12-25 ≈ 14:25 UTC): his word was the one token "register", typed after the closing message listed the four things open (the text; the fee; 18 or 29; the bar). Read as: the text as drafted, with the drafted 18, 2.0 and a tenth — he named no change. The fee he neither read nor said "assume 5": it was READ here before the heading changed, from the endpoint OKX's fee page itself calls (found by reading that page's scripts on the serve host; a browser on the laptop cannot reach the site) — it is a table for today, a regular account, no discount token; if he holds another tier the Result's fee row moves by his number and nothing else does. The two parentheses in the block that offer him a choice ("18" or "29"; the t and the tenth) are CLOSED by this heading. Changed in the block at the registration: the heading and Pricing (a) — nothing else. Still NOT checked, as below: the book files' layout, the funding history's reach, the ex-dividend handling, whether he can open an account there.*
 
 *Said about the draft (2026-12-25): written by Claude after EL's count; nothing of OKX beyond its contract list, hourly volumes, rule pages and one listing of file names has been fetched. OPEN before a registration, each his: (1) the fee — to be read, or the 5 bps assumption; (2) "18" or "29" closures; (3) the bar's t and the tenth. NOT checked: the layout of OKX's order-book files (whether a state every 30 seconds can be rebuilt from them — validity (4) finds out on the first file; if it cannot, the step STOPS before any read and the Pricing line is his to amend); whether OKX's funding history reaches May 2026; what OKX does on an ex-dividend day; whether an account on OKX can be opened from where he lives.*
 
