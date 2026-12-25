@@ -1519,7 +1519,13 @@ D+1 19:45 UTC (two probes; the hour unmeasured — a UTC-morning probe owed). Th
 names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common attention factor. The median article has 122 views a day; 12 under
 20. Nothing joined to a price. VM TERMINATED 21:39 UTC.**
 
-**Decision EO (2026-12-25, written ≈ 18:00 UTC) — R126 is READ: PAYS ON OKX (+63.0 bps a position net at 10,000, t 3.41; +55.2 at 25,000, +44.3 at 50,000 — in the sample the rule was found on). OPEN — one word: "EO1" (recommended), "EO2" or "EO3"; and one fact only he has.** The question for him, in plain words: *OKX's prices carried the weekend fade and OKX's book left room for it at 10,000 – 50,000 a position — in history. Is OKX to be taken further as a second place for this book, and by which step?* The fact only he has: **could and would he open an account on OKX** (his residence, his verification — nothing here opens one, and nothing below depends on it yet).
+**Decision EO — DECIDED 2026-12-25 ≈ 18:00 UTC: his "EO1"; carried out to the draft (≈ 18:05 → 18:45 UTC). OPEN: his word on R127's DRAFT (PLAN §8, the last block before §9) — "register", changes, or "drop it"; inside it one choice: the bar "as drafted" (the gross gated, the net reported) or "t-bar" (R126's bar unchanged); and still the fact only he has — could and would he open an account on OKX.**
+
+- **(cclxxxv) The listing (`scripts/eo_okx_f6_listing.py`, committed 294ce4c BEFORE it ran; work VM, 18:12 UTC; `output/eo_listing/okx_f6_listing.json` md5 67fc940b…; names, sizes and status fields only — no bar, book line or funding rate asked for).** The plan by `tradfi.f6_plan` from 2026-09-15 to R124's cut 2026-12-22: **406 rows, 29 names on each of 14 weekends (2026-09-19 … 12-19), none holiday-joined**; the bars' UTC hours 22 / 01 before the clock change and 23 / 02 after. **All 812 name-day order-book files are listed (30.0 GB; a file 1.7 … 313 MB, median 21.9; by month 2.6 / 5.8 / 13.7 / 7.9 GB — five times September's size by November).** Funding: every name's monthly file exists for 2026-09, 10 and 11; December's monthly files do not exist yet (404 for all 29 — the month is not over), the all-names daily files exist for every day 2026-09-14 … 12-23. Today's instrument rows: all 29 live, none with an expiry or a changed contract size, tick or lot; SPCX's pre-market field (ended 2026-06-12) the only one set. No name was listed after 2026-07-17. So the hole that stopped R126 is not there: every planned cell has its files.
+- **(cclxxxvi) The draft, "R127".** R126's rule and pricing, not a token changed, on those 14 weekends; the bar as EO proposed — the GROSS gated (t_w ≥ 2.0, p ≤ 0.05), the net at 10,000 required positive and reported with its error, no t-bar on it; described: 25,000, 50,000, beside R124's cells, by weekend beside R124's fourteen. Its SETS ASIDE line names R108's sentence and R124's "no second early read", each for this block alone. Its Expectation says the favourable word is the likeliest (seven in ten) and that the gate is weak by construction: the news is the cost table and the tracking, not the word.
+- **NOT done on "EO1":** the deletion of R126's 44 GB of raw book files — it is needed only for the fetch (30 GB against 22 free) and is left for the step after his "register"; nothing was deleted. Nothing of OKX's prices on F6's days. No push.
+
+**Decision EO (2026-12-25, written ≈ 18:00 UTC) — R126 is READ: PAYS ON OKX (+63.0 bps a position net at 10,000, t 3.41; +55.2 at 25,000, +44.3 at 50,000 — in the sample the rule was found on). DECIDED ≈ 18:00 UTC: his "EO1" (carried out: the block above). As put to him: one word, "EO1" (recommended), "EO2" or "EO3"; and one fact only he has.** The question for him, in plain words: *OKX's prices carried the weekend fade and OKX's book left room for it at 10,000 – 50,000 a position — in history. Is OKX to be taken further as a second place for this book, and by which step?* The fact only he has: **could and would he open an account on OKX** (his residence, his verification — nothing here opens one, and nothing below depends on it yet).
 
 - **(cclxxxi) EN was DECIDED and carried out.** His "Ok go" (≈ 17:15 UTC) to "Shall I register the EN1 amendment and run the read?", then "then handoff". The amendment's heading changed and was committed before its code (8f85e18); the code (9a6c319): `plan_of` drops SPCX's four rows before its `preMktSwTime`, the rule's 475 and the amended 471 both asserted, every step refuses while the amendment is a draft; module tests 15 passed, the full suite 793 passed (21:25) BEFORE the read. The work VM's chain re-ran the fetch (everything held; validity (2) equal again) and the check at 9a6c319: PASS, read whole (452 cells, 160 positions, every leg ten states, no hole, nothing past the cut). The first launch of that chain found the VM's SSH not yet up and started nothing; relaunched. THEN one read, 17:42 UTC. The work VM is stopped.
 - **(cclxxxii) The read (PLAN §8, "R126 — Result").** PAYS ON OKX: gross +87.5, net of all +63.0 bps a position at 10,000 (160 positions, 18 weekends, t 3.41, shuffle p < 0.0005, none without a market); 16 of 18 weekends positive; described: +55.2 (t 2.94) at 25,000, +44.3 (t 2.27) at 50,000; the first nine weekends +31.0 (t 1.23), the last nine +88.0.
@@ -21168,6 +21174,129 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05 and no more than a tenth of the posit
 *What this does NOT show — read before any next step:* **(i) It is in-sample, and not independent.** The rule was chosen on these weekends on this exchange (R109); OKX's prices of the same names moved with them. The t of 3.41 says OKX's prices carried the fade and OKX's book left most of it — not that the fade exists (that is R124's and April's R110's to say). **(ii) Forward it will be smaller.** On this exchange the first sample's +90.5 gross became +43.9 on the next 14 weekends (R124). Nothing of OKX after 2026-09-14 has been read. Mine, arithmetic and no more: if OKX's gross fell the same way and its costs stayed as measured, a position would keep about +19 bps at 10,000, about +11 at 25,000 and nothing at 50,000. **(iii) The fill.** The return is from bar closes; the cost is the walk through the book at ten instants of the same bar, against the mid. A fifth of the entry bars traded less than the order — no fill was simulated, and our own order in such a bar would be most of its trade. **(iv) The hedge at size.** The hedge is charged R110's line (the others' quoted half-spreads, 2.1 bps); the basket's own walk through the book is not measured. **(v) The fee** is OKX's table of 2026-12-25 for a regular account; what it was in the summer is not known. **(vi) Not checked:** what OKX does on an ex-dividend day; the index's make-up on each weekend; whether an account on OKX can be opened and verified from where he lives; the amendment's counterfactual (what the two SPCX positions would have done — unknowable: no book).
 
 *What follows, by the Licenses line:* the venue question is put to Vadim whole — **decision EO** (P8). **SPENT:** these 452 cells — no other lead, exit, fifth, beta, size, side or cost on them, no described row above a candidate, never `ft2 okxwk read` again (it refuses: `read.json`). Bitget and Hyperliquid's sealed bars: not touched, his to say. R108's sentence stands whole: nothing of OKX at or after 2026-09-15 has been fetched, listed or read.
+
+### R127 — DRAFT 2026-12-25, NOT REGISTERED (decision EO, his "EO1": the listing is done, this text waits for his "register", changes, or "drop it"; one choice inside it — the bar "as drafted" or "t-bar")
+
+```
+ Question:      R126 said the weekend fade was in OKX's prices and cleared OKX's measured costs — on the 18 weekends the rule
+                was chosen on. R124 read the 14 weekends after them on this exchange: the gross halved (+43.9), the net was
+                +27.0. In plain words: on those same 14 weekends, did OKX's prices carry the same fade, and after OKX's fee
+                and what OKX's recorded order book charged a 10,000 order at that minute, was anything left — and at
+                25,000 and 50,000?
+ What it is:    an exploration of a second venue for SIZE, its own registration, NO ledger row. NOT a confirmation of R109,
+                R124 or R110 and not a second sample of the fade: these are the weekends R124 already read, the same 29
+                stocks, and R126 found nine in ten of OKX's positions to be this exchange's own. What it can add is a
+                MEASUREMENT: OKX's cost on weekends nobody chose the rule on, and whether OKX's gross kept pace with this
+                exchange's there. A yes says "the bet fits a second book after the first sample too", never "the bet is
+                truer".
+ SETS ASIDE:    Vadim's word on THIS text is the explicit yes to each, named: (a) R108: "After this block: NOTHING further
+                on F6's cells or days, by anyone's word, before F6 is read." — for this one block, for OKX's contracts of
+                these 29 stocks on these 14 weekends. They are in none of F6's coin cells, lists, forecasts or books and no
+                number of this block enters any of F6's sentences. (b) R124's Result: "No second early read … no other
+                name's F6 weekend is read before April." — this reads the SAME names on the SAME 14 weekends on another
+                venue's prices; the twelve weekends to come stay R110's alone and nothing of any venue on them is fetched.
+                (c) R126's Fold line ("R108's sentence is NOT set aside by this block") stays true of R126; its Licenses
+                line allowed this draft. NOT touched: R110 and its amendments, R121, F6's gates and their 2.05 / 2.39, the
+                paper book and its timer. After this block R108's sentence stands again, whole.
+ The cost, said before the word: a third look at the stock perpetuals' weekends inside F6 (R124's, this, April's R110). This
+                one cannot make R110 less blind than R124 already did — it opens no weekend R124 did not — but its word is
+                NOT independent of R124's: one piece of evidence about the fade, read on two venues' prices.
+ Hindsight:     the rule, lead, exit, book and pricing are R126's, kept because it is the registered text, not because it
+                cleared. SEEN: R109, R123, R124 and R126 whole — R124's by-weekend nets on these very weekends on this
+                exchange, EK1's depth table of this exchange's books on them, R126's cost tables on OKX's summer books;
+                today's LISTING of OKX's archive for these weekends (file names and sizes: 812 of 812 order-book files,
+                30.0 GB — 2.6 in September, 5.8 October, 13.7 November, 7.9 December: the files grew fivefold, which says
+                the books got busier and nothing about prices). NOT seen: any price, bar, volume, funding rate, trade or
+                order-book line of OKX at or after 2026-09-15 00:00 UTC, in any number.
+ Fold:          the passed part of F6, R124's own 14 weekends: the closures that begin on or after 2026-09-15 00:00 UTC and
+                whose exit bar closed before 2026-12-22 00:00 UTC (Saturdays 2026-09-19 … 2026-12-19; none joined to a
+                holiday), by `tradfi.f6_plan` as committed. No bar, book file or funding row at or after 2026-12-22
+                00:00 UTC is fetched or enters any frame. Bars before 2026-09-15 (R126's, already held) serve the betas of
+                the first weekends only.
+ Cells:         R126's 29 contracts (`ft2/r126_okx_names_20261225.csv`, md5 33cd9b07…) × the 14 weekends: 406 planned
+                cells, 29 a weekend — COUNTED by the committed function (`scripts/eo_okx_f6_listing.py`, commit 294ce4c,
+                run 2026-12-25 18:12 UTC; `output/eo_listing/okx_f6_listing.json` md5 67fc940b…), and all 812 name-day
+                order-book files are in OKX's listing of that hour. No name was listed after 2026-07-17; the instrument
+                list shows nothing but SPCX's pre-market field, which R126's amendment handles and which ends before these
+                weekends. A cell enters as in R126 (`build_cells`; volume > 0 in the entry bar and in the exit bar,
+                dropped BEFORE the feature). The count that enters is printed before any statistic.
+ Feature, Rule: R126's = R109's, not a token changed: T1 = the reopening − 2 h; x = the move from the closure's start to
+                T1 less beta × the other cells' mean move, on OKX's 5m bars alone; n ≥ 10 cells a weekend, k = ⌊n / 5⌋
+                sold and k bought, 10,000 USDT a position; in at the close of the bar that opens at T1, out at the close
+                of the bar that opens at the reopening + 1 h — book (A) alone. The closure's clock is `tradfi.closures`
+                as committed (Friday 20:00 → Sunday 20:00 New York), R124's own on these weekends.
+ Pricing:       R126's (a)–(d), not a token changed: (a) the fee 5 bps a side (OKX's table of 2026-12-25, a regular
+                account); (b) the crossing MEASURED by walking the order through OKX's recorded 400-level book at ten
+                30-second states of the bar, the leg's cost the median; a leg with fewer than five states has no cost row
+                (such a POSITION voids the read); a leg whose walk runs out at more than half its states has NO MARKET —
+                its position is counted and out of M; (c) the hedge by R110's line; (d) funding from OKX's own files — the
+                names' monthly files 2026-09 … 11 and the all-names daily files 2026-12-01 … 12-21 (all listed today); a
+                hole voids, never zero. Rows: gross, net of fee, net of all.
+ Statistic:     R126's (`stats126`): M = the mean net-of-all return of the positions with a market at 10,000; G = the
+                gross mean of ALL the rule's positions; t_w over the weekend means; u and p from 2,000 within-weekend
+                shuffles of x, one-sided; the MDE printed BEFORE M from the shuffles alone.
+ Bar:           CARRIES OVER TO OKX: G > 0 with t_w ≥ 2.0 and p ≤ 0.05, AND M > 0, AND no more than a tenth of the
+                positions without a market. M's own t_w and p are PRINTED beside it and gate nothing.
+                NOT TRADEABLE AS PRICED: more than a tenth of the positions without a market, whatever else.
+                UNDER THE COST: G passes both and M ≤ 0. Otherwise NOT DETECTABLE, the MDE beside it.
+                Why the net carries no t-bar, said before the data: this exchange's net on these weekends was +27.0 with a
+                weekend standard error of 11.3; OKX charges more, so the net to expect is ≈ +15 … +24 with the same
+                noise — a t of 1.3 … 2.0. A t ≥ 2.0 gate would most likely print "not detectable" for a thing that pays.
+                The gross is what OKX's PRICES are asked about; the net is what OKX's BOOK is asked about, and it is
+                reported at each size with its error.
+                (His one-token choice: "as drafted", or "t-bar" — R126's bar unchanged: M > 0 with t_w ≥ 2.0 and
+                p ≤ 0.05.)
+ Described:     no gate, none a candidate — M at 25,000 and 50,000 with the walked cost of each; beside this exchange
+                (R124's saved cells): how many of OKX's positions are the same name and side, the rank correlation of the
+                two venues' x, the gross of the common positions on each venue, OKX's net by weekend beside R124's
+                fourteen; the positions on the six thin names apart; the two halves by date; OKX's close against this
+                exchange's at T1 and at the exit, in bps; R126's 18 weekends and these 14 side by side (two samples, not
+                a statistic of either); the cost table of these weekends beside R126's summer table.
+ Validity:      (0) the tree clean, the commit printed; (1) the read's own path on R109's sample returns +90.506 to 1e-6
+                before any OKX bar is priced; (2) OKX's rule page re-fetched and compared with 2026-12-25's text (md5
+                32202388…): a changed article STOPS the step — a question for Vadim; (3) the cut: the count of bars, book
+                lines, book files and funding rows at or after 2026-12-22 00:00 UTC is printed and must be 0; (4) BEFORE
+                the read, a label-free `check` read by a person: the fetch whole against the listing's names and sizes;
+                the cells that enter and the positions a weekend; the volume line's drops; the share of positions whose
+                entry bar traded less than 10,000 USDT; the states a leg; the one-sided scan of OKX's books; the
+                settlements counted a position; the walked cost table at the three sizes — counts and costs only, no
+                return; the read refuses without it; (5) a position with no cost row or a funding hole voids the read;
+                (6) at least 12 weekends with a book, else NOT READ (R124's number). A void writes no file and spends
+                nothing.
+ Ledger:        none.
+ Expectation:   the gross, with its source: this exchange's on these weekends was +43.9 (weekend t 3.90) and R126 found
+                OKX's gross of the common positions within 2 bps of this exchange's (+90.8 against +92.6) — here +38 …
+                +48, prior that it passes its two tests: four in five. The cost, NOT known and the news of this block:
+                R126's summer round trip was 12.6 bps at 10,000 (11.8 on its last nine weekends); this exchange's books
+                doubled by the autumn (EK1) and OKX's files grew fivefold — 7 … 14. With the fee (10), the hedge (≈ 2):
+                M ≈ +12 … +29 at 10,000. The noise, with its source: R124's weekend standard error 11.3 on these
+                weekends at 10 positions each; R126's on OKX was 0.82 of R109's on this exchange — here 9 … 14, so M's
+                own t between about 1 and 3. Prior CARRIES OVER TO OKX: seven in ten. Prior that M's t reaches 2.0: one
+                in three. At 50,000: M ≈ −5 … +15 — about even that it is positive. Likeliest single word: CARRIES OVER
+                TO OKX, with a net at 10,000 near +20 and nothing clear at 50,000.
+ Licenses:      CARRIES OVER TO OKX → the venue question is put to Vadim with a forward number in it (an account on OKX is
+                his decision and his verification; nothing here opens one); OKX's cost of each paper weekend may be added
+                to `wkpaper report` FROM OKX'S ARCHIVE after the fact (no recorder, no order — DH3-no stands); an OKX
+                sentence for F6's twelve weekends to come may be DRAFTED for April's session. Nothing more. UNDER THE COST,
+                NOT DETECTABLE or NOT TRADEABLE AS PRICED → OKX is parked for this line; Bitget is not drafted on its
+                account; Hyperliquid's sealed bars stay sealed until he says. Either way these cells are SPENT: no other
+                lead, exit, fifth, beta, size, side or cost on them, no described row a candidate, no second read.
+ Not checked:   whether OKX's index left its weekend mode at 20:00 or at 21:00 New York on December's Sundays (US
+                exchanges moved their Sunday opening; the rule's clock is R124's, unchanged, on both venues); what OKX did
+                on an ex-dividend day or a split inside these weeks (the contract size is one share in today's list for
+                all 29); the fee OKX charged in the autumn (today's table is used); whether he can open an account there.
+ Code:          after the word: R126's module given a second, separate entry — its own registration name, cut
+                (2026-12-22), plan (`f6_plan`), roots (`data/raw/external/okx_wk_f6/`, `output/okxwk_f6/`) and verdict; the
+                book-state scan, the leg costs, `book126` and `stats126` called as they are; R126's own path and its
+                refusal to be read again untouched. Planted tests (the cut asserted at both ends, a draft refused, a
+                second read refused, the check printing no return, the four words of the bar — M's t not gating —, fewer
+                than 12 weekends NOT READ, a hole voiding); the full suite; two launches on the work VM (`fetch` + the
+                label-free check, read by a person; then ONE `read`). Before the fetch R126's raw order-book files
+                (44 GB) are deleted on the work VM — his "EO1"; the states its read used stay cached. The fetch: 5m bars
+                2026-09-15 … 12-21, 87 monthly and 21 daily funding files, 812 order-book files, 30.0 GB by the listing.
+```
+
+*Said about the draft (2026-12-25 ≈ 18:40 UTC): written by Claude after the listing; nothing of OKX at or after 2026-09-15 beyond file names, sizes and instrument status has been fetched. OPEN before a registration, each his: the text; the bar ("as drafted" or "t-bar"). The Expectation line says plainly that the likeliest word is the favourable one and that the gate is weak by construction — the gross passing is close to known from R124 and R126; the block is worth running for the two numbers it measures (OKX's autumn cost by size, and the tracking), not for its word. If he would rather not spend F6's past weekends of a second venue on a weak gate, "drop it" loses only those two numbers — and the cost table alone could be had by a label-free check with no read (his to say: "check only").*
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
