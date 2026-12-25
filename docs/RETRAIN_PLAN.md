@@ -487,7 +487,7 @@ not because it was answered.
 
 ## §6 — Phase 3: the paired freshness test — 🔴 **BLOCKED, needs a redesign before it is run**
 
-🔵 **2026-12-22: the redesign exists and is registered as X29** ([NEXT_TRAINING_PLAN §2 X29](./NEXT_TRAINING_PLAN.md)) — the same question (does a model trained on newer data do better on the same recent bars?) read on the model's score at matched training size instead of on trade P&L, which is what made this section's design underpowered. What follows is the blocked design, kept as the record.
+🔵 **2026-12-22: the redesign exists and is registered as X29** ([NEXT_TRAINING_PLAN §2 X29](./NEXT_TRAINING_PLAN.md)) — the same question (does a model trained on newer data do better on the same recent bars?) read on the model's score at matched training size instead of on trade P&L, which is what made this section's design underpowered. 🔴 **2026-12-25: X29 READ ONCE — NOT SEPARATED, final on three seeds an arm** (fresh 0.5553 against stale 0.5546 on the cov-0.05 Wilson-LB, d +0.0006, SE 0.0029, interval [−0.0052, +0.0064], bar 0.008): no staleness cost above +0.0064 at six months and matched training size, on one window; the freshness question is closed and the 65-day trigger stays. What follows is the blocked design, kept as the record.
 
 **Phase 2 ran and its gate did not open.** §5.3's verdict is `NOT DECIDABLE`, and §5.4 prices
 this section's own gate at a **~111–118 bps/trade** minimum detectable effect against a ~9–17
