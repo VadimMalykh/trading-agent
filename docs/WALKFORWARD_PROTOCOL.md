@@ -2435,7 +2435,106 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 drift --stage confirm --exploration-
 
 ---
 
-### 9.13 X34 — how much of the fold result a plain "enter against the last day's move" rule earns with no model: the registration — 🔵 REGISTERED 2026-12-25; harness built (`be4b552`); EXPLORATION on F0+F1 recorded 2026-12-25 (gates nothing); F2+F3 not yet read
+### 9.13 X34 — how much of the fold result a plain "enter against the last day's move" rule earns with no model: the registration — 🟢 READ 2026-12-25 on F2+F3: incumbent − plain rule, net, +14.18 [−45.04, +73.40] — NOT DISTINGUISHED (the plain rule +17.4 net [−38.2, +73.1], −42 in F2 and +75 in F3; the incumbent +31.6 [+13.5, +49.7]); statistic 1's word A PLAIN REVERSAL IS PAID is hollow (its control loses by construction)
+
+**CONFIRMATION, read 2026-12-25 from `logs/x34_confirm_20261225.log` — once, after the
+exploration block and Amendment 1 below were committed (`0729d63`).** Checks (1)–(3) PASS on
+both folds: the incumbent is the recorded ledger (F2 2,090, F3 2,064; 3,778 long / 376 short)
+and its G / P / T reproduce §9.12's to the digit (+43.74 / −1.46 / +45.20); `REV` is one ledger
+on the three seeds of each fold (F2 421 trades a seed, F3 426), none in a window's first 24
+hours; the horizons compound to 2.5e-9 and 5.9e-9. `REV`'s cut: `|r24|` ≥ 11.62 % on F2, ≥
+16.46 % on F3.
+
+| bps per unit of notional | n | G (gross) | net at per-pair cost | P (the control) | T = G − P |
+|---|---:|---:|---:|---:|---:|
+| **incumbent, F2+F3 (304 days)** | 4,154 | +43.74 [+25.62, +61.86] | **+31.61 [+13.50, +49.72]** | −1.46 | +45.20 [+27.59, +62.81] |
+| **`REV`, F2+F3 (154 days with a trade)** | 2,541 | +30.50 [−25.11, +86.10] | **+17.43 [−38.21, +73.07]**, se 28.39 | −46.82 [−59.19, −34.44] | +77.32 [+24.95, +129.68], se 26.72 |
+| incumbent, F2 / F3 | 2,090 / 2,064 | +45.31 / +42.24 | +33.16 [+5.94, +60.39] / +30.13 [+5.97, +54.29] | +5.67 / −8.26 | +39.64 / +50.50 |
+| `REV`, F2 / F3 | 1,263 / 1,278 | −29.14 [−73.15, +14.87] / +87.93 [−2.04, +177.90] | −42.28 [−86.32, +1.76] / +74.93 [−15.07, +164.94] | −49.73 / −44.01 | +20.59 [−18.85, +60.03] / +131.94 [+46.11, +217.78] |
+| `REV` longs (after a fall) / shorts (after a rise) | 693 / 1,848 | +140.78 [+48.68, +232.87] / −20.50 [−81.48, +40.48] | | −18.29 / −60.01 | +159.06 / +39.51 |
+| `REV`, the kept ten | 2,463 | +30.69 | | −47.17 | +77.86 [+24.92, +130.80] |
+| `REV`, control window ±12 h / the whole fold | | | | −125.45 / −3.37 | +157.32 / **+33.87 [−21.00, +88.75]** |
+
+| **D = incumbent − `REV`** | F2 (166 days) | F3 (148) | **F2+F3 pooled (314)** | by the incumbent's seed-number |
+|---|---:|---:|---:|---:|
+| net at per-pair cost (statistic 2) | +75.45 [+22.78, +128.11] | −44.80 [−139.14, +49.54] | **+14.18, 95 % [−45.04, +73.40]**, se 30.21 | +1.28 / +12.86 / +32.65 |
+| gross | | | +13.24 [−45.95, +72.43] | |
+
+Net P&L per calendar day (357 days): incumbent +149.1, `REV` +56.1, difference +93.0 [−102.7,
++288.7]. `REV`'s own net lower bound −38.21 (not above zero).
+
+**Verdicts, as registered. Statistic 2: NOT DISTINGUISHED. Statistic 1: A PLAIN REVERSAL IS
+PAID** (`T_REV` +77.32, lower bound +24.95, 171 % of the incumbent's T) — **and that word is
+hollow, for the reason written down before these folds were loaded:** `REV`'s control loses by
+construction (−46.8), so T is a loss avoided; what the rule *earned* is G +30.5 [−25.1, +86.1],
++17.4 after cost, +33.9 [−21.0, +88.8] against the whole-fold control — none distinguishable
+from zero. The one-bar-stale row gives the same two words (G +25.39, net +12.32 [−39.24,
++63.88], D +19.30 [−36.78, +75.38]); no bounce is visible on these folds.
+
+**In plain terms.** On the two decision folds a rule with no model — buy the pairs that fell
+hardest over the last day, sell the ones that rose hardest, hold four hours — made about half
+of what the model's rule made after costs (+17 against +32 per unit traded), and the two
+cannot be told apart, because the plain rule's number could be anywhere from −38 to +73. It
+is not one steady +17: **it lost in F2 (−42) and won in F3 (+75)**, the win is its longs after
+crashes (+141 gross on 693 trades over 43 days; its shorts after rallies lose, −20), and one
+exit day, 2024-12-10, is 41 % of its whole gross (without it: +5.5 net [−46.8, +57.7]). The
+model's rule made +33 and +30 in the same two folds, and no single day is more than 9 % of
+it. Over the four folds the plain rule's net is −23 / −8 / −42 / +75; the incumbent's
++6 / +56 / +33 / +30.
+
+**The negative result, scrutinised as a positive one would be.**
+- 🔴 **This read could not have said THE MODEL ADDS unless the plain rule had lost money, and
+  that was visible before it ran.** D's standard error is 30.2 (the exploration forecast 20.5;
+  F3's `REV` alone has se 46), so the smallest difference it could see is about 59 — nearly
+  twice the incumbent's whole net (+31.6). Even on the forecast (40) a plain rule earning
+  exactly nothing would have read NOT DISTINGUISHED. The forecast was printed and recorded and
+  Claude did not say what it meant; it is said here. NOT DISTINGUISHED is therefore "the
+  top-2 % plain rule is too noisy to compare", not "the model adds nothing".
+- **Where the comparison has power, it goes the model's way — described rows, no word.** The
+  plain rule taken on more bars is steadier and is clearly worse than the model on these
+  folds: D against coverage 0.05 +36.23 [+2.96, +69.51], against 0.10 +36.86 [+10.84, +62.89],
+  against every enterable bar +45.91 [+27.66, +64.16], against the 240-minute lookback +42.52
+  [+6.78, +78.27]; those variants' own nets are −4.6, −5.3, −14.3 [−21.1, −7.5] and −10.9. The
+  cut taken per pair is the one variant near the model (net +26.13 [−21.24, +73.50], D +5.48
+  [−46.91, +57.87]) and as noisy as `REV`. None is a candidate (the 🔴 line).
+- **The 14-bps lean** (§7.2) is against the model in every D above; the served model is
+  stronger than a fold model by about that much.
+- **Amendment 1's rows:** without `REV`'s largest day D is +24.96 [−32.22, +82.14]; without the
+  incumbent's largest day (2025-06-23, 9 %) the incumbent's net is +28.06 [+11.22, +44.90] and
+  D +11.36 [−47.61, +70.34]. The words do not change.
+- F0 + F1, recorded and not a verdict, read THE MODEL ADDS (+44.09 [+3.66, +84.51]); the two
+  stages do not contradict each other — the pooled F2 + F3 interval contains +44.
+
+**The incumbent's own ledger against the last day's move (described; no re-simulation).** 3,117
+of its 4,152 trades with an `r24` (75 %) are against the pair's last day, gross +38.25 [+18.56,
++57.94]; **the 1,035 that go *with* the last day's move earn more, +62.85 [+28.78, +96.91]** —
+on F0 + F1 it was the other way (+43.4 against, +24.6 with). **Its own bars with the side
+simply set against the last day earn +15.73 [−0.56, +32.02], against +43.73 with the model's
+side** (F0 + F1: +33.8 against +40.7). Only 254 of its entry bars (6.1 %) are inside `REV`'s top
+2 %, and those trades earn +220.68 [+131.52, +309.83] against +29.53 [+9.24, +49.82] for the
+rest. So on the decision folds the model is not a relabelled "against the last day" rule: a
+quarter of its trades go with the move and are its better ones, its choice of side is worth
+about +28 on its own bars, and it rarely trades the extreme bars the plain rule lives on —
+though when it does, those are its best trades. 🔴 That last line licenses no filter and no
+size (the registration's 🔴 line; 61 days).
+
+**Against the expectation.** Statistic 2: NOT DISTINGUISHED was the 50 % side and is the
+verdict. Statistic 1's word was given 45 % and came out PAID, for a reason the expectation did
+not foresee (the control). `REV`'s net lower bound above zero was given 20 % and did not
+happen. Not expected at all: the plain rule's sign flipping between the two folds.
+
+**What it licenses, as registered (NOT DISTINGUISHED).** Nothing served, no registration.
+From now on the certified number is quoted with the plain rule's beside it wherever it is used
+as evidence that the *model* has an edge — *"a rule with no model on the same folds: +17.4 net
+[−38.2, +73.1], −42 in F2 and +75 in F3; the difference +14.2 [−45.0, +73.4] is not
+distinguishable, on a test that could only have seen a difference near 59, and it leans about
+14 bps against the model"* — and X32 / X33 are put to Vadim with that sentence. `REV`'s own net
+lower bound is not above zero, so **no registration of the plain rule on other bars is
+licensed.** 🔴 Closed with it: a lookback, coverage, lag or cut chosen from the described rows
+(the per-pair cut included); a filter or size on the incumbent from `r24`, from its
+with / against split or from the top-2 % bars; a re-run on another population or era; a
+second, less noisy plain rule as the comparator after these numbers (that is choosing the
+variant from the described rows).
 
 **EXPLORATION, read 2026-12-25 from `logs/x34_explore_20261225.log` (harness `be4b552`, written
 after the registration's commit `de1f376`; `m3 validate` PASS; `tests/test_reversal.py` 10
