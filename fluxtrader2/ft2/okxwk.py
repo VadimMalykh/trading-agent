@@ -79,6 +79,7 @@ PLAN_MD = Path("docs/PLAN.md")
 END = tf.END                                                       # 2026-09-15 00:00 UTC: nothing at or after it is asked for or read
 FROM = tf.ORDERBOOK_FROM["EQUITY"]                                 # 2026-05-16 00:00 UTC: R109's first closure
 BAR = pd.Timedelta(minutes=5)
+PAGE = 300                                                         # bars a request (the call serves 300; 100 a request was 2.6 h from the work VM)
 STEP_S, STATES, MIN_STATES = 30, 10, 5
 SIZES = wk.SIZES                                                   # 10,000 (the registered size), 25,000 and 50,000 (described)
 T126, P126, NO_MARKET_MAX, MIN_WEEKENDS = 2.0, 0.05, 0.10, 14
@@ -178,7 +179,7 @@ def fetch_bars(inst: str, start: pd.Timestamp, root: Path | None = None, get=Non
     a, z = _ms(start), _ms(END)
     rows, after, pages = [], z, 0
     while after > a:
-        page = _api(f"/api/v5/market/history-candles?instId={inst}&bar=5m&after={after}&limit=100", get)
+        page = _api(f"/api/v5/market/history-candles?instId={inst}&bar=5m&after={after}&limit={PAGE}", get)
         pages += 1
         if not page:
             break
@@ -844,13 +845,18 @@ def fetch() -> None:
     plan = plan_of(nm)
     OUT.mkdir(parents=True, exist_ok=True)
     rules = rules_check()
-    bars = {}
-    for r in nm.itertuples():
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(r):
         try:
-            bars[r.symbol] = fetch_bars(r.symbol, r.onboard)
+            out = fetch_bars(r.symbol, r.onboard)
         except Exception as e:                                     # noqa: BLE001
-            bars[r.symbol] = {"err": repr(e)[:200]}
-        print(f"bars {r.symbol:18s} {bars[r.symbol]}", flush=True)
+            out = {"err": repr(e)[:200]}
+        print(f"bars {r.symbol:18s} {out}", flush=True)
+        return r.symbol, out
+
+    with ThreadPoolExecutor(4) as ex:                              # four names at a time: under the call's 20 requests a 2 s
+        bars = dict(ex.map(one, list(nm.itertuples())))
     fund = fetch_funding(nm)
     print("funding", {k: (v if isinstance(v, int) else len(v)) for k, v in fund.items()}, fund["none"][:8], fund["err"][:5], fund["held_back"], flush=True)
     books = fetch_books(plan)
