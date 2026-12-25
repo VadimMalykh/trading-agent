@@ -61,11 +61,22 @@ def test_the_registered_names_and_the_plan(tmp_path):
     assert len(nm) == 29 and set(nm.utype) == {"EQUITY"} and (nm.symbol == nm.base + "-USDT-SWAP").all()
     assert set(nm.binance) == set(pd.read_csv(tf.TYPES).query("contract_type == 'TRADIFI_PERPETUAL' and underlying_type == 'EQUITY'").symbol)
     plan = o.plan_of(nm)
-    assert {"names": plan.symbol.nunique(), "cells": len(plan), "weekends": plan.saturday.nunique()} == o.PLAN126 == {"names": 29, "cells": 475, "weekends": 18}
+    assert {"names": plan.symbol.nunique(), "cells": len(plan), "weekends": plan.saturday.nunique()} == o.PLAN126 == {"names": 29, "cells": 471, "weekends": 18}
+    assert o.PLAN_RULE == {"names": 29, "cells": 475, "weekends": 18}                      # R126's own rule, before the amendment
     assert plan.close.min() >= ts("2026-05-16") and (plan.reopen + pd.Timedelta(hours=12)).max() <= o.END
     muu = plan[plan.symbol == "MUU-USDT-SWAP"].saturday
     assert date(2026, 7, 4) not in set(muu) and muu.min() == date(2026, 7, 11)        # listed 14.5 h before the holiday-joined closure began: the erratum's cell
-    assert plan.groupby("saturday").size().tolist() == [20, 23, 24, 24, 24, 24, 25, 25, 26, 28] + [29] * 8
+    assert plan.groupby("saturday").size().tolist() == [19, 22, 23, 23, 24, 24, 25, 25, 26, 28] + [29] * 8
+    # the amendment: SPCX is no cell of a closure that begins before its preMktSwTime (2026-06-12 16:30 UTC) — four rows, and only they
+    rule = tf.cells_plan(nm, end=o.END)
+    rule = rule[rule["mode"] == "orderbook"]
+    gone = rule.merge(plan[["symbol", "saturday"]], how="left", indicator=True).query("_merge == 'left_only'")
+    assert set(gone.symbol) == {"SPCX-USDT-SWAP"} and sorted(gone.saturday) == [date(2026, 5, 16), date(2026, 5, 23), date(2026, 5, 30), date(2026, 6, 6)]
+    assert o.PREMKT == {"SPCX-USDT-SWAP": ts("2026-06-12 16:30")} and gone.close.max() < ts("2026-06-12 16:30")
+    spcx = plan[plan.symbol == "SPCX-USDT-SWAP"]
+    assert spcx.saturday.min() == date(2026, 6, 13) and spcx.close.min() == ts("2026-06-13") and len(spcx) == 14
+    edge = pd.DataFrame({"symbol": ["SPCX-USDT-SWAP", "SPCX-USDT-SWAP", "NVDA-USDT-SWAP"], "close": [ts("2026-06-12 16:29"), ts("2026-06-12 16:30"), ts("2026-05-16")]})
+    assert o.not_premarket(edge).close.tolist() == [ts("2026-06-12 16:30"), ts("2026-05-16")]           # a closure AT the minute is a cell; another name is untouched
     with pytest.raises(SystemExit, match="the plan is"):
         o.plan_of(nm.iloc[:20])
     bad = tmp_path / "names.csv"
@@ -73,8 +84,8 @@ def test_the_registered_names_and_the_plan(tmp_path):
     with pytest.raises(SystemExit, match="not R109's 29"):
         o.names(bad)
     bd = o.bar_days(plan)
-    assert len(bd) == 950 and bd.day.max() == date(2026, 9, 14) and set(bd.t.dt.minute) == {0}
-    assert len(o.early_plan(nm)) > 0 and o.early_plan(nm).close.max() < ts("2026-05-16")
+    assert len(bd) == 942 and bd.day.max() == date(2026, 9, 14) and set(bd.t.dt.minute) == {0}
+    assert len(o.early_plan(nm)) > 0 and o.early_plan(nm).close.max() < ts("2026-05-16") and "SPCX-USDT-SWAP" not in set(o.early_plan(nm).symbol)
 
 
 # ------------------------------------------------------------------------------------------------------------ the bars and the cut
@@ -309,7 +320,7 @@ def _session(tmp_path, monkeypatch, perp, plan, fund, scans=None, heading=True):
     nm = pd.DataFrame({"symbol": sorted(perp.symbol.unique())})
     nm["base"], nm["binance"], nm["utype"], nm["onboard"] = nm.symbol, nm.symbol, "EQUITY", ts("2026-04-20")
     (tmp_path / "docs").mkdir(exist_ok=True)
-    (tmp_path / "docs" / "PLAN.md").write_text(f"{o.HEAD} 2026-12-25\n" if heading else "### R126 — DRAFT 2026-12-25, NOT REGISTERED\n")
+    (tmp_path / "docs" / "PLAN.md").write_text(f"{o.HEAD} 2026-12-25\n{o.AMEND} 2026-12-25\n" if heading else "### R126 — DRAFT 2026-12-25, NOT REGISTERED\n")
     monkeypatch.setenv("FT2_COMMIT", "abc1234")
     monkeypatch.setattr(o, "names", lambda path=None: nm)
     monkeypatch.setattr(o, "plan_of", lambda nm_, frozen=True: plan)
@@ -327,6 +338,11 @@ def test_a_draft_is_not_fetched_for_checked_or_read(tmp_path, monkeypatch):
     _session(tmp_path, monkeypatch, perp, plan, fund, heading=False)
     for step in (o.fetch, o.check, o.read, o.probe):
         with pytest.raises(SystemExit, match="a draft is not coded against"):
+            step()
+    draft = o.AMEND.replace("— REGISTERED", "— DRAFT 2026-12-25, NOT REGISTERED")           # R126 registered, its amendment still a draft
+    (tmp_path / "docs" / "PLAN.md").write_text(f"{o.HEAD} 2026-12-25\n{draft}\n")
+    for step in (o.fetch, o.check, o.read):
+        with pytest.raises(SystemExit, match="AMENDMENT.*a draft is not coded against"):
             step()
     monkeypatch.delenv("FT2_COMMIT")
     with pytest.raises(SystemExit, match="FT2_COMMIT is not set"):

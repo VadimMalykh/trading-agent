@@ -19,6 +19,12 @@ was fetched:
     the weekend of 2026-07-04 begins Thursday 20:00 New York (07-03 00:00 UTC: Friday was a holiday), 14.5 h later. The draft's count
     took that closure from Friday; the RULE stands and the count is corrected (PLAN §8, the erratum under the block, written before
     any bar of OKX was fetched).
+  - THE AMENDMENT (PLAN §8, "R126 — AMENDMENT (SPCX while OKX ran it as a pre-market contract)", REGISTERED 2026-12-25 ≈ 17:20 UTC,
+    written after the label-free check and before any return was read): SPCX-USDT-SWAP is not a cell of a weekend whose closure
+    begins before 2026-06-12 16:30 UTC, the contract's `preMktSwTime` in OKX's instrument list. Four of the 475 rows leave (the
+    weekends of 05-16, 05-23, 05-30, 06-06) BEFORE the volume line and the feature — the name is then in no beta's "others", no
+    others' mean and no hedge line of those weekends: the plan is 471 rows, asserted. The closures before 2026-05-16 (described)
+    lose it by the same clause. Every step refuses while that heading is a draft.
   - The bars: OKX's `history-candles`, 5m, CONFIRMED bars only, from each name's listing to 2026-09-14 23:55 UTC; the request never
     names a time at or after 2026-09-15 00:00 UTC. The 1h bars of the Code line are NOT fetched: the beta's hourly returns are taken
     from the 5m bars by R109's own `hourly`, as in R109 — a second source would be a second number.
@@ -69,10 +75,13 @@ from . import wkpaper as wk
 
 REG = "R126"
 HEAD = f"### {REG} — REGISTERED"
+AMEND = f"### {REG} — AMENDMENT (SPCX while OKX ran it as a pre-market contract) — REGISTERED"
 HERE = Path(__file__).parent
 NAMES = HERE / "r126_okx_names_20261225.csv"
 NAMES_MD5 = "33cd9b07b22b6d4169796f1371570aef"
-PLAN126 = {"names": 29, "cells": 475, "weekends": 18}       # the registration's count says 476: see the head
+PLAN_RULE = {"names": 29, "cells": 475, "weekends": 18}     # R126's own rule (its Cells line says 476: see the head)
+PLAN126 = {"names": 29, "cells": 471, "weekends": 18}       # after the amendment: SPCX's four rows before its `preMktSwTime` leave
+PREMKT = {"SPCX-USDT-SWAP": pd.Timestamp(1781281800000, unit="ms", tz="UTC")}    # OKX's instrument list saved 2026-12-25: 2026-06-12 16:30 UTC; no other of the 29 carries the field
 RAW = Path("data/raw/external/okx_wk")
 OUT = Path("output/okxwk")
 PLAN_MD = Path("docs/PLAN.md")
@@ -104,8 +113,10 @@ def _reg() -> str:
         raise SystemExit(f"{REG}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
     if (OUT / "read.json").exists():
         raise SystemExit(f"{REG} is READ — {OUT / 'read.json'} exists; it is read once")
-    if HEAD not in PLAN_MD.read_text(encoding="utf-8"):
-        raise SystemExit(f"{REG}: {PLAN_MD} carries no '{HEAD}' heading — a draft is not coded against, fetched for or read")
+    text = PLAN_MD.read_text(encoding="utf-8")
+    for h in (HEAD, AMEND):
+        if h not in text:
+            raise SystemExit(f"{REG}: {PLAN_MD} carries no '{h}' heading — a draft is not coded against, fetched for or read")
     return commit
 
 
@@ -131,16 +142,28 @@ def plan_of(nm: pd.DataFrame, frozen: bool = True) -> pd.DataFrame:
     """R109's 18 closures for these names by `cells_plan`, a name listed on OKX a day or more before the closure."""
     p = tf.cells_plan(nm, end=END)
     p = p[p["mode"] == "orderbook"].sort_values(["saturday", "symbol"]).reset_index(drop=True)
-    got = {"names": int(p.symbol.nunique()), "cells": int(len(p)), "weekends": int(p.saturday.nunique())}
-    if frozen and got != PLAN126:
-        raise SystemExit(f"{REG} VOID: the plan is {got}, registered {PLAN126}")
+    rule = _count(p)
+    p = not_premarket(p)
+    got = _count(p)
+    if frozen and (rule, got) != (PLAN_RULE, PLAN126):
+        raise SystemExit(f"{REG} VOID: the plan is {rule} by the rule and {got} after the amendment, registered {PLAN_RULE} and {PLAN126}")
     return p
+
+
+def _count(p: pd.DataFrame) -> dict:
+    return {"names": int(p.symbol.nunique()), "cells": int(len(p)), "weekends": int(p.saturday.nunique())}
+
+
+def not_premarket(p: pd.DataFrame) -> pd.DataFrame:
+    """The amendment's clause: a name is not a cell of a weekend whose closure begins before OKX's `preMktSwTime` of its contract."""
+    until = p.symbol.map(PREMKT)
+    return p[~(p.close < until).fillna(False).to_numpy(dtype=bool)].reset_index(drop=True)
 
 
 def early_plan(nm: pd.DataFrame) -> pd.DataFrame:
     """Described only: the closures before 2026-05-16 (this exchange's index was FIXED over them), by the same `cells_plan`."""
     p = tf.cells_plan(nm, end=END)
-    return p[p["mode"] == "fixed"].sort_values(["saturday", "symbol"]).reset_index(drop=True)
+    return not_premarket(p[p["mode"] == "fixed"].sort_values(["saturday", "symbol"]).reset_index(drop=True))
 
 
 # ---------------------------------------------------------------------------------------------------------------- http
