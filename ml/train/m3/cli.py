@@ -1144,6 +1144,12 @@ def cmd_drift(args) -> int:
                         exploration_recorded=args.exploration_recorded, questions=args.questions)
 
 
+def cmd_reversal(args) -> int:
+    """WALKFORWARD_PROTOCOL §9.13 — X34: a rule with no model, entering against the last day's move."""
+    from . import reversal
+    return reversal.report(WINNER_SPEC, stage=args.stage, exploration_recorded=args.exploration_recorded)
+
+
 def cmd_pairkey(args) -> int:
     """WALKFORWARD_PROTOCOL §9.10 — X25: the traded set and the ladder key on the incumbent's trades."""
     from . import pairkey
@@ -1804,6 +1810,15 @@ def main() -> int:
     dr.add_argument("--questions", default=None,
                     help="--stage confirm only: A, or A,B if B's exploration gate passed")
     dr.set_defaults(fn=cmd_drift)
+
+    rv = sub.add_parser("reversal", help="WALKFORWARD_PROTOCOL §9.13 (X34): the incumbent's machinery with the "
+                        "forecast replaced by the pair's trailing 24-hour return, entered against it — its "
+                        "own timing under §9.12's control, and incumbent − rule net at per-pair cost; "
+                        "explore on F0+F1 (gates nothing), then F2+F3 once (needs M3_ERA=walkforward_x8)")
+    rv.add_argument("--stage", choices=["explore", "confirm"], required=True)
+    rv.add_argument("--exploration-recorded", action="store_true",
+                    help="required by --stage confirm: the F0+F1 tables are in §9.13 and committed")
+    rv.set_defaults(fn=cmd_reversal)
 
     ex = sub.add_parser("exits", help="WALKFORWARD_PROTOCOL §9.7 (X4): the incumbent's entries "
                         "with signal-conditioned exits — flip at hourly marks, or hold extension "
