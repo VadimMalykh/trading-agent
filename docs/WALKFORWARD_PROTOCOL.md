@@ -2435,6 +2435,173 @@ M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 drift --stage confirm --exploration-
 
 ---
 
+### 9.13 X34 — how much of the fold result a plain "enter against the last day's move" rule earns with no model: the registration — 🔵 REGISTERED 2026-12-25, nothing built or run
+
+**Written 2026-12-25 on Vadim's "Yes, go with second first as recommended" (the question §9.12
+left open, BACKLOG "Right now" D), after X29 was read and closed and before any line of this
+harness exists or any number of this section was computed.** Harness `ml/train/m3/reversal.py`,
+run as `M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 reversal --stage explore` and then `--stage
+confirm --exploration-recorded`. **CPU only, inside the analysis container, on the fold dumps
+already on disk. Nothing served changes on any outcome.**
+
+**In plain language.** §9.12 found that the certified fold result is the choice of moment, and
+that the moments the rule chooses come after the pair has moved the other way over the last
+day. Buying what fell and selling what rose needs no model. So: take the rule's own machinery —
+the same share of bars, the same four hours' hold, one position a pair, the same sizing — and
+replace the model's forecast with the plainest possible one: *rank bars by how far the pair
+moved over the last 24 hours, enter against that move.* Two things are then read. How much of
+the timing does that rule earn by itself? And does the model's rule earn more than it — is the
+network adding anything a one-line rule lacks?
+
+**What had been seen when this was written.** §9.12's tables on all four folds: the incumbent's
+control at ±12 h is −46.2 (F0 + F1) and −40.5 (F2 + F3) — its entries sit against the
+surrounding day's move; that row is centred, so it uses bars after the entry, and it describes
+the incumbent's entry bars, not every bar after a large move. On the one-split old family only:
+the momentum-side control (M3_2_RESULTS_REPAIRED D3) — the winner's own entry bars with the
+side from `sign(trailing 240m return)` — earned −30.5 net at taker against the model side's
++13.8, so its mirror image, a 240-minute reversal side on the model's bars, would have been
+about +16.5 gross; §M3-1 records trailing-48-bar momentum at `dir_acc` 0.469. **No rule that
+picks its own bars from a trailing return has been run on any fold or any dump;** `grep` of
+`docs/` and `ml/train/m3/` for a reversal arm: 0 hits (`side_from="momentum"` is the only
+model-free side, and it keeps the model's bars).
+
+**The arm, `REV` — fixed now, every choice taken from the incumbent or from the phrase "the
+last day's move", none tunable after a number.** Population: era `walkforward_x8`, twelve
+pairs, one fold-seed dump at a time, the bars the incumbent ranks (the 240m rows).
+- **The move:** `r24(p, t)` = the pair's own trailing 1,440-minute return at bar *t* —
+  `regime.trailing_return(df, 1440)`, i.e. the dump's 1440m `fwd_ret` of the bar 1,440 minutes
+  earlier, which ends at the close the trade's own `fwd_ret` starts from. A bar with no row
+  1,440 minutes earlier (the window's first day, a gap) or with `r24 = 0` cannot be entered.
+- **Entry:** the top 2 % of the fold-seed's bars by `|r24|` — `backtest.coverage_threshold` at
+  the incumbent's coverage 0.02 over the same bar count the incumbent's cut is taken over
+  (bars that cannot be entered rank last), tie-inclusive, pooled across the twelve pairs as the
+  incumbent's cut is. **Side: against the move, `−sign(r24)`.**
+- **Everything else is `cli.WINNER_SPEC`'s, through the unchanged simulator:** hold 240
+  minutes, serial per pair, no portfolio cap, size by the bar-quintile of `btc_absret_1d`.
+  Implemented by handing `backtest.run` a copy of the dump whose 240m `conf` is `|r24|` and
+  whose `side` is `−sign(r24)`; no line of `backtest.py` changes.
+- `REV` uses no checkpoint, so it is the same ledger on the three seeds of a fold; it is run on
+  each fold-seed dump so the pooling weights equal the incumbent's (check 2 requires the three
+  to be identical).
+
+**The statistics, fixed now — both read on F2 + F3 pooled, z = 1.96 (a measurement; it can
+license no served change).**
+1. **The question as §9.12 put it — `REV`'s own timing.** §9.12 A's control and code, unchanged
+   (`drift.add_controls` / `drift.gpt`: the same pair, side, size and hold entered at a random
+   bar of [t − 3.5 d, t + 3.5 d), per unit of notional, day-clustered on exit days): `G_REV`,
+   `P_REV`, **`T_REV = G_REV − P_REV`**, printed beside the incumbent's own G, P, T recomputed in
+   the same run, and the ratio `T_REV / T_INC`. **Word: A PLAIN REVERSAL IS PAID** iff
+   `T_REV`'s 95 % lower bound > 0; otherwise **NOT SEEN WITHOUT THE MODEL**.
+2. **Does the model add anything — `D` = incumbent − `REV`, net bps per unit of notional at the
+   per-pair measured cost** (`pairkey.ledger_net_pair_cost`), day-clustered on exit days over
+   the union of days (`walkforward.paired_notional_diff_bps`, §9.10 A's and §9.12 B's
+   statistic). **Words: THE MODEL ADDS TO THE PLAIN RULE** iff D's 95 % lower bound > 0;
+   **THE PLAIN RULE DOES BETTER** iff its upper bound < 0; otherwise **NOT DISTINGUISHED**.
+
+*Reported, not deciding:* each arm's net per notional at per-pair cost with its interval and
+trade count; D gross; each arm's net P&L per calendar day and the difference
+(`basketcall.daily_guard`); everything per fold and, for the incumbent, per seed-number; `REV`
+by side (a long follows a fall, a short a rise), by pair (counts), on the kept ten (§9.10 A).
+**Described variants of `REV`, each one line, none a candidate and none able to change a
+word:** the signal one bar stale (`r24` read at t − 5 min, entered at t — see the bounce
+caveat); coverage 0.05, 0.10 and every enterable bar; the cut taken per pair (the top 2 % of
+each pair's own bars); a 240-minute lookback (D3's mirror image). **Described on the
+incumbent's own ledger, no re-simulation:** the share of its trades whose side is against the
+pair's `r24`, and G for that part and for the rest; the share whose entry bar is inside
+`REV`'s top 2 %; its entry bars with `REV`'s side in place of the model's (the reversal-side
+control, the mirror of M3_PROTOCOL §3.2's).
+
+*Stages.* F0 + F1 first (§9.0 rule 2): it proves the harness on real dumps, is recorded, and
+**gates nothing** — the arm, the statistics and the words are the ones above whatever F0 + F1
+show (§9.12 A's shape). Then F2 + F3, once.
+
+**What it can and cannot say, stated before any number.**
+- 🔴 **The comparison leans against the model, by a known amount.** The fold models train on a
+  fixed-width window and are about 14 bps weaker than the served model for that reason alone
+  (§7.2, §9.0 rule 3); `REV` trains on nothing and pays no such penalty. D is a within-fold
+  contrast of one handicapped arm and one that is not: THE MODEL ADDS is conservative; a NOT
+  DISTINGUISHED or a PLAIN RULE DOES BETTER whose D is within about 14 bps of zero does not say
+  the *served* model adds nothing, and is written with that sentence beside it.
+- **One price is used twice.** `r24` ends at the close that the trade's `fwd_ret` starts from.
+  Noise in that one close — a wick, half a spread — makes a large trailing move and a small
+  bounce back out of nothing, and a rule that ranks on `|r24|` picks exactly those bars. The
+  model's inputs end at the same close, so the incumbent may carry the same thing, unmeasured.
+  The one-bar-stale row shows how much of `REV` it is; if a word of statistic 1 or 2 would
+  change under it, the result is written with both.
+- **"No model" is not "no choices":** 24 hours, 2 %, a pooled cut, four hours. Each is the
+  incumbent's or the phrase's; the described variants show how much the answer moves and
+  select nothing. A pooled cut on raw `|r24|` will concentrate in the most volatile pairs and
+  days — the by-pair counts and the per-pair-cut row say how far.
+- **The cut is taken over the whole window**, for `REV` as for the incumbent (§9.1): neither is
+  a threshold a trader had at the window's first bar.
+- **These folds suggested the question.** §9.12's ±12 h row was computed on F0 + F1 and on
+  F2 + F3, so no fold is untouched for a reversal rule; this section is an attribution of the
+  certified number, not a test of `REV` as a rule to trade.
+- Day-clustered intervals; `REV`'s trades will bunch on the days of the largest moves, so its
+  interval may be wide. **Its noise is not known:** the incumbent's T has se 8.98 on F2 + F3
+  and 16.82 on F0 + F1 (§9.12) and nothing sets an upper end for `REV`'s. The exploration
+  prints the forecast SE of both statistics for the confirmation's 304 days before F2 + F3 are
+  loaded.
+
+**What each outcome licenses — and nothing more.** Nothing served, no checkpoint, no arm of the
+forward test.
+- **THE MODEL ADDS** → §10.8's certified number keeps its reading; D is quoted as what the
+  model earns over a one-line rule on the folds.
+- **NOT DISTINGUISHED, or THE PLAIN RULE DOES BETTER** → from then on the certified number is
+  quoted with `REV`'s beside it ("a rule with no model on the same folds: …") wherever it is
+  used as evidence that the *model* has an edge (BACKLOG's handoff, REAL_MONEY_TRACK), with the
+  14-bps sentence; proposals that spend GPU on the recipe (X32, X33) are put to Vadim with this
+  number beside them. Nothing is cancelled by this block.
+- **If, in addition, `REV`'s own net per notional at per-pair cost has a 95 % lower bound > 0
+  on F2 + F3** → one registration may be *written*: `REV`, exactly as defined here, on bars no
+  fold has scored — it needs candles and no model, so every month outside the four fold windows
+  is available — because the folds that suggested it cannot confirm it. Not an arm of the paper
+  test before that reads.
+- 🔴 **Not licensed on any outcome:** choosing a lookback, coverage, lag or cut from the
+  described rows; a filter or a size on the incumbent built from `r24` or from its
+  with / against split (that is a new registration in §9.10's shape); a re-run on another
+  population or era; reading the forward ledger by `r24`.
+
+**Expectation, recorded before any number.** Statistic 2: **NOT DISTINGUISHED about 50 %, THE
+MODEL ADDS about 35 %, THE PLAIN RULE DOES BETTER about 15 %.** Statistic 1: **A PLAIN REVERSAL
+IS PAID about 45 %.** `REV`'s net lower bound above zero: about 20 %. The recorded way the
+model could be shown to add: its bars are not the largest-move bars (the incumbent's ±12 h
+control is −40, a top-2 % `|r24|` bar is far beyond that), and a network that sees funding,
+open interest and the path can tell a fall that turns from one that continues. The recorded
+way it fails: the largest 24-hour moves do revert over four hours on these pairs, and that is
+most of what the network learned from candles.
+
+**Harness checks, before any number is read.** (1) The incumbent reproduces the recorded
+ledger — F0 2,080 and F1 1,441 trades, 2,666 long / 855 short; F2 2,090 and F3 2,064,
+3,778 / 376 — and §9.12's pooled G, P, T to two decimals (+40.75 / −13.97 / +54.72 on
+F0 + F1; +43.74 / −1.46 / +45.20 on F2 + F3). (2) On planted dumps: `r24` equals the
+brute-force return of a planted price path over the 288 bars before the entry and uses no bar
+after it; `REV`'s side is its opposite; the cut is the k-th largest `|r24|` over all bars; a
+planted reversal is found (statistic 1's word PAID, D < 0 against a coin-flip model), a planted
+continuation loses, pure noise gives neither word. On the real dumps: `REV`'s ledger is
+identical on the three seeds of each fold, and no `REV` trade sits in the first 24 hours of a
+window. (3) `regime.check_compounding` under 1e-5 on every dump read. (4) `m3 validate` passes
+with the new module imported (the simulator is untouched). Any failure is fixed first; the
+registration does not move.
+
+**Contamination, stated.** As §9.10–§9.12: F0 + F1 and F2 + F3 have been read by every earlier
+section, none for a rule that picks its bars without the model; §9.12's ±12 h row on all four
+is what suggested this one.
+
+**Commands.**
+
+```sh
+./scripts/m3.sh -m m3 validate                                   # C3: must pass first
+./scripts/m3.sh tests/test_reversal.py                           # the harness on planted dumps
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 reversal --stage explore 2>&1 | tee logs/x34_explore_$(date -u +%Y%m%d).log
+# record the F0+F1 tables in this section and commit, then:
+M3_ERA=walkforward_x8 ./scripts/m3.sh -m m3 reversal --stage confirm --exploration-recorded 2>&1 | tee logs/x34_confirm_$(date -u +%Y%m%d).log
+```
+
+**Needed from Vadim: nothing** until the read. Claude builds, runs and reads it.
+
+---
+
 ## §10 — REGISTRATION: the X8 recipe on the folds (era `walkforward_x8`) — WRITTEN 2026-09-24, BEFORE ANY RUN
 
 **Funded by Vadim 2026-09-24** ("1. Yes") after X8's one-split read came back MOVED
