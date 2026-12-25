@@ -21099,7 +21099,7 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05: all three hold. The MDE printed befo
 
 *R126 — the fetch and the label-free check (2026-12-25, 15:00 → 15:46 UTC): DONE, and the check did NOT pass — two positions (SPCX-USDT-SWAP on the weekends of 2026-05-23 and 2026-05-30) have no cost row and no funding stamp, because OKX ran SPCX as a pre-market contract until 2026-06-12 16:30 UTC and its public history begins 2026-06-04. By validity (5) the read would VOID; it has not been run and no return has been read. The numbers are in P8, decision EN, (cclxxviii)–(cclxxx); the amendment below is a DRAFT for his word.*
 
-### R126 — AMENDMENT (SPCX while OKX ran it as a pre-market contract) — DRAFT 2026-12-25, NOT REGISTERED (decision EN: his word "EN1" registers it as written; "EN2" or "EN3" registers the alternative named in its last line; "EN4" drops it and the read)
+### R126 — AMENDMENT (SPCX while OKX ran it as a pre-market contract) — REGISTERED 2026-12-25 ≈ 17:20 UTC on Vadim's "Ok go" (his answer to "Shall I register the EN1 amendment and run the read?", after "What do you recommend?" → EN1; the block below as drafted, not a character changed; its last line's alternatives EN2 / EN3 are NOT taken)
 
 ```
  What:        one clause added to R126's Cells line — SPCX-USDT-SWAP is not a cell of a weekend whose closure begins before
