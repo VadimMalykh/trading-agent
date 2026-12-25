@@ -3720,3 +3720,228 @@ def eread() -> None:
 
 
 ACTIONS.update({"echeck": echeck, "eread": eread})
+
+
+# ================================================================================================ R110 — AMENDMENT (a weekend at the limit, described rows only) — PLAN §8, registered 2026-12-25
+# `ft2 tradfi limread`: ONCE, in R91's session, a soft step after `f6_r110x` (the chain's `f6_r110lim`). DESCRIBED rows — no gate, no
+# ledger row, no word of R110's changed. On a long closure the crowd can push a stock perpetual to where the exchange's rules stop it;
+# the book is then one-sided (found on the Labor Day weekend of R109's sample, decision EK): the bars print, a best quote can look
+# tight, and half of a position's trades cannot be done. From the archive's `bookDepth` (the USDT within ±1 % of the mid, every 30 s):
+#   - a POSITION has NO MARKET when, in its entry bar or its exit bar (A), the side it must cross (a BUY: the asks in, the bids out; a
+#     SELL: the bids in, the asks out) holds — the median over the bar's snapshots — less than the order (10,000) or less than a tenth
+#     of the opposite side; a bar with fewer than five snapshots is "no depth": counted and named, never marked;
+#   - a WEEKEND is AT THE LIMIT when a quarter or more of its cells have a bar with either side under a tenth of the other;
+#   - the rows: the counts; R110's own M, weekend mean and t_w again without the positions with no market and again without the
+#     weekends at the limit; a count alone for `f6_r110x`'s cells and for R121's half C if those steps ran.
+# What the text left to the code — and ONE clause of it this code does not follow, said in PLAN's "Code" paragraph: the text says "called
+# in `confirm` after the ledger row". It is a step of its own instead, and `confirm` is not edited by a character: (a) row (3) needs
+# cells that exist only after `f6_r121` and `f6_r110x`, which run after `confirm`; (b) nothing above R124's section of this file is
+# edited before R110's read (the standing line of 2026-12-24). The step refuses without R110's `read.json`, its cells and its ledger
+# row, and asserts at its end that those three files are byte for byte what it found.
+#   - row (2)'s word: without the weekends at the limit the registered statistic is run again on the weekends left (`gate110`; NOT READ
+#     under 13); without the positions the sides of the weekend are NOT re-ranked (the marked positions are taken out, nothing takes
+#     their place) and the shuffle is not re-run — that row carries M, t_w and whether M > 0 at t_w ≥ 1.645, no word of the bar.
+REGL = "R110's AMENDMENT (a weekend at the limit)"
+HEAD_L = "R110 — AMENDMENT (a weekend at the limit, described rows only) — REGISTERED"
+RL = OUT / "r110lim"
+RAWL = Path("data/raw/external/binance_depth_weekend")           # this amendment's own root (decision EK's audit made it) — never R110's `RAW`
+LIM_TENTH, LIM_SNAPS, LIM_SHARE = 0.1, 5, 0.25
+LIM_BANDS = [-1.0, -0.2, 0.2, 1.0]
+
+
+def depth_bands(d: pd.DataFrame) -> pd.DataFrame | None:
+    """One `bookDepth` file's frame (`timestamp, percentage, depth, notional`) → indexed by the snapshot's UTC time, columns −1.0, −0.2,
+    0.2, 1.0: the USDT resting inside each band. None when a band is missing."""
+    w = d.pivot_table(index="timestamp", columns="percentage", values="notional", aggfunc="last")
+    if any(x not in w.columns for x in LIM_BANDS):
+        return None
+    w = w[LIM_BANDS].dropna()
+    w.index = pd.to_datetime(w.index, utc=True)
+    return w.sort_index()
+
+
+def depth_window(w: pd.DataFrame, t: pd.Timestamp) -> pd.DataFrame:
+    """The snapshots of the 5-minute bar that opens at t."""
+    return w[(w.index >= t) & (w.index < t + BAR)]
+
+
+def depth_days(c: pd.DataFrame, t_exit: str = "ta") -> dict[str, list[str]]:
+    """Per name the UTC days of every cell's entry bar and exit bar."""
+    need: dict[str, set] = {}
+    for s, a, z in zip(c.symbol.astype(str), c.t1, c[t_exit]):
+        for t in (a, z):
+            for x in (t, t + BAR - pd.Timedelta(seconds=1)):
+                need.setdefault(s, set()).add(f"{x:%Y-%m-%d}")
+    return {s: sorted(d) for s, d in need.items()}
+
+
+def depth_fetch(need: dict[str, list[str]], root: Path | None = None) -> dict:
+    """The archive's daily `bookDepth` zips of `need` into `root` (checksum + .ok marker; a file already there is skipped)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import archive
+    root = RAWL if root is None else root
+    counts: dict[str, int] = {}
+
+    def one(sym: str) -> list[str]:
+        keys = {k.rsplit("/", 1)[1]: k for k in archive.list_keys(f"data/futures/um/daily/bookDepth/{sym}/") if k.endswith(".zip")}
+        return [archive._fetch(keys[nb], root / "bookDepth" / sym / nb) if (nb := f"{sym}-bookDepth-{d}.zip") in keys else "missing" for d in need[sym]]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for res in ex.map(one, sorted(need)):
+            for st in res:
+                counts[st] = counts.get(st, 0) + 1
+    return counts
+
+
+def depth_day(sym: str, day: str, root: Path | None = None) -> pd.DataFrame | None:
+    """One fetched file → `depth_bands`' frame; None: no file (or one without the bands)."""
+    import zipfile
+    root = RAWL if root is None else root
+    zp = root / "bookDepth" / sym / f"{sym}-bookDepth-{day}.zip"
+    if not (zp.exists() and zp.with_suffix(".zip.ok").exists()):
+        return None
+    with zipfile.ZipFile(zp) as z:
+        return depth_bands(pd.read_csv(z.open(z.namelist()[0])))
+
+
+def limit_marks(c: pd.DataFrame, load=None, key: str = "saturday", t_exit: str = "ta", order: float = NOTIONAL) -> pd.DataFrame:
+    """One row a cell: per bar (e = entry, x = exit) the snapshots and the median USDT within 1 % on each side; `one_sided` (a bar with
+    depth in which either side holds under a tenth of the other), `no_depth` (a bar with fewer than five snapshots), and for a position
+    `no_market` (a bar with depth in which the side it must cross holds less than the order or less than a tenth of the other side)."""
+    load = depth_day if load is None else load                    # looked up at the call: the session's root, a test's planted books
+    cache: dict = {}
+
+    def bar(sym: str, t: pd.Timestamp) -> tuple[int, float, float]:
+        k = (sym, f"{t:%Y-%m-%d}")
+        if k not in cache:
+            cache[k] = load(sym, k[1])
+        w = cache[k]
+        if w is None:
+            return 0, np.nan, np.nan
+        x = depth_window(w, t)
+        return (len(x), float(x[-1.0].median()), float(x[1.0].median())) if len(x) >= LIM_SNAPS else (len(x), np.nan, np.nan)
+    rows = []
+    for s, k, a, z, side in zip(c.symbol.astype(str), c[key], c.t1, c[t_exit], c.side):
+        r = {"symbol": s, key: k, "side": float(side), "one_sided": False, "no_depth": False, "no_market": False}
+        for tag, t, crossed in (("e", a, "ask" if side > 0 else "bid"), ("x", z, "bid" if side > 0 else "ask")):
+            n, bid, ask = bar(s, t)
+            r[f"n_{tag}"], r[f"bid_{tag}"], r[f"ask_{tag}"] = n, bid, ask
+            if n < LIM_SNAPS:
+                r["no_depth"] = True
+                continue
+            r["one_sided"] |= bool(min(bid, ask) < LIM_TENTH * max(bid, ask))
+            if side != 0:
+                mine, other = (ask, bid) if crossed == "ask" else (bid, ask)
+                r["no_market"] |= bool(mine < order or mine < LIM_TENTH * other)
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def limit_counts(m: pd.DataFrame, key: str = "saturday") -> dict:
+    """Row (1): the counts — a count alone, no return."""
+    pos = m[m.side != 0]
+    share = m.groupby(key).one_sided.mean()
+    return {"cells": int(len(m)), "positions": int(len(pos)), "no_market": int(pos.no_market.sum()),
+            "no_market_positions": [[r.symbol, str(getattr(r, key))] for r in pos[pos.no_market].itertuples()],
+            "no_depth": int((pos.no_depth & ~pos.no_market).sum()),
+            "no_depth_positions": [[r.symbol, str(getattr(r, key))] for r in pos[pos.no_depth & ~pos.no_market].itertuples()],
+            "at_the_limit": [str(k) for k in share.index[share >= LIM_SHARE]],
+            "one_sided_cells": {str(k): int(v) for k, v in m.groupby(key).one_sided.sum().items() if v > 0}}
+
+
+def _lrow(g: pd.DataFrame, s: np.ndarray) -> dict:
+    if not (s != 0).any():
+        return {"positions": 0}
+    k = book(g, "A", s)
+    m, se, nw = _tw(k["net"], k["week"])
+    t = m / se if se and se > 0 else np.nan
+    return {"positions": int((s != 0).sum()), "weekends": nw, "M_net": round(float(k["net"].mean()), 1), "M_gross": round(float(k["gross"].mean()), 1),
+            "weekend_mean_net": round(m, 1), "se_w": round(se, 1) if np.isfinite(se) else None, "t_w": round(t, 2) if np.isfinite(t) else None,
+            "above_zero_at_the_bars_t": bool(k["net"].mean() > 0 and np.isfinite(t) and t >= T110)}
+
+
+def limit_rows(c: pd.DataFrame, m: pd.DataFrame, gate_w: list, registered: str | None, draws: int | None = None) -> dict:
+    """Row (2), on the GATE's weekends: R110's M as registered, without the positions with no market (the sides not re-ranked), and
+    without the weekends at the limit (the registered statistic again). Described — the verdict is the registered M's."""
+    g = c[c.saturday.isin(gate_w)].reset_index(drop=True)
+    k = m.set_index(["symbol", "saturday"])
+    marked = np.array([bool(k.no_market.get((s, w), False)) for s, w in zip(g.symbol.astype(str), g.saturday)])
+    lim = set(limit_counts(m)["at_the_limit"])
+    s = g.side.to_numpy(dtype="float64")
+    out = {"registered": {"word": registered, **_lrow(g, s)}, "without_no_market_positions": {"taken_out": int((marked & (s != 0)).sum()), **_lrow(g, np.where(marked, 0.0, s))}}
+    keep = np.array([str(w) not in lim for w in g.saturday])
+    left = [w for w in gate_w if str(w) not in lim]
+    r = {"weekends_taken_out": sorted(lim & {str(w) for w in gate_w}), **_lrow(g[keep].reset_index(drop=True), s[keep])}
+    if not r["weekends_taken_out"]:
+        r["word"] = registered
+    elif len(left) < MIN_GATE_WEEKENDS or not (s[keep] != 0).any():
+        r["word"] = "NOT READ"
+    else:
+        r["word"] = gate110(g[keep].reset_index(drop=True), left, draws)["verdict"]
+    out["without_weekends_at_the_limit"] = r
+    conf = registered == "CONFIRMED"
+    differs = (r["word"] != registered) or (out["without_no_market_positions"].get("above_zero_at_the_bars_t", False) != conf and out["without_no_market_positions"]["taken_out"] > 0)
+    out["differs"] = bool(differs)
+    if differs:
+        out["sentence"] = (f"{registered} with a weekend that was not a market in it — without the weekends at the limit: {r['word']}; without the positions with no market: "
+                           f"M {out['without_no_market_positions'].get('M_net')} at t_w {out['without_no_market_positions'].get('t_w')}. What is licensed is a question for Vadim.")
+    return out
+
+
+def _lim_count(path: Path, name: str, key: str, t_exit: str) -> dict | str:
+    """Row (3): a count alone on another step's saved cells — five columns of them, no label."""
+    if not path.exists():
+        return "not run"
+    c = pd.read_parquet(path, columns=["symbol", key, "t1", t_exit, "side"])
+    fetch = depth_fetch(depth_days(c, t_exit))
+    return {"cells_file": str(path), "fetch": fetch, **limit_counts(limit_marks(c, key=key, t_exit=t_exit), key)}
+
+
+def limread() -> None:
+    """R110's AMENDMENT (a weekend at the limit), ONCE, in R91's session after R110's read: the guards, the depth files of R110's
+    cells, the marks, the rows → output/tradfi/r110lim/. No gate, no ledger row; R110's files are not touched."""
+    import hashlib
+    import os
+    from . import backtest as bt
+    from . import f6
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REGL}: FT2_COMMIT is not set — launch from a clean tree with the commit's id")
+    if (RL / "read.json").exists():
+        raise SystemExit(f"{REGL} is READ — {RL / 'read.json'} exists; it is read once")
+    if HEAD_L not in PLAN_MD.read_text(encoding="utf-8"):
+        raise SystemExit(f"{REGL}: {PLAN_MD} does not carry '{HEAD_L}' — a DRAFT is not fetched for or read")
+    f6._after("tradfi limread")
+    r = pd.read_csv(bt.READS) if bt.READS.exists() else pd.DataFrame(columns=["registration", "fold"])
+    held = [R110 / "read.json", R110 / "cells.parquet", bt.READS]
+    if not (r["registration"] == REG110).any() or not all(p.exists() for p in held[:2]):
+        raise SystemExit(f"{REGL} is read after R110: its row in {bt.READS}, {held[0]} and {held[1]} must exist — the rows are printed AFTER the verdict, never before")
+    before = [hashlib.md5(p.read_bytes()).hexdigest() for p in held]
+    rec110 = json.loads(held[0].read_text())
+    c = pd.read_parquet(held[1])
+    gate_w = [w for w in sorted(c.saturday.unique()) if str(w) in set(rec110.get("gate_weekends", []))]
+    RL.mkdir(parents=True, exist_ok=True)
+    fetch = depth_fetch(depth_days(c))
+    m = limit_marks(c)
+    counts = limit_counts(m)
+    print(f"{REGL}: commit {commit}; R110's word as registered: {rec110.get('verdict')}; depth files {fetch}; row (1), the counts: {json.dumps(counts)}", flush=True)
+    rec = {"registration": REGL, "read_at": f"{pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC", "commit": commit, "r110_verdict": rec110.get("verdict"), "r110_read_md5": before[0],
+           "fetch": fetch, "order": NOTIONAL, "tenth": LIM_TENTH, "min_snapshots": LIM_SNAPS, "limit_share": LIM_SHARE, "row_1": counts}
+    try:
+        rec["row_2"] = limit_rows(c, m, gate_w, rec110.get("verdict")) if rec110.get("book_A") else "R110's gate was NOT READ"
+    except Exception as e:                                         # noqa: BLE001 — described rows carry no gate
+        rec["row_2_error"] = repr(e)[:400]
+    rec["row_3"] = {}
+    for name, path, key, t_exit in (("f6_r110x", RX / "cells.parquet", "saturday", "ta"), ("f6_r121 half C", R121 / "c_cells.parquet", "day", "tx")):
+        try:
+            rec["row_3"][name] = _lim_count(path, name, key, t_exit)
+        except Exception as e:                                     # noqa: BLE001
+            rec["row_3"][name] = {"error": repr(e)[:400]}
+    m.to_parquet(RL / "marks.parquet", index=False)
+    (RL / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    after = [hashlib.md5(p.read_bytes()).hexdigest() for p in held]
+    assert after == before, f"{REGL}: a file of R110's changed during the step — {[str(p) for p, a, b in zip(held, after, before) if a != b]}"
+    print(f"\n{REGL} READ — described rows, no gate, no ledger row; R110's word stands as registered ({rec110.get('verdict')}):",
+          json.dumps({k: rec.get(k) for k in ("row_2", "row_2_error", "row_3") if k in rec}, indent=1, default=str), flush=True)
+
+
+ACTIONS["limread"] = limread

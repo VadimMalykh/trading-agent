@@ -822,7 +822,7 @@ def main(argv=None):
     sec.add_argument("action", choices=["fetch", "build"])
     tfi = sub.add_parser("tradfi", help="P8 (decision DK1): the stock / ETF / commodity perpetuals around their cash market's closed hours, the label-free audit — cal: the closure calendar; "
                                         "fetch / ingest: the 5m index bars before F6 (the work VM); audit: counts and spreads of the closure move to two hours before the reopening (see ft2/tradfi.py)")
-    tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "wkaudit", "read", "confirm", "kread", "nread", "ncheck", "wfetch", "wcheck", "wread", "xread", "echeck", "eread"])
+    tfi.add_argument("action", choices=["cal", "fetch", "ingest", "audit", "wkaudit", "read", "confirm", "kread", "nread", "ncheck", "wfetch", "wcheck", "wread", "xread", "echeck", "eread", "limread"])
     wkp = sub.add_parser("wkpaper", help="P8 (decision EI1, 2026-12-24): R109's weekend book on PAPER and the order book's depth, recorded forward on the serve host — no order, no key. "
                                          "run: the weekend's session (the timer's call); status: one line; report: the measured cost by order size and the paper positions (described); "
                                          "replay: a passed weekend's feature and sides from the live kline call, label-free (see ft2/wkpaper.py, docs/SERVE.md)")

@@ -117,14 +117,7 @@ def depth_day(sym: str, day: str, root: Path = ROOT) -> pd.DataFrame | None:
     return bands_frame(d)
 
 
-def bands_frame(d: pd.DataFrame) -> pd.DataFrame | None:
-    w = d.pivot_table(index="timestamp", columns="percentage", values="notional", aggfunc="last")
-    need = [-1.0, -0.2, 0.2, 1.0]
-    if any(x not in w.columns for x in need):
-        return None
-    w = w[need].dropna()
-    w.index = pd.to_datetime(w.index, utc=True)
-    return w.sort_index()
+bands_frame = T.depth_bands        # moved into ft2/tradfi.py on 2026-12-25 (R110's AMENDMENT, a weekend at the limit) — one definition for both
 
 
 def leg(w: pd.DataFrame | None, t: pd.Timestamp, band: str, k: pd.Series) -> dict:
@@ -132,7 +125,7 @@ def leg(w: pd.DataFrame | None, t: pd.Timestamp, band: str, k: pd.Series) -> dic
     out = {"n_snap": 0, "u02": np.nan, "u1": np.nan, **{f"{c}_{n}": np.nan for n in SIZES for c in ("raw", "cal", "f")}, **{f"cens_{n}": False for n in SIZES}}
     if w is None:
         return out
-    x = w[(w.index >= t) & (w.index < t + BAR)]
+    x = T.depth_window(w, t)
     out["n_snap"] = len(x)
     if len(x) < MIN_SNAPS:
         return out

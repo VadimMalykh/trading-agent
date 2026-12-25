@@ -139,6 +139,11 @@ case "${1:-}" in
     # DESCRIBED rows only (no gate, no ledger row), SOFT, after f6_r121 whatever its line. It needs R110's row in the ledger; after a
     # VOID of R110, FT2_R110X_R110=void is a person's word. Its own fetch (≈ 40 minutes) goes to data/raw/external/binance_tradfi_outside/.
     soft f6_r110x python -u -m ft2 tradfi xread
+    # R110's AMENDMENT (registered 2026-12-25): the positions that had NO MARKET — a book standing at the exchange's limit on a long
+    # closure (decision EK) — from the archive's bookDepth: R110's M again without them. DESCRIBED rows only (no gate, no ledger row), SOFT,
+    # after f6_r110x; it needs R110's read.json, cells and ledger row (without them it voids softly) and leaves all three byte for byte.
+    # Its fetch (the names' depth files of each weekend's two days) goes to data/raw/external/binance_depth_weekend/.
+    soft f6_r110lim python -u -m ft2 tradfi limread
     # The DESCRIBED rows of R91 / R93 / R98 / R99 (ft2/f6rows.py, written 2026-12-06) — after every gated sentence, each SOFT: they decide
     # nothing and write no ledger row; a table that cannot be made is printed VOID inside its file, a step that fails leaves every read
     # standing. rows99 makes R99's Described (c)(D) (R99's rule on R98's forecast → output/allbook/r99c/); its (E) needs the archive's
