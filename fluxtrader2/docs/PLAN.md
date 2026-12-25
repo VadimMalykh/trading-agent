@@ -21175,7 +21175,7 @@ The bar was M > 0, t_w ≥ 2.0, p ≤ 0.05 and no more than a tenth of the posit
 
 *What follows, by the Licenses line:* the venue question is put to Vadim whole — **decision EO** (P8). **SPENT:** these 452 cells — no other lead, exit, fifth, beta, size, side or cost on them, no described row above a candidate, never `ft2 okxwk read` again (it refuses: `read.json`). Bitget and Hyperliquid's sealed bars: not touched, his to say. R108's sentence stands whole: nothing of OKX at or after 2026-09-15 has been fetched, listed or read.
 
-### R127 — DRAFT 2026-12-25, NOT REGISTERED (decision EO, his "EO1": the listing is done, this text waits for his "register", changes, or "drop it"; one choice inside it — the bar "as drafted" or "t-bar")
+### R127 — REGISTERED 2026-12-25 ≈ 19:00 UTC on Vadim's "Yes go" (his answer to "Shall I register R127 as drafted?"; the block below as drafted, not a character changed; the bar AS DRAFTED — the gross gated, the net at 10,000 required positive and reported; the parenthesis offering "t-bar" is CLOSED by this heading)
 
 ```
  Question:      R126 said the weekend fade was in OKX's prices and cleared OKX's measured costs — on the 18 weekends the rule
