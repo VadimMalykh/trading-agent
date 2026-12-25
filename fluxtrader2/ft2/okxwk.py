@@ -25,6 +25,9 @@ was fetched:
     weekends of 05-16, 05-23, 05-30, 06-06) BEFORE the volume line and the feature — the name is then in no beta's "others", no
     others' mean and no hedge line of those weekends: the plan is 471 rows, asserted. The closures before 2026-05-16 (described)
     lose it by the same clause. Every step refuses while that heading is a draft.
+  - Added 2026-12-25 for R127 (`ft2/okxf6.py`, the same rule on OKX's weekends after this block's cut), after this block was read:
+    the functions that assert or count against the cut take it as an argument (`end`, `end_ms`) whose default is THIS block's
+    2026-09-15 — every call of this module's own steps is unchanged, and its tests hold that.
   - The bars: OKX's `history-candles`, 5m, CONFIRMED bars only, from each name's listing to 2026-09-14 23:55 UTC; the request never
     names a time at or after 2026-09-15 00:00 UTC. The 1h bars of the Code line are NOT fetched: the beta's hourly returns are taken
     from the 5m bars by R109's own `hourly`, as in R109 — a second source would be a second number.
@@ -191,7 +194,7 @@ def _api(path: str, get=None) -> list:
 
 
 # ---------------------------------------------------------------------------------------------------------------- the bars
-def fetch_bars(inst: str, start: pd.Timestamp, root: Path | None = None, get=None, pause: float = 0.06) -> dict:
+def fetch_bars(inst: str, start: pd.Timestamp, root: Path | None = None, get=None, pause: float = 0.06, end: pd.Timestamp | None = None) -> dict:
     """The name's confirmed 5m bars with start ≤ open < END, raw rows as served (newest first a page), one gz a name. The first request
     asks for bars BEFORE END; no request names a later time."""
     root = RAW if root is None else root
@@ -199,7 +202,7 @@ def fetch_bars(inst: str, start: pd.Timestamp, root: Path | None = None, get=Non
     if f.exists():
         return {"skip": 1}
     f.parent.mkdir(parents=True, exist_ok=True)
-    a, z = _ms(start), _ms(END)
+    a, z = _ms(start), _ms(END if end is None else end)
     rows, after, pages = [], z, 0
     while after > a:
         page = _api(f"/api/v5/market/history-candles?instId={inst}&bar=5m&after={after}&limit={PAGE}", get)
@@ -219,7 +222,7 @@ def fetch_bars(inst: str, start: pd.Timestamp, root: Path | None = None, get=Non
     return {"ok": 1, "rows": len(rows), "pages": pages}
 
 
-def load_bars(symbols: list[str], root: Path | None = None) -> pd.DataFrame:
+def load_bars(symbols: list[str], root: Path | None = None, end: pd.Timestamp | None = None) -> pd.DataFrame:
     """`build_cells`' frame from the raw rows: confirmed bars only, nothing at or after END (asserted: validity (3))."""
     root = RAW if root is None else root
     out = []
@@ -241,14 +244,14 @@ def load_bars(symbols: list[str], root: Path | None = None) -> pd.DataFrame:
     if not out:
         return pd.DataFrame(columns=["symbol", "open_time", "high", "low", "close", "volume", "quote_volume"])
     p = pd.concat(out, ignore_index=True).drop_duplicates(["symbol", "open_time"], keep="last").sort_values(["symbol", "open_time"]).reset_index(drop=True)
-    assert p.open_time.max() < END, "a bar at or after 2026-09-15 — validity (3)"
+    assert p.open_time.max() < (END if end is None else end), "a bar at or after the cut — validity (3)"
     return p
 
 
 # ---------------------------------------------------------------------------------------------------------------- the history listing
-def listing(module: int, family: str, first: date, last: date, get=None) -> list[dict]:
+def listing(module: int, family: str, first: date, last: date, get=None, end: pd.Timestamp | None = None) -> list[dict]:
     """OKX's public history files of one instrument family for the days first … last: [{filename, url, size_mb, date_ms}, …]."""
-    assert pd.Timestamp(last, tz="UTC") < END, "a history file of a day at or after 2026-09-15 is never listed"
+    assert pd.Timestamp(last, tz="UTC") < (END if end is None else end), "a history file of a day at or after the cut is never listed"
     d = _api(f"/api/v5/public/market-data-history?module={module}&instType=SWAP&instFamilyList={family}&dateAggrType=daily"
              f"&begin={_ms(pd.Timestamp(first, tz='UTC'))}&end={_ms(pd.Timestamp(last, tz='UTC'))}", get)
     out = []
@@ -490,15 +493,16 @@ def fetch_funding(nm: pd.DataFrame, root: Path | None = None, get=None) -> dict:
     return tot
 
 
-def load_funding(symbols: list[str], root: Path | None = None) -> tuple[pd.DataFrame, int]:
+def load_funding(symbols: list[str], root: Path | None = None, end: pd.Timestamp | None = None) -> tuple[pd.DataFrame, int]:
     """(symbol, ts, rate) of the names and the count of THEIR rows at or after END in the files (validity (3): it must be 0)."""
     root = RAW if root is None else root
     parts = [_fund_rows(f.read_bytes()) for f in sorted((root / "funding").glob("*.zip"))]
     if not parts:
         return pd.DataFrame({"symbol": [], "ts": pd.to_datetime([], utc=True), "rate": []}), 0
     f = pd.concat(parts, ignore_index=True)
-    past = int((f.ts >= END).sum())
-    f = f[f.symbol.isin(symbols) & (f.ts < END)]
+    end = END if end is None else end
+    past = int((f.ts >= end).sum())
+    f = f[f.symbol.isin(symbols) & (f.ts < end)]
     return f.drop_duplicates(["symbol", "ts"], keep="last").sort_values(["symbol", "ts"]).reset_index(drop=True), past
 
 
@@ -523,13 +527,14 @@ def fund_holes(c: pd.DataFrame, fund: pd.DataFrame) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------------------------------- the order-book files
-def bar_days(plan: pd.DataFrame) -> pd.DataFrame:
+def bar_days(plan: pd.DataFrame, end: pd.Timestamp | None = None) -> pd.DataFrame:
     """One row a (cell, bar): bar 'e' (opens at T1) or 'a' (opens at the reopening + 1 h), its open `t` and the UTC day of its file."""
     rows = []
+    end = END if end is None else end
     for r in plan.itertuples():
         for b, t in (("e", r.reopen - tf.LEAD), ("a", r.reopen + tf.EXIT_A)):
             a, z = t - pd.Timedelta(seconds=902), t + pd.Timedelta(seconds=STEP_S * (STATES - 1))
-            assert a.date() == z.date() == t.date() and pd.Timestamp(t.date(), tz="UTC") + pd.Timedelta(days=1) <= END, f"{r.symbol} {t}: the bar's window leaves its day or the cut"
+            assert a.date() == z.date() == t.date() and pd.Timestamp(t.date(), tz="UTC") + pd.Timedelta(days=1) <= end, f"{r.symbol} {t}: the bar's window leaves its day or the cut"
             rows.append({"symbol": r.symbol, "saturday": r.saturday, "bar": b, "t": t, "day": t.date()})
     return pd.DataFrame(rows)
 
@@ -538,12 +543,12 @@ def book_name(symbol: str, day: date) -> str:
     return f"{symbol}-L2orderbook-400lv-{day}.tar.gz"
 
 
-def fetch_books(plan: pd.DataFrame, root: Path | None = None, get=None, workers: int = 4, pause: float = 0.3) -> dict:
+def fetch_books(plan: pd.DataFrame, root: Path | None = None, get=None, workers: int = 4, pause: float = 0.3, end: pd.Timestamp | None = None) -> dict:
     """Every planned cell's two files by OKX's own listing (name and size kept), one name-day once. Nothing of a day from 2026-09-15."""
     from concurrent.futures import ThreadPoolExecutor
     root = RAW if root is None else root
     get = _get if get is None else get
-    jobs = bar_days(plan)[["symbol", "day"]].drop_duplicates().sort_values(["day", "symbol"]).to_records(index=False).tolist()
+    jobs = bar_days(plan, end)[["symbol", "day"]].drop_duplicates().sort_values(["day", "symbol"]).to_records(index=False).tolist()
 
     def one(job):
         s, day = job
@@ -553,7 +558,7 @@ def fetch_books(plan: pd.DataFrame, root: Path | None = None, get=None, workers:
             return {**json.loads(meta.read_text()), "status": "skip"}
         try:
             time.sleep(pause)
-            L = [x for x in listing(4, s[:-5], day, day, get) if x["filename"] == f.name]
+            L = [x for x in listing(4, s[:-5], day, day, get, end) if x["filename"] == f.name]
             if not L:
                 return {"symbol": s, "day": str(day), "status": "unlisted"}
             b = get(L[0]["url"], 900)
@@ -601,11 +606,12 @@ def _apply(book: dict, rows: list) -> None:
             book[p] = q
 
 
-def scan_file(path: Path, bars: list, day_scan: bool = True, sizes=SIZES) -> dict:
+def scan_file(path: Path, bars: list, day_scan: bool = True, sizes=SIZES, end_ms: int | None = None) -> dict:
     """ONE pass over a name-day's file. Per bar open t in `bars`: the states at t + 30 s × i (i = 0 … 9) — `wkpaper.snap_cost`'s row of
     the book as rebuilt at that instant, None where there is no snapshot yet or the book is empty or crossed. `day_scan`: at every
     snapshot of the day, each side's dollars within 1 % of the mid (EK's one-sided scan). Lines with ts at or after END are counted."""
     import tarfile
+    end_ms = END_MS if end_ms is None else end_ms
     wins = sorted((_ms(t), _ms(t) - 902_000, [_ms(t) + 1000 * STEP_S * i for i in range(STATES)]) for t in bars)
     for a, b in zip(wins, wins[1:]):
         assert a[2][-1] < b[1], "two bars' windows overlap"
@@ -627,7 +633,7 @@ def scan_file(path: Path, bars: list, day_scan: bool = True, sizes=SIZES) -> dic
                 ts = int(ln[i + 6:ln.index(b'"', i + 6)])
                 out["lines"] += 1
                 last = ts
-                if ts >= END_MS:
+                if ts >= end_ms:
                     out["past_end"] += 1
                     continue
                 snap = b'"action":"snapshot"' in ln[:120]
@@ -670,13 +676,14 @@ def scan_file(path: Path, bars: list, day_scan: bool = True, sizes=SIZES) -> dic
 
 
 def _scan_job(job) -> dict:
-    path, symbol, day, bars, cache = job
+    path, symbol, day, bars, cache, *rest = job
+    end_ms = rest[0] if rest else None
     if Path(cache).exists():
         return json.loads(Path(cache).read_text())
     if not Path(path).exists():
         r = {"missing": True, "bars": {str(_ms(t)): [] for t in bars}, "lines": 0, "past_end": 0, "snapshots": 0, "one_sided": 0, "crossed_snapshots": 0, "broken": False, "ts_max": None}
     else:
-        r = scan_file(Path(path), bars)
+        r = scan_file(Path(path), bars, end_ms=end_ms)
         r["missing"] = False
         r["bytes"] = Path(path).stat().st_size
     r.update({"symbol": symbol, "day": str(day)})
@@ -687,12 +694,13 @@ def _scan_job(job) -> dict:
     return r
 
 
-def scan_all(plan: pd.DataFrame, root: Path | None = None, workers: int | None = None) -> list[dict]:
+def scan_all(plan: pd.DataFrame, root: Path | None = None, workers: int | None = None, end: pd.Timestamp | None = None) -> list[dict]:
     """Every planned name-day's file scanned once (cached under <root>/states/): the two-hour job of the check."""
     from multiprocessing import Pool
     root = RAW if root is None else root
-    bd = bar_days(plan)
-    jobs = [(str(root / "books" / s / book_name(s, d)), s, d, list(g.t), str(root / "states" / f"{s}-{d}.json")) for (s, d), g in bd.groupby(["symbol", "day"])]
+    bd = bar_days(plan, end)
+    tail = () if end is None else (_ms(end),)
+    jobs = [(str(root / "books" / s / book_name(s, d)), s, d, list(g.t), str(root / "states" / f"{s}-{d}.json")) + tail for (s, d), g in bd.groupby(["symbol", "day"])]
     workers = int(os.environ.get("FT2_R126_WORKERS", "0")) or workers or min(8, os.cpu_count() or 1)
     if workers <= 1:
         return [_scan_job(j) for j in jobs]
@@ -700,12 +708,12 @@ def scan_all(plan: pd.DataFrame, root: Path | None = None, workers: int | None =
         return list(pool.imap_unordered(_scan_job, jobs, chunksize=1))
 
 
-def leg_table(plan: pd.DataFrame, scans: list[dict], sizes=SIZES) -> pd.DataFrame:
+def leg_table(plan: pd.DataFrame, scans: list[dict], sizes=SIZES, end: pd.Timestamp | None = None) -> pd.DataFrame:
     """One row a (cell, bar): the states it has, the median quoted half-spread and, per size and side, the median walked cost over the
     states where the walk completes and the count where it runs out of book."""
     S = {(r["symbol"], r["day"]): r for r in scans}
     rows = []
-    for r in bar_days(plan).itertuples():
+    for r in bar_days(plan, end).itertuples():
         sc = S.get((r.symbol, str(r.day)))
         st = [x for x in (sc["bars"].get(str(_ms(r.t)), []) if sc else []) if x is not None]
         row = {"symbol": r.symbol, "saturday": r.saturday, "bar": r.bar, "t": r.t, "n_states": len(st), "file": bool(sc) and not sc.get("missing", True)}
@@ -758,12 +766,12 @@ def attach_costs(c: pd.DataFrame, legs: pd.DataFrame, sizes=SIZES) -> pd.DataFra
 
 
 # ---------------------------------------------------------------------------------------------------------------- the cells, the book, the statistic
-def cells_of(plan: pd.DataFrame, perp: pd.DataFrame, vol_line: bool = True) -> tuple[pd.DataFrame, dict]:
+def cells_of(plan: pd.DataFrame, perp: pd.DataFrame, vol_line: bool = True, end: pd.Timestamp | None = None) -> tuple[pd.DataFrame, dict]:
     """The read's ONE path from a plan and bars to cells: (R123's volume line,) then `build_cells` — R109's feature, call for call."""
     info = {}
     if vol_line:
         plan, info = tf.w_volume(plan, perp)
-    return tf.build_cells(plan, perp, tf.closures("EQUITY", date(2025, 12, 1), END.date())), info
+    return tf.build_cells(plan, perp, tf.closures("EQUITY", date(2025, 12, 1), (END if end is None else end).date())), info
 
 
 def with_funding(c: pd.DataFrame, fund: pd.DataFrame) -> pd.DataFrame:
