@@ -46,8 +46,8 @@ def f_okx(sym, a, b):
     d = get(f"https://www.okx.com/api/v5/market/history-candles?instId={sym}&bar=1H&after={b}&before={a - 1}&limit=100")
     return [(int(r[0]), float(r[7])) for r in d["data"]]
 def f_bitget(sym, a, b):
-    d = get(f"https://api.bitget.com/api/v2/mix/market/history-candles?symbol={sym}&productType=USDT-FUTURES&granularity=1H&startTime={a}&endTime={b - 1}&limit=100")
-    return [(int(r[0]), float(r[6])) for r in (d.get("data") or [])]
+    d = get(f"https://api.bitget.com/api/v2/mix/market/history-candles?symbol={sym}&productType=USDT-FUTURES&granularity=1H&startTime={a}&endTime={b + 3_600_000}&limit=100")
+    return [(int(r[0]), float(r[6])) for r in (d.get("data") or [])]      # its endTime cuts the last bar: one hour more asked, `cell` keeps the window
 def f_mexc(sym, a, b):
     d = get(f"https://contract.mexc.com/api/v1/contract/kline/{sym}?interval=Min60&start={a // 1000}&end={b // 1000 - 1}").get("data") or {}
     return [(int(t) * 1000, float(x)) for t, x in zip(d.get("time", []), d.get("amount", []))]
@@ -61,7 +61,7 @@ def f_hyperliquid(sym, a, b):
     d = get("https://api.hyperliquid.xyz/info", {"type": "candleSnapshot", "req": {"coin": sym, "interval": "1h", "startTime": a, "endTime": b - 1}})
     return [(int(r["t"]), usd(r["v"], r["c"])) for r in d]
 def f_lighter(sym, a, b):       # sym = the market id
-    d = get(f"https://mainnet.zklighter.elliot.ai/api/v1/candlesticks?market_id={sym}&resolution=1h&start_timestamp={a}&end_timestamp={b - 1}&count_back=100")
+    d = get(f"https://mainnet.zklighter.elliot.ai/api/v1/candles?market_id={sym}&resolution=1h&start_timestamp={a}&end_timestamp={b - 1}&count_back=100")
     rows = d.get("candlesticks") or d.get("c") or []
     out = []
     for r in rows:
