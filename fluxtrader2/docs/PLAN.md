@@ -1528,7 +1528,7 @@ names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common att
 
 *Said about this block: read by Claude on the laptop from the serve host's pulled files; the calibration ran once from the committed script; "≈ a third" and "the tables stand" rest on one weekend of 25 names. NOT done: OKX's cost beside this weekend (EP1 — his word); the next three paper weekends (Saturdays 2027-01-02, 01-09, 01-16); nothing of F6's archive was asked for.*
 
-**Decision ES (2026-12-28, written 18:22 UTC by `date -u`) — R129 is READ: the weeknight fade does not work; the overnight move went ON (the fade's gross −33.6 and −60.4 bps a position on 40 nights, t −2.1 and −2.5). Its second half — 40 later nights — was not read and is closed by R129's own Licenses line to anyone but Vadim. OPEN — one word: "register" (R130 as drafted in §8) or "close".**
+**Decision ES (2026-12-28, written 18:22 UTC by `date -u`) — R129 is READ: the weeknight fade does not work; the overnight move went ON (the fade's gross −33.6 and −60.4 bps a position on 40 nights, t −2.1 and −2.5). Its second half — 40 later nights — was not read and is closed by R129's own Licenses line to anyone but Vadim. DECIDED 2026-12-28 21:48 UTC (`date -u`): Vadim's "register". R130 REGISTERED as drafted (the heading alone changed); then the code, the planted tests, ONE read of half C.**
 
 The question in plain words: R129 was built to read its second half only if the fade cleared the first. It did not; the first half leaned the other way. **The second half is still a clean, unread sample of 40 nights and ≈ 395 positions a book. Is it used once to ask the opposite question — do the names that moved most overnight keep going through the day, enough to pay a taker — or is it left closed?**
 
@@ -21546,7 +21546,7 @@ Described, no gate (E only): the fee at 4.0 a side −49.4 / −76.7; the unhedg
 
 *Said about the read (2026-12-28): coded, checked and read by Claude in one session. The check's MDE for C was not computed — it needs C's labels; the registration's Validity (3) ("the MDE of each book and half") and its Bar ("C's labels are NOT computed") pull against each other there, and the stricter was kept. Funding uses R109's `(entry, exit]`: a stamp exactly at an exit bar's close (book B's 20:00 UTC) is charged. The two funding-hole positions and the three dividend cells were dropped on funding STAMPS alone, before any label existed. The registered heading was committed with two stray backslashes around "register" (faa8155) and corrected in the code's commit — typography only.*
 
-### R130 — DRAFT (written 2026-12-28 18:22 UTC, decision ES; NOT registered — no code, half C's labels uncomputed; his word "register" registers it as drafted): the overnight move CONTINUES — R129's rule with the side turned round, ONCE, on R129's unread half C
+### R130 — REGISTERED 2026-12-28 21:48 UTC (`date -u`) on Vadim's "register" (the question put to him: register R130 as drafted and read the unread second half once, or close), as drafted 18:22 UTC (decision ES; commit 63de4d2), not a character of the block changed — before any code of the read, half C's labels uncomputed; his word is also the block's AMENDMENT of R129's "no other … side" for half C, once: the overnight move CONTINUES — R129's rule with the side turned round, ONCE, on R129's unread half C
 
 ```
  Question:      R129 asked whether a name's overnight move beyond its neighbours comes back in the morning; on its first
