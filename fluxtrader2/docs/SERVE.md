@@ -213,6 +213,34 @@ PLAN P8 decision DF1 (2026-11-28): no documented free source serves a coin's cir
   `sudo systemd-run --unit ft2-supplyyear --uid=$(id -u) --gid=$(id -g) -p MemoryMax=400M -p Nice=19 -p WorkingDirectory=$HOME/fluxtrader2 -p Environment="PYTHONPATH=$HOME/fluxtrader2 PYTHONUNBUFFERED=1" -p StandardOutput=append:$HOME/fluxtrader2/output/logs/supplyyear.log -p StandardError=append:$HOME/fluxtrader2/output/logs/supplyyear.log $HOME/ft2-venv/bin/python -m ft2 supply year`
   Check: `systemctl is-active ft2-supplyyear; tail -3 ~/fluxtrader2/output/logs/supplyyear.log`. Its files come with `vm.sh serve-pull-supply`.
 
+## Hyperliquid's `xyz` order books on the weekend sessions (`ft2-hlbook`) — a seventh job, UNREAD files
+
+PLAN P8 decision EQ (Vadim's "recorder", 2026-12-28): the stock perpetuals' weekend fade may fit a second, larger book on Hyperliquid's
+`xyz` markets, and what an order costs there cannot be had later — the venue's only published book history is in a requester-pays
+bucket whose docs do not say these markets are in it. So this job records their books through the paper job's own weekend window.
+**No order, no key: the venue's public `info` call. The files are opened by NO code until a registration or a decision of Vadim's
+names the root** (`UNREAD.txt` sits in it). Code: `ft2/hlbook.py` (its header is the specification; it parses nothing of an answer);
+tests: `tests/test_p8_hlbook.py`; the frozen list: `ft2/hl_xyz_names_20261228.csv` (27 markets — SPY and QQQ have none there).
+
+- **Unit:** `ft2-hlbook.timer` → `ft2-hlbook.service`; the paper job's evenings (`OnCalendar=Sun,Mon *-*-* 17:10:00 America/New_York`,
+  `OnBootSec=3min`); `Type=simple`, `Restart=on-failure`, `Nice=10`, `MemoryMax=400M`; runs `~/ft2-venv/bin/python -m ft2.hlbook run`.
+  Outside a session it logs `no session now` and exits. The window is `wkpaper.session`'s (T1 − 30 min … the exit bar's close + 10 min).
+- **One sweep every 30 s:** each market asked twice (`l2Book` as it stands — 20 levels a side — and at 4 significant figures), 54 calls,
+  one keep-alive connection; a failed call is counted and skipped; HTTP 429 silences the job for a minute (the venue allows this
+  address 1,200 weight a minute; a sweep is 108).
+- **Files:** `data/raw/external/hl_xyz_book_live/book_<saturday YYYYMMDD>.tsv.gz` — a line: the instant the request was sent (ms),
+  the market, 0 or 4, the answer's bytes; `output/hlbook/poll_log.csv` (a row a sweep), `output/hlbook/runs.log`.
+- **Health:** `vm.sh serve-status` — the `hlbook (EQ)` line: weekends, the last one's sweeps (449–450 a plain session), answers ok
+  (54 a sweep), failed, the median and the longest sweep in seconds (must stay under 30), the file's size; the service `inactive`
+  between sessions. **A missed sweep or weekend is gone.**
+- **Backup:** `vm.sh serve-pull-hlbook` (rsync, never deletes on the host) — the laptop's copy is as unread as the host's.
+- **After a code change to `ft2/hlbook.py`:** `vm.sh serve-install` (it never restarts this service), then off-session
+  `vm.sh serve-ssh 'cd ~/fluxtrader2 && PYTHONPATH=. ~/ft2-venv/bin/python -m ft2.hlbook rehearse'` — three sweeps into a temporary
+  folder, counted, timed, deleted (it refuses inside a session).
+- **Reinstall on a new host:** `vm.sh setup`, `vm.sh serve-install`; copy the last `serve-pull-hlbook` back into the same two folders.
+- **The calendar** is the paper job's (`tradfi.closures`; its holiday list ends 2027-03-26 — see that section's last lines).
+- **Stop:** `vm.sh serve-ssh 'sudo systemctl disable --now ft2-hlbook.timer'` (in a session also `sudo systemctl stop ft2-hlbook.service`).
+
 ## The weekend book on paper and the depth recorder (`ft2-wkpaper`) — a sixth job on this host, independent of the others
 
 PLAN P8 decision EI1 (Vadim's "EI1", 2026-12-24): after R124 (the US stock perpetuals' weekend fade, confirmed early on 14 unseen

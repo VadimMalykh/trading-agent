@@ -28,6 +28,7 @@
 #   ./fluxtrader2/scripts/vm.sh serve-pull-liq  # rsync the all-names liquidation files + hourly log from the host (decision CX2)
 #   ./fluxtrader2/scripts/vm.sh serve-pull-supply  # rsync the daily supply files + their log from the host (decision DF1)
 #   ./fluxtrader2/scripts/vm.sh serve-pull-wkpaper  # rsync the weekend paper book + the depth files from the host (decision EI1)
+#   ./fluxtrader2/scripts/vm.sh serve-pull-hlbook   # rsync Hyperliquid's xyz book files (unread backup) + the sweep log (decision EQ)
 #   ./fluxtrader2/scripts/vm.sh serve-ssh [cmd] # shell on the host
 #
 # Env: FT2_VM (default fluxtrader2-work), FT2_SERVE_VM (fluxtrader2-serve), GCP_PROJECT (fluxtrader), GCP_ZONE (me-central1-b).
@@ -116,7 +117,7 @@ case "$cmd" in
     gssh "cd ~/$REMOTE_DIR && source ~/ft2-venv/bin/activate && PYTHONPATH=. python -m ft2 serve $*" ;;
   serve-status)
     use_serve
-    gssh "cd ~/$REMOTE_DIR && source ~/ft2-venv/bin/activate && PYTHONPATH=. python -m ft2 serve status | head -1; systemctl list-timers 'ft2-*' --no-pager | head -7; tail -3 output/serve/runs.log 2>/dev/null; echo \"cexlive (R96): \$(tail -1 output/cexflow_live/fetch_log.csv 2>/dev/null)\"; echo \"quotes (CW2): \$(systemctl is-active ft2-quotes.service) | last hour \$(tail -1 output/quotes_live/poll_log.csv 2>/dev/null) | newest file (KB) \$(ls -s data/raw/external/binance_quotes_live/ 2>/dev/null | tail -1) | all \$(du -sh data/raw/external/binance_quotes_live 2>/dev/null | cut -f1)\"; echo \"supply (DF1): \$(tail -2 output/supply_live/fetch_log.csv 2>/dev/null | tr '\n' ' ') | all \$(du -sh data/raw/external/supply_live 2>/dev/null | cut -f1)\"; echo \"wkpaper (EI1): \$(python -m ft2 wkpaper status 2>&1 | tail -1) | service \$(systemctl is-active ft2-wkpaper.service) | \$(tail -1 output/wkpaper/runs.log 2>/dev/null | cut -c1-160) | all \$(du -sh data/raw/external/binance_depth_live 2>/dev/null | cut -f1)\"; echo \"liq (CX2): \$(systemctl is-active ft2-liq.service) | last hour \$(tail -1 output/liq_live/recv_log.csv 2>/dev/null) | all \$(du -sh data/raw/external/binance_liq_live 2>/dev/null | cut -f1)\"; df -h / | tail -1" ;;
+    gssh "cd ~/$REMOTE_DIR && source ~/ft2-venv/bin/activate && PYTHONPATH=. python -m ft2 serve status | head -1; systemctl list-timers 'ft2-*' --no-pager | head -8; tail -3 output/serve/runs.log 2>/dev/null; echo \"cexlive (R96): \$(tail -1 output/cexflow_live/fetch_log.csv 2>/dev/null)\"; echo \"quotes (CW2): \$(systemctl is-active ft2-quotes.service) | last hour \$(tail -1 output/quotes_live/poll_log.csv 2>/dev/null) | newest file (KB) \$(ls -s data/raw/external/binance_quotes_live/ 2>/dev/null | tail -1) | all \$(du -sh data/raw/external/binance_quotes_live 2>/dev/null | cut -f1)\"; echo \"supply (DF1): \$(tail -2 output/supply_live/fetch_log.csv 2>/dev/null | tr '\n' ' ') | all \$(du -sh data/raw/external/supply_live 2>/dev/null | cut -f1)\"; echo \"wkpaper (EI1): \$(python -m ft2 wkpaper status 2>&1 | tail -1) | service \$(systemctl is-active ft2-wkpaper.service) | \$(tail -1 output/wkpaper/runs.log 2>/dev/null | cut -c1-160) | all \$(du -sh data/raw/external/binance_depth_live 2>/dev/null | cut -f1)\"; echo \"hlbook (EQ): \$(python -m ft2.hlbook status 2>&1 | tail -1) | service \$(systemctl is-active ft2-hlbook.service) | \$(tail -1 output/hlbook/runs.log 2>/dev/null | cut -c1-140) | all \$(du -sh data/raw/external/hl_xyz_book_live 2>/dev/null | cut -f1)\"; echo \"liq (CX2): \$(systemctl is-active ft2-liq.service) | last hour \$(tail -1 output/liq_live/recv_log.csv 2>/dev/null) | all \$(du -sh data/raw/external/binance_liq_live 2>/dev/null | cut -f1)\"; df -h / | tail -1" ;;
   serve-pull)
     use_serve; ensure_ssh_alias
     mkdir -p "$ROOT/fluxtrader2/output/serve"
@@ -152,6 +153,12 @@ case "$cmd" in
     gssh "mkdir -p ~/$REMOTE_DIR/data/raw/external/binance_depth_live ~/$REMOTE_DIR/output/wkpaper"
     rsync -az "$SSH_HOST:$REMOTE_DIR/data/raw/external/binance_depth_live/" "$ROOT/fluxtrader2/data/raw/external/binance_depth_live/"
     rsync -az "$SSH_HOST:$REMOTE_DIR/output/wkpaper/" "$ROOT/fluxtrader2/output/wkpaper/" && echo "pulled the weekend paper book and the depth files" >&2 ;;
+  serve-pull-hlbook)   # Hyperliquid's xyz book files (decision EQ; UNREAD — a backup, opened by no script) and the sweep log → the laptop; never deletes on the host
+    use_serve; ensure_ssh_alias
+    mkdir -p "$ROOT/fluxtrader2/data/raw/external/hl_xyz_book_live" "$ROOT/fluxtrader2/output/hlbook"
+    gssh "mkdir -p ~/$REMOTE_DIR/data/raw/external/hl_xyz_book_live ~/$REMOTE_DIR/output/hlbook"
+    rsync -az "$SSH_HOST:$REMOTE_DIR/data/raw/external/hl_xyz_book_live/" "$ROOT/fluxtrader2/data/raw/external/hl_xyz_book_live/"
+    rsync -az "$SSH_HOST:$REMOTE_DIR/output/hlbook/" "$ROOT/fluxtrader2/output/hlbook/" && echo "pulled Hyperliquid's book files (unread) and the sweep log" >&2 ;;
   serve-ssh)
     use_serve
     if [[ $# -eq 0 ]]; then gcloud compute ssh --zone "$ZONE" --project "$PROJECT" "$VM"; else gssh "$@"; fi ;;

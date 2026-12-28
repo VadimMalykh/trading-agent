@@ -13,6 +13,8 @@
 #   ft2-wkpaper Sunday and Monday 17:10 New York   python -m ft2 wkpaper run   the weekend book on PAPER + the order book's depth (PLAN P8 decision EI1):
 #               exits at once unless a US reopening is 50 minutes away; then ≈ 4 h: depth sweeps every 30 s → data/raw/external/binance_depth_live/,
 #               the decision at T1 + 8 s and the mark → output/wkpaper/ (ft2/wkpaper.py; no order, no key)
+#   ft2-hlbook  Sunday and Monday 17:10 New York   python -m ft2.hlbook run   Hyperliquid's xyz order books through the same weekend window (PLAN P8
+#               decision EQ): 27 markets × 2 answers every 30 s → data/raw/external/hl_xyz_book_live/ — UNREAD until Vadim names the root (ft2/hlbook.py)
 #
 # AccuracySec=1s: systemd's default timer accuracy is one minute, which would make every decision late.
 # Persistent=true: a run missed while the host was down fires at boot (decide then records the bars as `late`, mark catches up).
@@ -136,8 +138,39 @@ AccuracySec=1s
 [Install]
 WantedBy=timers.target
 EOF
+# ft2-hlbook: Hyperliquid's xyz order books through the paper job's weekend window (PLAN P8 decision EQ) — the same evenings, its own
+# service: the paper job is not touched and neither waits for the other. This script never restarts the service.
+sudo tee /etc/systemd/system/ft2-hlbook.service >/dev/null <<EOF
+[Unit]
+Description=fluxtrader2 serve: Hyperliquid xyz order books on the weekend sessions, unread (decision EQ)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=$U
+WorkingDirectory=$WD
+Environment=PYTHONPATH=$WD PYTHONUNBUFFERED=1
+ExecStart=$PY -m ft2.hlbook run
+Restart=on-failure
+RestartSec=20
+Nice=10
+MemoryMax=400M
+EOF
+sudo tee /etc/systemd/system/ft2-hlbook.timer >/dev/null <<EOF
+[Unit]
+Description=fluxtrader2 serve: Hyperliquid xyz order books, Sunday and Monday 17:10 New York (timer)
+
+[Timer]
+OnCalendar=Sun,Mon *-*-* 17:10:00 America/New_York
+OnBootSec=3min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now ft2-decide.timer ft2-mark.timer ft2-check.timer ft2-cexlive.timer ft2-supply.timer ft2-wkpaper.timer
+sudo systemctl enable --now ft2-decide.timer ft2-mark.timer ft2-check.timer ft2-cexlive.timer ft2-supply.timer ft2-wkpaper.timer ft2-hlbook.timer
 systemctl list-timers 'ft2-*' --no-pager
 # restart, not only enable: a code change to quotes_live.py takes effect (the gap is one or two polls)
 sudo systemctl enable ft2-quotes.service
