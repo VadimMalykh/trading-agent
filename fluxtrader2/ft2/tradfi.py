@@ -4110,14 +4110,17 @@ def wn_price(c: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame) -> pd.Data
     return c
 
 
-def wn_sides(c: pd.DataFrame, b: str, x: np.ndarray | None = None) -> np.ndarray:
-    """R109's `sides` per night on the book's own x; then a position with a funding hole is out."""
+def wn_sides(c: pd.DataFrame, b: str, x: np.ndarray | None = None, turn: float = 1.0) -> np.ndarray:
+    """R109's `sides` per night on the book's own x; then a position with a funding hole is out. `turn` (added for R130: −1.0 turns
+    the side round — BUY the k highest x, SELL the k lowest; 1.0 = R129's fade, every R129 call)."""
     s = sides(c[f"x{b}"].to_numpy() if x is None else x, c.saturday.to_numpy())
+    if turn != 1.0:
+        s = np.where(s != 0, turn * s, 0.0)
     s[~c[f"fok{b}"].to_numpy()] = 0.0
     return s
 
 
-def wn_stats(c: pd.DataFrame, b: str, order: list, draws: int = DRAWS, seed: int = SEED129, mde_only: bool = False) -> dict:
+def wn_stats(c: pd.DataFrame, b: str, order: list, draws: int = DRAWS, seed: int = SEED129, mde_only: bool = False, turn: float = 1.0) -> dict:
     """One book's registered numbers on one half — R109's `stats` with the book's own x and the funding mask. The MDE comes FIRST, from
     the shuffle alone (the labels' spread; the real x is not used); `mde_only` stops there."""
     rng = np.random.default_rng(seed)
@@ -4128,7 +4131,7 @@ def wn_stats(c: pd.DataFrame, b: str, order: list, draws: int = DRAWS, seed: int
         xs = x.copy()
         for i in idx.values():
             xs[i] = x[rng.permutation(i)]
-        d = book(c, b, wn_sides(c, b, xs))
+        d = book(c, b, wn_sides(c, b, xs, turn))
         if d["on"].any():
             dg[j], dn[j], ds_[j] = d["gross"].mean(), d["net"].mean(), _tw(d["net"], d["week"])[1]
     out = {"book": b, "draws": draws, "null_sd_gross": float(np.nanstd(dg, ddof=1)), "null_mean_gross": float(np.nanmean(dg)), "null_mean_net": float(np.nanmean(dn)),
@@ -4137,7 +4140,7 @@ def wn_stats(c: pd.DataFrame, b: str, order: list, draws: int = DRAWS, seed: int
           f"the shuffle's sd of the gross mean {out['null_sd_gross']:.1f}", flush=True)
     if mde_only:
         return out
-    k = book(c, b, wn_sides(c, b))
+    k = book(c, b, wn_sides(c, b, turn=turn))
     wm, wse, nw = _tw(k["net"], k["week"])
     half = {w: (0 if i < len(order) / 2 else 1) for i, w in enumerate(order)}
     hv = np.array([half[w] for w in k["week"]])
@@ -4237,10 +4240,10 @@ def wncheck() -> None:
     print(f"\n{REG129} check (no return read; E's MDE from shuffles alone): {'PASS' if rep['pass'] else 'NOT PASSED — nothing is spent'}", flush=True)
 
 
-def _wn_rows(c: pd.DataFrame, b: str) -> dict:
+def _wn_rows(c: pd.DataFrame, b: str, turn: float = 1.0) -> dict:
     """The Described line on a half that has been read — no gate."""
     from scipy.stats import spearmanr
-    s = wn_sides(c, b)
+    s = wn_sides(c, b, turn=turn)
     on = s != 0
     k = book(c, b, s)
     lev = c.symbol.isin(LEV129).to_numpy()
@@ -4318,3 +4321,100 @@ def wnread() -> None:
 
 
 ACTIONS["wncheck"], ACTIONS["wnread"] = wncheck, wnread
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------
+# R130 (PLAN §8, registered 2026-12-28 21:48 UTC; decision ES) — R129's rule with the side TURNED ROUND, once, on R129's unread half C.
+#   - Vadim's word on R130's text sets R129's "no other … side" aside for half C alone, once. Half E is SPENT: no label of an E night is
+#     computed here (E's bars enter only as the ten weekdays behind the betas of C's first nights, as they did in R129's check).
+#   - The side is ONE parameter (`turn`) of `wn_sides` / `wn_stats` / `_wn_rows`; its default is R129's, so R129's calls are unchanged.
+#   - Validity (2) runs BEFORE any mean: the cells, the nights and each book's positions must equal R129's label-free check for C and the
+#     registration's own numbers (1,103 cells on 40 nights; 395 positions a book). A mismatch voids: nothing is written, nothing spent.
+#   - The bar: a book CONFIRMS at net > 0, p <= 0.025 (the shuffle, one-sided, THIS sign), t_d >= 2.0 and a positive gross in both halves
+#     of C's nights; UNDER THE BAR: the gross passes p <= 0.025 and the net <= 0; otherwise NOT DETECTABLE.
+REG130 = "R130"
+R130 = OUT / "r130"
+TURN130 = -1.0
+SEED130 = 130
+T_130, P_130 = 2.0, 0.025
+PLAN130 = {"cells": 1103, "nights": 40, "positions_A": 395, "positions_B": 395}       # the registration's Validity (2), from R129's check
+
+
+def _reg130() -> str:
+    import os
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG130}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (R130 / "read.json").exists():
+        raise SystemExit(f"{REG130} is READ — {R130 / 'read.json'} exists; it is read once")
+    if not any(ln.startswith(f"### {REG130} — REGISTERED") for ln in PLAN_MD.read_text().splitlines()):
+        raise SystemExit(f"{REG130}: {PLAN_MD} carries no '### {REG130} — REGISTERED' heading — a draft is not coded against or read")
+    return commit
+
+
+def verdict130(s: dict) -> str:
+    if s["M_net"] > 0 and s["p_net"] <= P_130 and s["t_w"] >= T_130 and s["half1_gross"] > 0 and s["half2_gross"] > 0:
+        return "CONFIRMS"
+    if s["p_gross"] <= P_130 and s["M_net"] <= 0:
+        return "UNDER THE BAR"
+    return "NOT DETECTABLE"
+
+
+def wcread() -> None:
+    """R130, ONCE: half C alone, both books, the side turned round. → output/tradfi/r130/."""
+    commit = _reg130()
+    chk = R129 / "check.json"
+    if not chk.exists() or not json.loads(chk.read_text()).get("pass"):
+        raise SystemExit(f"{REG130}: no passed label-free check of R129 at {chk} — validity (2) compares C's cells with it")
+    ck = json.loads(chk.read_text())
+    want = ck["halves"]["C"]
+    exp = {"cells": want["cells_on_entering_nights"], "nights": want["nights_that_enter (n >= 10)"], **{f"positions_{b}": want[f"book_{b}"]["positions"] for b in BOOKS129}}
+    if PLAN130 is not None and exp != PLAN130:
+        raise SystemExit(f"{REG130}: VOID before M — the check at {chk} says {exp} for half C, the registration {PLAN130} (validity (2))")
+    nights = wn_nights()
+    nc = nights[nights.half == "C"].reset_index(drop=True)
+    nm, perp, fund, cal = wn_frames()
+    assert perp.open_time.max() < END and fund.ts.max() < END                                    # validity (3): nothing of F6
+    print(f"{REG130}: commit {commit}; R129's check of {ck['checked_at']} (commit {ck['commit']}); half C alone, the side turned round (BUY the highest x, SELL the lowest); "
+          f"bars {len(perp):,} to {perp.open_time.max()}", flush=True)
+    c, dropped = wn_cells(wn_plan(nm, nc), perp, cal, fund, labels=True)
+    c = wn_price(c, cost_rows(perp), fund)
+    c = c[c.groupby("night").symbol.transform("size") >= MIN_N].reset_index(drop=True)
+    assert set(c.half) == {"C"} and c.t0.min() >= SPLIT129 and (c.txB + BAR <= END).all()
+    order = sorted(c.night.unique())
+    got = {"cells": int(len(c)), "nights": int(len(order)), **{f"positions_{b}": int((wn_sides(c, b, turn=TURN130) != 0).sum()) for b in BOOKS129}}
+    print(f"validity (2), before any mean — the cells against the check: {got} against {exp}", flush=True)
+    if got != exp:
+        raise SystemExit(f"{REG130}: VOID before M — half C's cells {got} are not the check's {exp} (validity (2)); nothing is written, nothing is spent")
+    R130.mkdir(parents=True, exist_ok=True)
+    print(f"half C: cells that enter {len(c)} on {len(order)} nights ({order[0]} … {order[-1]}), {c.symbol.nunique()} names; beta median {c.beta.median():.2f}; "
+          f"a leg's cost row median {float((c.legsA / 2).median()):.1f} bps; the MDE, before M:", flush=True)
+    res, described = {}, {}
+    for b in BOOKS129:
+        s = wn_stats(c, b, order, seed=SEED130, turn=TURN130)
+        s["verdict"] = verdict130(s)
+        res[b] = s
+        print(f"  half C book {b}, turned — **{s['verdict']}**: net of all {s['M_net']:+.1f} bps a position (fee only {s['M_fee']:+.1f}, gross {s['M_gross']:+.1f}) on {s['positions']} positions, "
+              f"{s['nights']} nights; t_d {s['t_w']:+.2f} (se {s['se_d']:.1f}); shuffle: net u {s['u_net']:+.2f} p {s['p_net']:.4f}, gross u {s['u_gross']:+.2f} p {s['p_gross']:.4f}; "
+              f"halves gross {s['half1_gross']:+.1f} / {s['half2_gross']:+.1f}", flush=True)
+    for b in BOOKS129:
+        d = _wn_rows(c, b, TURN130)
+        k = book(c, b, wn_sides(c, b))                                                           # the registered R129 side on C: this book's mirror
+        wm, wse, _ = _tw(k["net"], k["week"])
+        d["the_fade_on_C (R129's side, the mirror)"] = {"positions": int(k["on"].sum()), "M_gross": round(float(k["gross"].mean()), 1), "M_net": round(float(k["net"].mean()), 1),
+                                                        "t_d": round(wm / wse, 2) if wse and wse > 0 else None}
+        described[b] = d
+        c[f"side{b}"] = wn_sides(c, b, turn=TURN130)
+    c.to_parquet(R130 / "c_cells.parquet", index=False)
+    rank = {"CONFIRMS": 2, "UNDER THE BAR": 1, "NOT DETECTABLE": 0}
+    line = max((res[b]["verdict"] for b in BOOKS129), key=lambda v: rank[v])
+    rec = {"registration": REG130, "read_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "turn": TURN130, "seed": SEED130,
+           "check_of_R129": {"checked_at": ck["checked_at"], "commit": ck["commit"]}, "validity_2": {"cells": got, "check": exp},
+           "dropped": pd.Series([d["why"] for d in dropped]).value_counts().to_dict() if dropped else {},
+           "C": {"books": res, "cells": int(len(c)), "nights": [str(n) for n in order], "described": described}, "verdict": line}
+    (R130 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REG130} READ — the line: **{line}**")
+    print("described (no gate):", json.dumps(described, indent=1, default=str))
+
+
+ACTIONS["wcread"] = wcread

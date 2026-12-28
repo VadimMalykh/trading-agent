@@ -1,6 +1,8 @@
 """R129 (ft2/tradfi.py, `wncheck | wnread`): R109's rule on the US stock perpetuals' weeknights before F6 — the night calendar against
 a hand list, the feature's cut at T1 (book A) and at the open (book B), the rule and the funding mask, the dividend line, the shuffle,
-a planted comeback that clears and confirms and none that does not, and C locked behind E's line — on planted bars."""
+a planted comeback that clears and confirms and none that does not, and C locked behind E's line — on planted bars. And R130 (`wcread`):
+the same rule with the side turned round on half C alone — the mirror, a planted continuation that confirms, a planted comeback that does
+not, the void before any mean on a cell mismatch, the guards."""
 import json
 from datetime import date
 
@@ -232,3 +234,111 @@ def test_the_guards(monkeypatch, tmp_path):
         tf.wnread()
     assert tf.verdict129c({"M_net": 5.0, "t_w": 1.7, "p_net": 0.04}) == "CONFIRMED" and tf.verdict129c({"M_net": 5.0, "t_w": 1.6, "p_net": 0.01}) == "NOT CONFIRMED"
     assert tf.verdict129c({"M_net": -1.0, "t_w": 3.0, "p_net": 0.0}) == "NOT CONFIRMED" and tf.verdict129c({"M_net": 5.0, "t_w": 3.0, "p_net": 0.06}) == "NOT CONFIRMED"
+
+
+# ----- R130 (`wcread`): R129's rule with the side turned round, once, on R129's unread half C -----
+
+@pytest.fixture(scope="module")
+def world_on():
+    return planted(-0.6)                                                                         # the night's own move goes ON after the entry
+
+
+def wire130(monkeypatch, tmp_path, world):
+    """R129's planted wiring, its label-free check run, then R130's heading and folder; the registration's counts taken from that check."""
+    calls = wire(monkeypatch, tmp_path, world)
+    tf.wncheck()
+    tf.PLAN_MD.write_text("### R129 — READ ONCE (planted). REGISTERED (planted)\n### R130 — REGISTERED 2026-12-28 (a planted heading)\n")
+    monkeypatch.setattr(tf, "R130", tmp_path / "r130")
+    cc = json.loads((tmp_path / "r129" / "check.json").read_text())["halves"]["C"]
+    plan = {"cells": cc["cells_on_entering_nights"], "nights": cc["nights_that_enter (n >= 10)"], "positions_A": cc["book_A"]["positions"], "positions_B": cc["book_B"]["positions"]}
+    monkeypatch.setattr(tf, "PLAN130", plan)
+    return calls, plan
+
+
+def test_the_turned_side_is_the_fades_mirror(world_back):
+    nm, perp, fund, nights = world_back
+    cal = tf.closures("EQUITY", date(2025, 12, 1), tf.END.date())
+    n = nights[nights.day == date(2026, 7, 7)]
+    plan = tf.wn_plan(nm, n)
+    legs = perp.assign(day=perp.open_time.dt.normalize())[["symbol", "day"]].drop_duplicates().assign(leg=1.3)
+    c = tf.wn_price(tf.wn_cells(plan, perp, cal, fund, labels=True)[0], legs, fund)
+    for b in "AB":
+        fade, on = tf.wn_sides(c, b), tf.wn_sides(c, b, turn=tf.TURN130)
+        assert np.array_equal(on, -fade) and (on == 1).sum() == (on == -1).sum() == 2
+        assert set(c.symbol[on == 1]) == set(c.sort_values(f"x{b}").symbol.iloc[-2:]) and set(c.symbol[on == -1]) == set(c.sort_values(f"x{b}").symbol.iloc[:2])   # BUY the highest x
+        kf, ko = tf.book(c, b, fade), tf.book(c, b, on)
+        assert np.allclose(ko["gross"], -kf["gross"]) and np.allclose(ko["net"] + kf["net"], -2 * (2 * tf.FEE_BPS + 2.6 + tf.HEDGE_BPS))        # the costs do not turn; the funding does
+    top = c.sort_values("xA").symbol.iloc[-1]
+    f2 = fund[~((fund.symbol == top) & (fund.ts == ts("2026-07-08 12:00")))]                     # a funding hole in (A)'s hold of the highest x: out under either side
+    c2 = tf.wn_price(tf.wn_cells(plan, perp, cal, f2, labels=True)[0], legs, f2)
+    s2 = tf.wn_sides(c2, "A", turn=tf.TURN130)
+    assert s2[(c2.symbol == top).to_numpy()][0] == 0 and (s2 == 1).sum() == 1 and (s2 == -1).sum() == 2
+
+
+def test_a_planted_continuation_confirms_under_the_turned_side(world_on, monkeypatch, tmp_path, capsys):
+    calls, plan = wire130(monkeypatch, tmp_path, world_on)
+    n_check = len(calls)
+    capsys.readouterr()                                                                          # the check's own lines are not the read's
+    assert plan["nights"] == 9 and plan["cells"] == 108 and plan["positions_A"] == plan["positions_B"] == 36
+    tf.wcread()
+    rec = json.loads((tmp_path / "r130" / "read.json").read_text())
+    a = rec["C"]["books"]["A"]
+    assert rec["verdict"] == "CONFIRMS" and a["verdict"] == "CONFIRMS" and a["M_gross"] > 30 and a["M_net"] > 0 and a["t_w"] >= 2.0 and a["p_net"] <= 0.025
+    assert a["positions"] == 36 and a["nights"] == 9 and rec["validity_2"]["cells"] == rec["validity_2"]["check"] == plan and rec["turn"] == -1.0
+    mirror = rec["C"]["described"]["A"]["the_fade_on_C (R129's side, the mirror)"]
+    assert np.isclose(mirror["M_gross"], -a["M_gross"], atol=0.06) and mirror["M_net"] < 0 and mirror["positions"] == 36
+    cc = pd.read_parquet(tmp_path / "r130" / "c_cells.parquet")
+    assert set(cc.half) == {"C"} and cc.night.min() == "2026-07-01" and (cc.sideA != 0).sum() == 36
+    assert cc[cc.sideA == 1].xA.mean() > 0 > cc[cc.sideA == -1].xA.mean()                         # long the names that rose overnight
+    assert calls[n_check:] == [None]                                                             # ONE frame, the whole of it; no E frame is cut for a label
+    assert not (tmp_path / "r129" / "read.json").exists() and not (tmp_path / "r129" / "e_cells.parquet").exists()      # nothing of R129's is written
+    out = capsys.readouterr().out
+    assert out.index("validity (2), before any mean") < out.index("MDE (2.8") < out.index("net of all")
+    with pytest.raises(SystemExit, match="R130 is READ"):
+        tf.wcread()
+    (tmp_path / "r129" / "read.json").write_text("{}")                                           # R129's own refusal still holds
+    with pytest.raises(SystemExit, match="R129 is READ"):
+        tf.wnread()
+
+
+def test_a_planted_comeback_does_not_confirm_under_the_turned_side(world_back, monkeypatch, tmp_path):
+    wire130(monkeypatch, tmp_path, world_back)
+    tf.wcread()
+    rec = json.loads((tmp_path / "r130" / "read.json").read_text())
+    assert rec["verdict"] == "NOT DETECTABLE"
+    for b in "AB":
+        s = rec["C"]["books"][b]
+        assert s["verdict"] == "NOT DETECTABLE" and s["M_net"] < 0 and s["p_net"] > 0.9
+    assert rec["C"]["described"]["A"]["the_fade_on_C (R129's side, the mirror)"]["M_gross"] > 30
+
+
+def test_the_turned_read_voids_before_any_mean_and_its_guards(world_none, monkeypatch, tmp_path, capsys):
+    calls, plan = wire130(monkeypatch, tmp_path, world_none)
+    capsys.readouterr()
+    monkeypatch.setattr(tf, "PLAN130", {**plan, "cells": plan["cells"] + 1})                     # the registration's count is not the check's
+    with pytest.raises(SystemExit, match="VOID before M"):
+        tf.wcread()
+    monkeypatch.setattr(tf, "PLAN130", None)
+    chk = tmp_path / "r129" / "check.json"
+    ck = json.loads(chk.read_text())
+    ck["halves"]["C"]["book_B"]["positions"] += 1                                               # the cells are not the check's
+    chk.write_text(json.dumps(ck))
+    with pytest.raises(SystemExit, match="VOID before M"):
+        tf.wcread()
+    out = capsys.readouterr().out
+    assert "net of all" not in out and "MDE" not in out and not (tmp_path / "r130").exists()     # voided before the shuffle and before any mean
+    ck["pass"] = False
+    chk.write_text(json.dumps(ck))
+    with pytest.raises(SystemExit, match="no passed label-free check of R129"):
+        tf.wcread()
+    tf.PLAN_MD.write_text("### R130 — DRAFT (not registered)\n")
+    with pytest.raises(SystemExit, match="no '### R130 — REGISTERED' heading"):
+        tf.wcread()
+    monkeypatch.delenv("FT2_COMMIT", raising=False)
+    with pytest.raises(SystemExit, match="FT2_COMMIT"):
+        tf.wcread()
+    ok = {"M_net": 5.0, "p_net": 0.02, "t_w": 2.1, "half1_gross": 1.0, "half2_gross": 1.0, "p_gross": 0.01}
+    assert tf.verdict130(ok) == "CONFIRMS"
+    assert tf.verdict130({**ok, "t_w": 1.9}) == tf.verdict130({**ok, "p_net": 0.03}) == tf.verdict130({**ok, "half2_gross": -0.1}) == "NOT DETECTABLE"      # a confirmation's 1.645 is not enough
+    assert tf.verdict130({**ok, "M_net": -1.0}) == "UNDER THE BAR" and tf.verdict130({**ok, "M_net": -1.0, "p_gross": 0.2}) == "NOT DETECTABLE"
+    assert tf.PLAN130 is None and tf.T_130 == 2.0 and tf.P_130 == 0.025 and tf.TURN130 == -1.0
