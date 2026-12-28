@@ -21432,7 +21432,7 @@ The bar was: the gross > 0 with its weekend t ≥ 2.0 and its shuffle p ≤ 0.05
 
 *Said about the draft (2026-12-28): written by Claude; nothing was fetched or coded for it; the count of 348 is `f6_plan`'s, no price behind it. The handoff of 12-25 named the twelve as "2026-12-26 … 2027-03-20" — a slip: the twelfth is 2027-03-13 (the exit bar of 03-20's closure falls after F6's end). His choices on the text: "register R128" / changes / "drop it"; inside it, validity (6)'s "10 of 12".*
 
-### R129 — REGISTERED 2026-12-28 17:49 UTC (`date -u`) on Vadim's "Yes, go" (the question put to him: "Shall I register R129 as drafted and run it this session …? The word is \"register\"."), as drafted 17:36 UTC (decision ER), not a character of the block changed — before any code of the read and before any weekday bar of these names was joined to a later bar: R109's rule on the US stock perpetuals' ordinary WEEKNIGHTS before F6 — the names that moved most overnight against their neighbours, faded into the morning; two halves, both in hand
+### R129 — REGISTERED 2026-12-28 17:49 UTC (`date -u`) on Vadim's "Yes, go" (the question put to him: "Shall I register R129 as drafted and run it this session …? The word is "register"."), as drafted 17:36 UTC (decision ER), not a character of the block changed — before any code of the read and before any weekday bar of these names was joined to a later bar: R109's rule on the US stock perpetuals' ordinary WEEKNIGHTS before F6 — the names that moved most overnight against their neighbours, faded into the morning; two halves, both in hand
 
 ```
  Question:      A US stock's own market shuts at 16:00 New York and opens at 09:30. In between its price is made by the thin

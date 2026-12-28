@@ -3945,3 +3945,376 @@ def limread() -> None:
 
 
 ACTIONS["limread"] = limread
+
+
+# ================================================================================================ R129 — the US stock perpetuals' WEEKNIGHTS before F6 (PLAN §8, registered 2026-12-28)
+# `ft2 tradfi wncheck | wnread`: R109's rule on an ordinary night — a US trading day d (Monday … Thursday) whose next day trades,
+# T0 = 16:00 New York on d, the open O = 09:30 on d + 1. Nothing above this line is edited: the beta (`beta_window`, `betas`), the rule
+# (`sides`), the book's arithmetic (`book`), the cost rows (`cost_rows`) and E's bar (`verdict`) are R109's own functions.
+#   - Two books, each with its own feature: (A) x at T1 = O − 2 h, in at the close of the bar that opens at T1, out at the close of the
+#     bar that opens at O + 1 h; (B) x at O, in at the close of the bar that opens at O, out at the close of the bar that opens at 15:55.
+#   - One cell set for both books: a beta, bars at T0, T1, O and both entries, both exit bars present, traded dollars in all four
+#     entry / exit bars, and no dividend adjustment (two funding stamps within a minute of each other) between T0 and the last exit.
+#   - A POSITION whose hold has a funding hole (`wn_fund_ok`) is out — after the ranking, in the real book and in every shuffle alike.
+#   - Half E (T0 before 2026-07-01) is read from a frame that ENDS with E's last exit bar; C's labels are computed only for a book that
+#     cleared E. `wncheck` is label-free except for E's MDE (the labels' spread under shuffled x — R109's own "before M" number); C's MDE
+#     needs C's labels and is printed only if C is read (the registration's Validity (3) and its Bar pull against each other there: the
+#     stricter one is kept).
+REG129 = "R129"
+R129 = OUT / "r129"
+SPLIT129 = pd.Timestamp("2026-07-01", tz="UTC")
+WN_FIRST = date(2026, 1, 28)                                     # the first listing day of the 29
+WN_CLOSE, WN_OPEN, WN_LAST = time(16, 0), time(9, 30), time(15, 55)
+WN_MARGIN = pd.Timedelta(hours=12)                               # the last exit bar closes this long before END (R109's margin)
+WN_TWIN = pd.Timedelta(minutes=1)                                # two funding stamps this close = the exchange's dividend settlement
+WN_TOL = pd.Timedelta(seconds=5)
+SEED129 = 129
+T_C129, P_C129 = 1.645, 0.05
+PLAN129 = {"nights": 80, "cells": 1805, "positions": 630, "E_nights": 40, "C_nights": 40}      # decision ER's count (onboard dates, no bar)
+LEV129 = ("SOXLUSDT", "SOXSUSDT", "KORUUSDT")                    # the leveraged funds the record names (DK (clxxix)); described only
+BOOKS129 = ("A", "B")
+
+
+def _reg129() -> str:
+    import os
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG129}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (R129 / "read.json").exists():
+        raise SystemExit(f"{REG129} is READ — {R129 / 'read.json'} exists; it is read once")
+    if not any(ln.startswith(f"### {REG129} — REGISTERED") for ln in PLAN_MD.read_text().splitlines()):
+        raise SystemExit(f"{REG129}: {PLAN_MD} carries no '### {REG129} — REGISTERED' heading — a draft is not coded against or read")
+    return commit
+
+
+def wn_nights(end: pd.Timestamp = END) -> pd.DataFrame:
+    """The Folds line, no price: one row a night — day (d), t0, open, each book's T1 / entry bar / exit bar (their OPEN times), the half."""
+    days = _open_days(US_HOLIDAYS, WN_FIRST, end.date())
+    rows = []
+    for a, b in zip(days, days[1:]):
+        if (b - a).days != 1:                                      # a weekend or a holiday lies between: not a night
+            continue
+        t0, o, last = _utc(a, WN_CLOSE, NY), _utc(b, WN_OPEN, NY), _utc(b, WN_LAST, NY)
+        if last + BAR + WN_MARGIN > end:
+            continue
+        rows.append({"day": a, "night": str(a), "t0": t0, "open": o, "t1A": o - LEAD, "teA": o - LEAD, "txA": o + EXIT_A, "t1B": o, "teB": o, "txB": last,
+                     "half": "E" if t0 < SPLIT129 else "C"})
+    return pd.DataFrame(rows)
+
+
+def wn_plan(nm: pd.DataFrame, nights: pd.DataFrame) -> pd.DataFrame:
+    """Every (name, night) with the name trading a full day before T0 (R109's line); the beta's ten weekdays cut further in `wn_cells`."""
+    out = []
+    for r in nm.itertuples():
+        n = nights[nights.t0 >= r.onboard + pd.Timedelta(days=1)].copy()
+        n["symbol"] = r.symbol
+        out.append(n)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def wn_dividend(idx: pd.DatetimeIndex, a: pd.Timestamp, z: pd.Timestamp) -> bool:
+    """Two funding stamps within a minute of each other in (a, z]: the exchange's special settlement on an ex-dividend evening."""
+    i = idx[(idx > a) & (idx <= z)]
+    return len(i) > 1 and bool(((i[1:] - i[:-1]) <= WN_TWIN).any())
+
+
+def wn_fund_ok(idx: pd.DatetimeIndex, a: pd.Timestamp, z: pd.Timestamp) -> bool:
+    """No funding hole around the hold (a, z]: the name's interval = the median step of its last eight stamps at or before a (steps under
+    half an hour — a dividend's twin — apart); a stamp within one interval before a; every stamp due by that interval inside (a, z] is there."""
+    b = idx[idx <= a]
+    if len(b) < 3:
+        return False
+    d = np.asarray((b[-8:][1:] - b[-8:][:-1]).total_seconds())
+    d = d[d >= 1800]
+    if not len(d):
+        return False
+    step = pd.Timedelta(seconds=float(np.median(d)))
+    if a - b[-1] > step + WN_TOL:
+        return False
+    due = b[-1] + step
+    while due <= z:
+        if due > a and not ((idx >= due - WN_TOL) & (idx <= due + WN_TOL)).any():
+            return False
+        due += step
+    return True
+
+
+def wn_cells(plan: pd.DataFrame, perp: pd.DataFrame, cal: pd.DataFrame, fund: pd.DataFrame, labels: bool = True) -> tuple[pd.DataFrame, list]:
+    """Per (name, night) that ENTERS: beta, each book's m (T0 → its T1), g (the others' mean), x = m − beta·g, and — with `labels`, read
+    only there — the hedged move entry → exit, h<book> (bps, unsigned), with its unhedged part r<book>. Without `labels` no exit PRICE is
+    looked up (the exit bar's presence and dollars come from the volume column). Also returns what did not enter, with the reason."""
+    P = {k: g.set_index("open_time").close.sort_index() for k, g in perp.groupby("symbol")}
+    V = {k: g.set_index("open_time").quote_volume.sort_index() for k, g in perp.groupby("symbol")}
+    F = {k: pd.DatetimeIndex(g.ts.sort_values()) for k, g in fund.groupby("symbol")}
+    hr = hourly(perp)
+    out, dropped = [], []
+    for night, w in plan.groupby("night", sort=True):
+        n0 = w.iloc[0]
+        bt = betas(beta_window(hr, cal, n0.t0), list(w.symbol))
+        rows = []
+        for s in w.symbol:
+            p, v = P.get(s), V.get(s)
+            if p is None or s not in bt:
+                dropped.append({"symbol": s, "night": night, "why": "no beta"})
+                continue
+            f = F.get(s)
+            if f is not None and wn_dividend(f, n0.t0, n0.txB + BAR):
+                dropped.append({"symbol": s, "night": night, "why": "dividend adjustment"})
+                continue
+            r = {"symbol": s, "night": night, "saturday": night, "day": n0.day, "half": n0.half, "beta": bt[s], "t0": n0.t0,
+                 "p0": _at(p, n0.t0), "p1A": _at(p, n0.t1A), "p1B": _at(p, n0.t1B)}
+            for b in BOOKS129:
+                te, tx = n0[f"te{b}"], n0[f"tx{b}"]
+                r.update({f"te{b}": te, f"tx{b}": tx, f"pe{b}": _bar_close(p, te), f"ve{b}": _bar_close(v, te), f"vx{b}": _bar_close(v, tx)})
+                if labels:
+                    r[f"px{b}"] = _bar_close(p, tx)
+            need = ["p0", "p1A", "p1B"] + [f"{k}{b}" for b in BOOKS129 for k in (("pe", "ve", "vx", "px") if labels else ("pe", "ve", "vx"))]
+            if all(np.isfinite(r[k]) and r[k] > 0 for k in need):
+                rows.append(r)
+            else:
+                dropped.append({"symbol": s, "night": night, "why": "a bar missing or untraded"})
+        c = pd.DataFrame(rows)
+        if c.empty:
+            continue
+        n = len(c)
+        for b in BOOKS129:
+            c[f"m{b}"] = np.log(c[f"p1{b}"] / c.p0) * 1e4
+            c[f"g{b}"] = (c[f"m{b}"].sum() - c[f"m{b}"]) / (n - 1) if n > 1 else np.nan
+            c[f"x{b}"] = c[f"m{b}"] - c.beta * c[f"g{b}"]
+            if labels:
+                c[f"r{b}"] = np.log(c[f"px{b}"] / c[f"pe{b}"]) * 1e4
+                c[f"h{b}"] = c[f"r{b}"] - c.beta * ((c[f"r{b}"].sum() - c[f"r{b}"]) / (n - 1) if n > 1 else np.nan)
+        c["n"] = n
+        out.append(c)
+    return (pd.concat(out, ignore_index=True) if out else pd.DataFrame()), dropped
+
+
+def wn_price(c: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame) -> pd.DataFrame:
+    """Per cell and book: the two legs' half-spread + impact (R109's rows of the entry's and the exit's UTC day; a day without one takes
+    the name's median, counted in nocost<book>), the funding settled inside the hold in bps of a LONG's cost, and fok<book> — no funding
+    hole around the hold. A name without funding rows has fok False: its positions are out, never priced at zero."""
+    L = legs.set_index(["symbol", "day"]).leg
+    med = legs.groupby("symbol").leg.median()
+    F = {k: g.set_index("ts").rate.sort_index() for k, g in fund.groupby("symbol")}
+    c = c.copy()
+    for b in BOOKS129:
+        leg, fnd, fok, miss = [], [], [], []
+        for s, a, z in zip(c.symbol, c[f"te{b}"] + BAR, c[f"tx{b}"] + BAR):
+            keys = [(s, t.normalize()) for t in (a, z)]
+            miss.append(sum(k not in L.index for k in keys))
+            leg.append(sum(float(L[k]) if k in L.index else float(med.get(s, np.nan)) for k in keys))
+            f = F.get(s)
+            fnd.append(float(f[(f.index > a) & (f.index <= z)].sum()) * 1e4 if f is not None else np.nan)
+            fok.append(bool(f is not None and wn_fund_ok(f.index, a, z)))
+        c[f"legs{b}"], c[f"fund{b}"], c[f"fok{b}"], c[f"nocost{b}"] = leg, fnd, fok, miss
+    return c
+
+
+def wn_sides(c: pd.DataFrame, b: str, x: np.ndarray | None = None) -> np.ndarray:
+    """R109's `sides` per night on the book's own x; then a position with a funding hole is out."""
+    s = sides(c[f"x{b}"].to_numpy() if x is None else x, c.saturday.to_numpy())
+    s[~c[f"fok{b}"].to_numpy()] = 0.0
+    return s
+
+
+def wn_stats(c: pd.DataFrame, b: str, order: list, draws: int = DRAWS, seed: int = SEED129, mde_only: bool = False) -> dict:
+    """One book's registered numbers on one half — R109's `stats` with the book's own x and the funding mask. The MDE comes FIRST, from
+    the shuffle alone (the labels' spread; the real x is not used); `mde_only` stops there."""
+    rng = np.random.default_rng(seed)
+    x, wk = c[f"x{b}"].to_numpy(), c.saturday.to_numpy()
+    idx = {w: np.flatnonzero(wk == w) for w in np.unique(wk)}
+    dg, dn, ds_ = np.full(draws, np.nan), np.full(draws, np.nan), np.full(draws, np.nan)
+    for j in range(draws):
+        xs = x.copy()
+        for i in idx.values():
+            xs[i] = x[rng.permutation(i)]
+        d = book(c, b, wn_sides(c, b, xs))
+        if d["on"].any():
+            dg[j], dn[j], ds_[j] = d["gross"].mean(), d["net"].mean(), _tw(d["net"], d["week"])[1]
+    out = {"book": b, "draws": draws, "null_sd_gross": float(np.nanstd(dg, ddof=1)), "null_mean_gross": float(np.nanmean(dg)), "null_mean_net": float(np.nanmean(dn)),
+           "mde": 2.8 * float(np.nanmedian(ds_))}
+    print(f"  book {b}: MDE (2.8 × the night standard error of the net mean, the median over {draws} shuffles — no real x) = {out['mde']:.1f} bps a position; "
+          f"the shuffle's sd of the gross mean {out['null_sd_gross']:.1f}", flush=True)
+    if mde_only:
+        return out
+    k = book(c, b, wn_sides(c, b))
+    wm, wse, nw = _tw(k["net"], k["week"])
+    half = {w: (0 if i < len(order) / 2 else 1) for i, w in enumerate(order)}
+    hv = np.array([half[w] for w in k["week"]])
+    out.update({"positions": int(k["on"].sum()), "nights": nw, "M_gross": float(k["gross"].mean()), "M_fee": float(k["fee"].mean()), "M_net": float(k["net"].mean()),
+                "night_mean_net": wm, "se_d": wse, "t_w": wm / wse if wse and wse > 0 else np.nan,
+                "u_net": float((k["net"].mean() - np.nanmean(dn)) / np.nanstd(dn, ddof=1)), "p_net": float((dn >= k["net"].mean()).mean()),
+                "u_gross": float((k["gross"].mean() - np.nanmean(dg)) / np.nanstd(dg, ddof=1)), "p_gross": float((dg >= k["gross"].mean()).mean()),
+                "half1_gross": float(k["gross"][hv == 0].mean()) if (hv == 0).any() else np.nan,
+                "half2_gross": float(k["gross"][hv == 1].mean()) if (hv == 1).any() else np.nan})
+    return out
+
+
+def verdict129c(s: dict) -> str:
+    return "CONFIRMED" if s["M_net"] > 0 and s["t_w"] >= T_C129 and s["p_net"] <= P_C129 else "NOT CONFIRMED"
+
+
+def wn_frames(cut: pd.Timestamp | None = None) -> tuple:
+    """The 29 names, R109's own inputs: the 5m bars, the funding rows, the weekend calendar for the betas' open hours. `cut`: nothing
+    that opens after it (bars) or is stamped after its bar's close (funding) is kept — E's run ends with E's last exit bar."""
+    nm = names()
+    nm = nm[nm.utype == "EQUITY"].reset_index(drop=True)
+    perp = _load_perp(list(nm.symbol))
+    fund = pd.read_parquet(FUNDING, columns=["symbol", "ts", "rate"])
+    fund = fund[fund.symbol.astype(str).isin(set(nm.symbol)) & (fund.ts < END)].assign(symbol=lambda d: d.symbol.astype(str))
+    if cut is not None:
+        perp, fund = perp[perp.open_time <= cut].reset_index(drop=True), fund[fund.ts <= cut + BAR].reset_index(drop=True)
+        assert perp.open_time.max() <= cut
+    return nm, perp, fund, closures("EQUITY", date(2025, 12, 1), END.date())
+
+
+def wn_counts(c: pd.DataFrame) -> dict:
+    """Label-free counts on priced cells (no label column is touched): a half's nights, cells and, per book, the positions, the holes,
+    the cost rows and the entry / exit bars' dollars beside the order."""
+    out = {}
+    for h, ch in c.groupby("half"):
+        ch = ch.reset_index(drop=True)
+        size = ch.groupby("night").size()
+        row = {"nights_with_cells": int(len(size)), "nights_that_enter (n >= 10)": int((size >= MIN_N).sum()), "cells": int(len(ch)),
+               "cells_on_entering_nights": int(size[size >= MIN_N].sum()), "names": int(ch.symbol.nunique()),
+               "n_a_night_min_median_max": [int(size.min()), float(size.median()), int(size.max())], "first_night": str(size.index.min()), "last_night": str(size.index.max())}
+        for b in BOOKS129:
+            raw = sides(ch[f"x{b}"].to_numpy(), ch.saturday.to_numpy())
+            s = wn_sides(ch, b)
+            pos, hole = ch[s != 0], ch[(raw != 0) & (s == 0)]
+            de, dx = pos[f"ve{b}"].to_numpy(), pos[f"vx{b}"].to_numpy()
+            row[f"book_{b}"] = {"positions": int(len(pos)), "nights": int(pos.night.nunique()), "positions_a_night_mean": round(len(pos) / max(pos.night.nunique(), 1), 2),
+                                "positions_out_for_a_funding_hole": [f"{r.symbol} {r.night}" for r in hole.itertuples()],
+                                "legs_on_the_names_median_cost_row": int(pos[f"nocost{b}"].sum()),
+                                "leg_bps_median_p90": [round(float((pos[f"legs{b}"] / 2).median()), 2), round(float((pos[f"legs{b}"] / 2).quantile(0.9)), 2)] if len(pos) else None,
+                                "entry_bar_usdt_median_p10": [round(float(np.median(de))), round(float(np.quantile(de, 0.1)))] if len(pos) else None,
+                                "exit_bar_usdt_median_p10": [round(float(np.median(dx))), round(float(np.quantile(dx, 0.1)))] if len(pos) else None,
+                                "share_of_entry_bars_under_the_order": round(float((de < NOTIONAL).mean()), 4) if len(pos) else None,
+                                "share_of_exit_bars_under_the_order": round(float((dx < NOTIONAL).mean()), 4) if len(pos) else None}
+        out[h] = row
+    return out
+
+
+def wncheck() -> None:
+    """R129's Validity (3): the label-free check, read by a person before the read. Both halves' cells are built WITHOUT labels (no exit
+    price is looked up); then E's MDE alone, from E's labels under shuffled x on a frame that ends with E's last exit bar. It may be run
+    again; it writes no return and no mean."""
+    commit = _reg129()
+    R129.mkdir(parents=True, exist_ok=True)
+    nights = wn_nights()
+    nm, perp, fund, cal = wn_frames()
+    plan = wn_plan(nm, nights)
+    ext = perp.groupby("symbol").open_time.agg(["min", "max", "size"])
+    fx = fund.groupby("symbol").ts.agg(["min", "max", "size"])
+    print(f"{REG129} check: commit {commit}; {len(nm)} names; nights {len(nights)} ({nights.day.min()} … {nights.day.max()}; E {int((nights.half == 'E').sum())}, "
+          f"C {int((nights.half == 'C').sum())}); plan rows {len(plan)}; bars {len(perp):,} to {perp.open_time.max()}; funding rows {len(fund):,}", flush=True)
+    c, dropped = wn_cells(plan, perp, cal, fund, labels=False)
+    assert not ({f"{k}{b}" for k in ("px", "r", "h") for b in BOOKS129} & set(c.columns))                # no label in the frame
+    legs = cost_rows(perp)
+    c = wn_price(c, legs, fund)
+    why = pd.Series([d["why"] for d in dropped]).value_counts().to_dict() if dropped else {}
+    rep = {"registration": REG129, "checked_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "plan": PLAN129,
+           "names": int(len(nm)), "names_with_bars": int(perp.symbol.nunique()), "names_without_bars": sorted(set(nm.symbol) - set(perp.symbol)),
+           "first_bar_latest_name": str(ext["min"].max()), "last_bar_min_max": [str(ext["max"].min()), str(ext["max"].max())],
+           "names_with_funding_rows": int(fund.symbol.nunique()), "names_without_funding_rows": sorted(set(nm.symbol) - set(fund.symbol)),
+           "funding_last_stamp_min": str(fx["max"].min()) if len(fx) else None,
+           "plan_rows_that_do_not_enter": why, "dividend_adjusted_cells": [f"{d['symbol']} {d['night']}" for d in dropped if d["why"] == "dividend adjustment"],
+           "cost_rows": int(len(legs)), "halves": wn_counts(c)}
+    tot = sum(v["nights_that_enter (n >= 10)"] for v in rep["halves"].values())
+    rep["entering_against_the_plan"] = {"nights": [tot, PLAN129["nights"]], "cells_on_entering_nights": [sum(v["cells_on_entering_nights"] for v in rep["halves"].values()), PLAN129["cells"]]}
+    # E's MDE: E's labels alone, a frame that ends with E's last exit bar
+    ne = nights[nights.half == "E"]
+    cut = ne.txB.max()
+    nm_e, perp_e, fund_e, _ = wn_frames(cut)
+    ce, _ = wn_cells(plan[plan.half == "E"], perp_e, cal, fund_e, labels=True)
+    ce = wn_price(ce, cost_rows(perp_e), fund_e)
+    ce = ce[ce.groupby("night").symbol.transform("size") >= MIN_N].reset_index(drop=True)
+    print("E's MDE — the labels' spread under shuffled x, before any mean:", flush=True)
+    rep["mde_E"] = {b: {k: round(v, 2) for k, v in wn_stats(ce, b, sorted(ce.night.unique()), mde_only=True).items() if k in ("mde", "null_sd_gross")} for b in BOOKS129}
+    rep["pass"] = bool(not rep["names_without_bars"] and not rep["names_without_funding_rows"] and all(v[f"book_{b}"]["positions"] > 0 for v in rep["halves"].values() for b in BOOKS129))
+    (R129 / "check.json").write_text(json.dumps(rep, indent=1, default=str))
+    print("the label-free counts:\n" + json.dumps(rep, indent=1, default=str))
+    print(f"\n{REG129} check (no return read; E's MDE from shuffles alone): {'PASS' if rep['pass'] else 'NOT PASSED — nothing is spent'}", flush=True)
+
+
+def _wn_rows(c: pd.DataFrame, b: str) -> dict:
+    """The Described line on a half that has been read — no gate."""
+    from scipy.stats import spearmanr
+    s = wn_sides(c, b)
+    on = s != 0
+    k = book(c, b, s)
+    lev = c.symbol.isin(LEV129).to_numpy()
+    dol = c[f"ve{b}"].to_numpy()
+    hi = dol >= np.nanmedian(dol[on])
+
+    def gross(m):
+        m = m & on
+        return {"positions": int(m.sum()), "M_gross": round(float((s[m] * c[f"h{b}"].to_numpy()[m]).mean()), 1) if m.any() else None}
+
+    d = {"net_at_a_fee_of_4.0_a_side": round(float(k["net"].mean() + 2 * (FEE_BPS - 4.0)), 1),
+         "unhedged_label_gross": round(float((s[on] * c[f"r{b}"].to_numpy()[on]).mean()), 1),
+         "leveraged_funds (SOXL, SOXS, KORU)": gross(lev), "the_other_names": gross(~lev),
+         "entry_bars_with_more_dollars": gross(hi), "with_fewer": gross(~hi),
+         "by_month_gross": {m: gross((c.night.str[:7] == m).to_numpy()) for m in sorted(c.night.str[:7].unique())},
+         "rank_corr_x_h": round(float(spearmanr(c[f"x{b}"], c[f"h{b}"]).statistic), 4)}
+    if b == "A":                                                   # the part of (A)'s move made before 09:30 and after it
+        pre = np.log(c.p1B / c.peA).to_numpy() * 1e4
+        d["gross_unhedged_before_0930"], d["gross_unhedged_after_0930"] = round(float((s[on] * pre[on]).mean()), 1), round(float((s[on] * (c.rA.to_numpy() - pre)[on]).mean()), 1)
+    return d
+
+
+def _wn_half(half: str, nights: pd.DataFrame, books: tuple) -> tuple[dict, pd.DataFrame]:
+    """One half's read: its own frame (E's ends with E's last exit bar), the cells with labels, the pricing, the registered numbers."""
+    cut = nights[nights.half == "E"].txB.max() if half == "E" else None
+    nm, perp, fund, cal = wn_frames(cut)
+    plan = wn_plan(nm, nights[nights.half == half])
+    c, dropped = wn_cells(plan, perp, cal, fund, labels=True)
+    c = wn_price(c, cost_rows(perp), fund)
+    c = c[c.groupby("night").symbol.transform("size") >= MIN_N].reset_index(drop=True)
+    assert set(c.half) == {half} and (half != "E" or c.txB.max() <= cut)
+    order = sorted(c.night.unique())
+    print(f"half {half}: cells that enter {len(c)} on {len(order)} nights ({order[0]} … {order[-1]}), {c.symbol.nunique()} names; beta median {c.beta.median():.2f}; "
+          f"a leg's cost row median {float((c.legsA / 2).median()):.1f} bps; the MDE, before M:", flush=True)
+    res = {}
+    for b in books:
+        s = wn_stats(c, b, order)
+        s["verdict"] = verdict(s) if half == "E" else verdict129c(s)
+        res[b] = s
+        print(f"  half {half} book {b} — **{s['verdict']}**: net of all {s['M_net']:+.1f} bps a position (fee only {s['M_fee']:+.1f}, gross {s['M_gross']:+.1f}) on {s['positions']} positions, "
+              f"{s['nights']} nights; t_d {s['t_w']:+.2f} (se {s['se_d']:.1f}); shuffle: net u {s['u_net']:+.2f} p {s['p_net']:.4f}, gross u {s['u_gross']:+.2f} p {s['p_gross']:.4f}; "
+              f"halves gross {s['half1_gross']:+.1f} / {s['half2_gross']:+.1f}", flush=True)
+    for b in BOOKS129:
+        c[f"side{b}"] = wn_sides(c, b)
+    return {"books": res, "cells": int(len(c)), "nights": [str(n) for n in order], "described": {b: _wn_rows(c, b) for b in books}}, c
+
+
+def wnread() -> None:
+    """R129, ONCE: E's two books; then C — ONLY for a book that cleared E. → output/tradfi/r129/."""
+    commit = _reg129()
+    chk = R129 / "check.json"
+    if not chk.exists() or not json.loads(chk.read_text()).get("pass"):
+        raise SystemExit(f"{REG129}: no passed label-free check at {chk} — run `ft2 tradfi wncheck` and have it read first (validity (3))")
+    nights = wn_nights()
+    print(f"{REG129}: commit {commit}; the check of {json.loads(chk.read_text())['checked_at']} (commit {json.loads(chk.read_text())['commit']}); half E first", flush=True)
+    e, ce = _wn_half("E", nights, BOOKS129)
+    ce.to_parquet(R129 / "e_cells.parquet", index=False)
+    cleared = tuple(b for b in BOOKS129 if e["books"][b]["verdict"] == "CLEARS")
+    rec = {"registration": REG129, "read_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "E": e, "cleared_E": list(cleared)}
+    rank = {"CLEARS": 2, "UNDER THE BAR": 1, "NOT DETECTABLE": 0}
+    line = max((e["books"][b]["verdict"] for b in BOOKS129), key=lambda v: rank[v])
+    if cleared:
+        print(f"\nhalf C — read for the book(s) that cleared E: {', '.join(cleared)}", flush=True)
+        cc, cf = _wn_half("C", nights, cleared)
+        cf.to_parquet(R129 / "c_cells.parquet", index=False)
+        rec["C"] = cc
+        line = "CONFIRMED" if any(cc["books"][b]["verdict"] == "CONFIRMED" for b in cleared) else "CLEARS E, NOT CONFIRMED"
+    else:
+        rec["C"] = "NOT READ — no book cleared E; C's labels were not computed"
+        print("\nhalf C: NOT READ — no book cleared E; C's labels were not computed", flush=True)
+    rec["verdict"] = line
+    (R129 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REG129} READ — the line: **{line}**")
+    print("described (no gate):", json.dumps({"E": e["described"], **({"C": rec["C"]["described"]} if cleared else {})}, indent=1, default=str))
+
+
+ACTIONS["wncheck"], ACTIONS["wnread"] = wncheck, wnread
