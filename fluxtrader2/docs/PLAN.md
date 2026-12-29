@@ -1528,6 +1528,21 @@ names 0.17 mean correlation, the first eigenvalue 0.21 — one modest common att
 
 *Said about this block: read by Claude on the laptop from the serve host's pulled files; the calibration ran once from the committed script; "≈ a third" and "the tables stand" rest on one weekend of 25 names. NOT done: OKX's cost beside this weekend (EP1 — his word); the next three paper weekends (Saturdays 2027-01-02, 01-09, 01-16); nothing of F6's archive was asked for.*
 
+**Decision ET (2026-12-29, written 08:04 UTC by `date -u`) — Vadim's "yes, go" to "Shall I draft the 'asia' registration for your word?": the draft is written ("R131", §8), and pricing it before asking changed the advice. OPEN — one word: "close" (recommended) or "register".**
+
+The question in plain words: a US stock perpetual's own weekend move comes back when its market reopens (R109, confirmed by R124). The Korean and Hong Kong names have weekends too. Fourteen of them, and three holiday closures, lie in the part of F6 that has passed, their bars already in R121's own root. **Is the weekend rule read on them once, now?**
+
+- **(cccvi) The closing clauses, reread — one was missed yesterday.** Decision ER's "asia" line named R108's sentence alone. R124's Licenses line also says: "NO second early read: the twelve weekends still to come are R110's alone, and **no other name's F6 weekend is read before April.**" R127 named that clause when it read OKX's prices of the same names; a read of other names' weekends is exactly what it forbids. And R121's own: "Not asked by this block and not licensed by it: these names' weekends". The draft's SETS ASIDE line names all three; his word would be the yes to each.
+- **(cccvii) The count (`scripts/et_asia_weekend_count.py`: listing dates and the home holidays R121's check recorded — no bar, quote or funding row; run once before its commit; `output/tradfi/et_asia_weekend_count.json` md5 84e88497…).** Closures whose Friday (or pre-holiday) close is on or after 2026-09-17 and whose exit closed before 2026-12-22: **Korea 14 (11 weekends, 3 holiday closures; 7 names each → 2 positions), Hong Kong 15 (13 weekends, 2 holiday closures; 10 … 13 names → 4 positions) — 29 market-closures, all over the floor of five, 88 positions on 17 reopening dates (2026-09-21 … 12-21), 5.2 a date.**
+- **(cccviii) The arithmetic, with its source.** R121's read of these names' weeknights: a date's mean has an sd of 131 bps at 4.8 positions (its se 17.8 × √54). A Monday after 65 closed hours is not known to be as quiet as a weekday morning: 1 … 1.5 times that. On 17 dates the standard error is ≈ 32 … 48 and the smallest effect the read can see ≈ 89 … 133 bps. t ≥ 2 needs a net of ≈ +64 … +95 — and a 10,000 order paid 47 bps to cross these books twice (R121), so a gross of ≈ +111 … +142. **On record: +90.5 and +43.9 (the US weekends, R109 and R124), +46.4 (these names' weeknights). The read clears only if the Asian weekend's comeback is larger than any gross this project has measured.** The words it can reach: NOT DETECTABLE (likeliest), UNDER THE BAR (the shuffle sees a gross the costs eat). Prior of CLEARS: **one in ten — not the "one in six" of ER's line**, which was written before this arithmetic.
+- **(cccix) What even a CLEARS buys.** Five positions a closure: ≈ 50,000 USDT of positions a weekend on books that hold less than the order at the touch 99.5 % of the time. A paper line, not size. The honest gain is knowledge — whether the weekend comeback exists on a third set of names.
+- **"close" (recommended) — R131 stays a draft and nothing is read.** Nothing is forfeited: the bars stay in R121's root unread for a label, the two sentences stand, and April's session — F6 whole, ≈ 26 dates, a smallest visible effect of ≈ 72 … 108 — may ask it once with half again the sample. *Cost of closing:* none.
+- **"register" — R131 as drafted, then the same session:** the closure as a parameter of R121's night functions, planted tests, the suite (≈ 40 min), a label-free check read before the read, ONE read; ≈ 1.5 hours. *Consequence:* these 17 dates are spent on a read that most likely says NOT DETECTABLE, and two registered sentences are set aside for it.
+
+**Recommendation: "close".** The draft was worth writing — it is what showed the clause and the arithmetic — but a one-shot read whose smallest visible effect (≈ 89 … 133) is above every gross on record should not spend its sample, least of all against a sentence that says "before April". **Mode: "improve" stands; nothing unread remains in hand after yesterday's two reads — the next owed step is OKX's cost of the first paper weekend (on or after 2026-12-30), and a new sweep for the next line is his to ask ("brainstorm").**
+
+**Needed from Vadim (fluxtrader2): one word — "close" (recommended) or "register" (R131 as drafted).** Optional, unchanged: "seal the rest" by ≈ 2026-12-31; "push".
+
 **Decision ES (2026-12-28, written 18:22 UTC by `date -u`) — R129 is READ: the weeknight fade does not work; the overnight move went ON (the fade's gross −33.6 and −60.4 bps a position on 40 nights, t −2.1 and −2.5). Its second half — 40 later nights — was not read and is closed by R129's own Licenses line to anyone but Vadim. DECIDED 2026-12-28 21:48 UTC (`date -u`): Vadim's "register". R130 REGISTERED as drafted (the heading alone changed); then the code (cea6ac2; 11 planted tests, the suite 818 passed), ONE read of half C 22:37 UTC: NOT DETECTABLE in both books — the weeknights CLOSED WHOLE (the closing paragraph under this block).**
 
 The question in plain words: R129 was built to read its second half only if the fade cleared the first. It did not; the first half leaned the other way. **The second half is still a clean, unread sample of 40 nights and ≈ 395 positions a book. Is it used once to ask the opposite question — do the names that moved most overnight keep going through the day, enough to pay a taker — or is it left closed?**
@@ -21614,6 +21629,90 @@ Described, no gate: the fee at 4.0 a side −6.3 / −19.9; the unhedged label's
 **By the Licenses line:** "Anything else → the weeknights are CLOSED whole. In every case no further rule, side, clock, fifth, floor, beta, universe cut, size or cost on E's or C's cells." `ft2 tradfi wcread` refuses (read.json), as `wnread` does. E and C are both SPENT.
 
 *Said about the read (2026-12-28): coded and read by Claude in one session, on Vadim's "register". The shuffle's seed is 130 (the registration named none; R129's was 129). Validity (2) was checked against both the check's file and the registration's numbers, before the shuffle. The suite took 42 minutes this time (22 in the afternoon), nothing failing. One slip, of no consequence: a shell line of the test fix carried an empty host `python3` call (no code, nothing installed, nothing read) — the repository's rule is Docker only; every test and the patch itself ran in the image.*
+
+### R131 — DRAFT (written 2026-12-29 08:04 UTC, decision ET; NOT registered — no code, no move of any of these names over any closure computed; his word "register" registers it as drafted; decision ET recommends "close"): the Korean and Hong Kong stock perpetuals' WEEKENDS and holiday closures on the part of F6 that has passed — R121's book with the closure in the night's place, ONE read
+
+```
+ Question:      A Korean or Hong Kong stock's perpetual trades from Friday afternoon to Monday morning with its home market
+                shut. R109 found that a US name's own weekend move comes back at the reopening (confirmed, R124); R121
+                found the same on these names' ordinary nights before costs (+46 bps gross) and nothing after them. In
+                plain words: when one of these names has moved over a weekend by more than its neighbours, does the extra
+                come back in the three hours around Monday's home open — by more than the ≈ 47 bps a 10,000 order paid to
+                cross these books twice?
+ SETS ASIDE:    Vadim's word on THIS text is the explicit yes to each, named: (a) R108: "After this block: NOTHING further
+                on F6's cells or days, by anyone's word, before F6 is read." — for this one block; these names are in none
+                of F6's cells, lists, forecasts or books and no number of this block enters any of F6's sentences. (b)
+                R124's Licenses: "NO second early read: the twelve weekends still to come are R110's alone, and no other
+                name's F6 weekend is read before April." — for these names' closures that ended before 2026-12-22, once;
+                R110's weekends to come and every US name stay untouched. (c) R121's Licenses: "Not asked by this block and
+                not licensed by it: these names' weekends" — his word is the licence. NOT touched: R121's weeknights (SPENT
+                — no night Monday … Thursday enters, asserted), its half C, R110 and its amendments, R124's cells, the
+                paper book, F6's gates. After this block each sentence stands again, whole.
+ Hindsight:     HINDSIGHT-GENERATED. SEEN: R121's half E on these names' weeknights of the same months (gross +46.4, net
+                −0.9; Korea +85.5 and Hong Kong +23.2 gross; a position's costs 47.3; the gross made before the open's
+                minute; the later, quoted nights smaller and dearer) — the form, the floor of five, the missing hedge leg
+                and the cost in the Expectation line come from it. R109, R123, R124 (US weekends: the comeback) and R129,
+                R130 (US weeknights: nothing). The bars of these closures have lain in R121's root since 2026-12-23,
+                fetched for the weeknights; `cost_rows` read every day's bars for the cost proxy and the betas read
+                weekday hours. NOT computed by anyone: the move of any of these names over any closure, a return across a
+                Monday's open, any number joining the two.
+ Fold:          F6's passed part that is in R121's root. A CLOSURE of a market: from the close of a home trading day d to
+                the open of the next trading day, when a weekend or a holiday lies between (`n_closures`' definition;
+                R121's clocks — Korea 15:20 → 09:00 UTC+9, Hong Kong 16:00 → 09:30 UTC+8), with d's close at or after
+                2026-09-17 00:00 UTC and the exit bar closed by 2026-12-22 00:00 UTC. By decision ET's count: Korea 14
+                (11 weekends, 3 holiday closures), Hong Kong 15 (13, 2) — 29 market-closures on 17 reopening dates,
+                2026-09-21 … 12-21. An exploration; no confirmation half is registered.
+ Cells:         R121's Cells line with the closure in the night's place: the frozen list (md5 ade13403…), its named
+                exclusions and twins; a cell = a name × a closure of its market, entering with a beta, 5m bars at T0, T1,
+                the entry and the exit, and traded volume in the entry and the exit bar; a market's closure enters with
+                at least 5 cells. From listing dates: 88 positions (Korea 28, Hong Kong 60). No contract listed after
+                2026-12-22 can enter — the fold ends before it.
+ Feature:       R121's, unchanged: T0 = d's close; T1 = the reopening − 2 h; m = the name's log move T0 → T1; g = the mean m
+                of the OTHER cells of that market's closure; beta as R121's (20 home weekdays ending with d, at least 10
+                days and 20 paired hours, clipped to [−4, 4]); x = m − beta × g.
+ Rule:          R121's, unchanged: per market and closure with n ≥ 5 cells, k = ⌊n / 5⌋; SELL the k highest x, BUY the k
+                lowest; 10,000 USDT a position; in at the close of the 5m bar that opens at T1, out at the close of the bar
+                that opens at the reopening + 1 h. NO other leg.
+ Pricing:       R121's as amended (1 – 3), unchanged: a taker, 5 bps a side; a leg's half-spread from the recorder's quotes
+                stamped inside the bar where it holds them (from 2026-11-17), else — and for the impact throughout — the
+                proxy row; funding settled inside the hold; the funding clause by AMENDMENT 3 (the exchange's own
+                `fundingRate` call for a position that fails it — the ONLY thing fetched by this block).
+ Statistic:     R121's: M = the mean net-of-all return a position; t_n = the mean of the means by the reopening's UTC date
+                over their standard error; u and p from 2,000 draws with x shuffled within a market's closure, one-sided;
+                the MDE (2.8 × the date standard error, the median over the draws) printed BEFORE M.
+ Bar:           CLEARS: M > 0, p ≤ 0.05, t_n ≥ 2.0, and the gross mean positive in both halves of the dates. UNDER THE BAR:
+                the gross passes p ≤ 0.05 and M ≤ 0. Otherwise NOT DETECTABLE, the MDE beside it.
+ Described:     no gate: Korea and Hong Kong apart; the weekends and the holiday closures apart; before and from the
+                recorder's first day; the proxy cost throughout; the fee at 4.0 a side; R109's hedged label; the rank
+                correlation of x with the move; the share of legs whose bar traded less than the order.
+ Validity:      (0) the tree clean, the commit printed; (1) planted tests green — the closure calendar against decision
+                ET's list, no Monday … Thursday night among the cells (asserted), the feature's cut at T1, a planted
+                comeback that clears and none that does not; R121's own tests unchanged and `nread`'s refusal standing;
+                (2) the frame is R121's root cut at 2026-12-22 00:00 UTC (asserted on its last bar); nothing fetched but
+                the Pricing line's call; (3) a label-free check, read by a person BEFORE the read: the closures, cells and
+                positions against the count (29; 88), every entry and exit bar's dollars beside the order, the legs priced
+                from a quote and from the proxy, the positions failing the funding clause NAMED, then the MDE from the
+                shuffles alone. A market whose median entry bar trades less than the 10,000 order is a question for Vadim
+                before the read; (4) the rules text of 2026-12-22 (md5 e32b08f2…) stands for these days — the hours and the
+                closed-hours index as R121's check found them; (5) every position has a cost row or quotes at both bars; a
+                funding hole voids, it is never read as zero. A failure before M voids this block alone.
+ Ledger:        one row, (R131, F6 — the Korean and Hong Kong stock perpetuals' closures).
+ Expectation:   prior of CLEARS: one in ten. The noise, with its source: R121's half E — a date's mean has an sd of 131 bps
+                at 4.8 positions (17.8 × √54); here 5.2 a date on 17 dates, and a Monday after 65 closed hours is not known
+                to be as quiet as a weekday morning (1 … 1.5 times): a standard error of ≈ 32 … 48, an MDE of ≈ 89 … 133.
+                t ≥ 2 needs a net of ≈ +64 … +95 — at R121's 47 of costs a gross of ≈ +111 … +142. On record: +90.5 and
+                +43.9 (the US weekends), +46.4 (these names' weeknights). Likeliest word: NOT DETECTABLE; UNDER THE BAR if
+                the shuffle sees the gross.
+ Licenses:      CLEARS → a decision for Vadim: a paper line (no order — DH3-no stands) and ONE sentence on F6's closures
+                still to come, drafted for his word for April's session. Anything else → PARKED in §7, and F6's passed
+                Korean and Hong Kong closures are SPENT for this rule; whether the closures to come are asked in April is
+                then his decision there. In every case no other lead, exit, fifth, floor, beta, group, size, side or cost
+                on these cells, and no described row is a candidate.
+ Code:          to write after the word: the closure as a parameter of `n_nights` (its default R121's), `ft2 tradfi acheck
+                | aread` on R121's root → `output/tradfi/r131/`; planted tests; the full suite.
+```
+
+*Said about the draft (2026-12-29): written by Claude on Vadim's "yes, go" to drafting it. Nothing of these closures was computed; the count reads listing dates and holidays only. The draft's own arithmetic is the case against registering it now (decision ET): the smallest effect it can see is above every gross on record, and R124's sentence says "before April". His to strike if he registers: the holiday closures in the gate (weekends alone: 24 market-closures, 74 positions); the missing confirmation half.*
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
