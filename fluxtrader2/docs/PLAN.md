@@ -21757,7 +21757,7 @@ Described, no gate: the fee at 4.0 a side −6.3 / −19.9; the unhedged label's
 
 *Said about the draft (2026-12-29): written by Claude on Vadim's "yes, go" to drafting it. Nothing of these closures was computed; the count reads listing dates and holidays only. The draft's own arithmetic is the case against registering it now (decision ET): the smallest effect it can see is above every gross on record, and R124's sentence says "before April". His to strike if he registers: the holiday closures in the gate (weekends alone: 24 market-closures, 74 positions); the missing confirmation half.*
 
-### R133 — DRAFT (written 2026-12-31 13:04 UTC on Vadim's "hl", decision EU; NOT registered — no code, both sealed roots unopened; his word registers it. "R132" was the name kept for gold's draft, which the audit made unnecessary: it was never written)
+### R133 — REGISTERED 2026-12-31 17:40 UTC on Vadim's "register" (the question put to him: "register" (R133 as drafted) or "close"; told beside it that the word is read as "Hyperliquid not ruled out" and commits him to no wallet, key or order) — the text as drafted 2026-12-31 13:04 UTC (commit d434e08), not a character of the block changed; his word names both sealed roots for THIS block; before any code of it and before any file under either sealed root is opened (decision EU, P8 (cccxvii); read —). "R132" was the name kept for gold's draft, which the audit made unnecessary: it was never written
 
 ```
  Question:      The weekend fade pays on this exchange (R109, R124) and carried over to OKX's prices and book (R126, R127).
