@@ -29,6 +29,47 @@ def column_dropout(x: torch.Tensor, p: float, generator: torch.Generator | None 
     return x * keep.to(x.dtype)
 
 
+class StepMean:
+    """X32 (NEXT_TRAINING_PLAN §2 X32): the arithmetic mean of a model's parameters over the
+    optimiser steps it is shown, kept in float64 beside the model.
+
+    `update(model)` folds the model's current parameters in as one more step; `reset()`
+    starts again from nothing; `copy_to(model)` writes the mean into another model of the
+    same class (cast to its dtype) for scoring. Pure bookkeeping: it reads the parameters,
+    never writes to the model it averages, and draws no random number. Float64 because a
+    running mean over ~10^5–10^6 steps adds increments below float32's resolution.
+    Parameters only — the caller refuses a model with buffers (batch statistics would need
+    recalibrating under an average)."""
+
+    def __init__(self, model: nn.Module):
+        self.n = 0
+        self.mean = {
+            k: torch.zeros_like(p, dtype=torch.float64) for k, p in model.named_parameters()
+        }
+
+    def reset(self) -> None:
+        self.n = 0
+        for m in self.mean.values():
+            m.zero_()
+
+    @torch.no_grad()
+    def update(self, model: nn.Module) -> None:
+        self.n += 1
+        for k, p in model.named_parameters():
+            m = self.mean[k]
+            m.add_((p.detach().to(torch.float64) - m) / self.n)
+
+    @torch.no_grad()
+    def copy_to(self, model: nn.Module) -> None:
+        if self.n == 0:
+            raise ValueError("StepMean.copy_to: no step has been folded in")
+        params = dict(model.named_parameters())
+        if set(params) != set(self.mean):
+            raise ValueError("StepMean.copy_to: the target model's parameters differ")
+        for k, p in params.items():
+            p.copy_(self.mean[k].to(p.dtype))
+
+
 class SharedEncoderMultiHead(nn.Module):
     """
     Shared LSTM encoder with, per horizon:

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -31,6 +32,7 @@ except (RuntimeError, ValueError):  # e.g. platform without file_system strategy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import (
+    AVG_WEIGHTS,
     BATCH_SIZE,
     CAL_PENALTY_WEIGHT,
     CAL_TARGET,
@@ -109,7 +111,7 @@ from gate import (
     fixed_coverage_net_return,
     gate_metrics,
 )
-from models.multi_horizon import SharedEncoderMultiHead, column_dropout
+from models.multi_horizon import SharedEncoderMultiHead, StepMean, column_dropout
 
 
 def parse_args():
@@ -697,6 +699,20 @@ def main():
         print(f"Col dropout: COL_DROPOUT_P={COL_DROPOUT_P:g} (per-sample, whole-column, no rescale)")
     else:
         print("Col dropout: COL_DROPOUT_P=0 (off)")
+    # X32: two passive averaged copies of the weights (config.py; models.StepMean).
+    if AVG_WEIGHTS not in (0, 1):
+        raise SystemExit(f"AVG_WEIGHTS must be 0 or 1, got {AVG_WEIGHTS}")
+    if AVG_WEIGHTS and (BASKET or COL_DROPOUT_P > 0):
+        raise SystemExit("AVG_WEIGHTS=1 is registered on X8″'s recipe only — not with BASKET "
+                         "or COL_DROPOUT_P (NEXT_TRAINING_PLAN §2 X32)")
+    if AVG_WEIGHTS and abs(SEL_COVERAGE - 0.05) > 1e-12:
+        raise SystemExit(f"AVG_WEIGHTS=1 prints the cov-0.05 bound; SEL_COVERAGE is {SEL_COVERAGE}")
+    meta["avg_weights"] = bool(AVG_WEIGHTS)
+    if AVG_WEIGHTS:
+        print("Avg weights: AVG_WEIGHTS=1 (passive; avg1 = the epoch's step mean, avgc = the "
+              "running step mean from epoch 2; the raw weights train, select, save and stop)")
+    else:
+        print("Avg weights: AVG_WEIGHTS=0 (off)")
     print(f"OI join: OI_JOIN_AT_CLOSE={'1' if OI_JOIN_AT_CLOSE else '0'} "
           f"({'open interest as of the bar close' if OI_JOIN_AT_CLOSE else 'open interest as of the bar open — legacy'})")
     t_tr = bundle.times[tr_idx]
@@ -798,6 +814,22 @@ def main():
         pair_embed_dim=PAIR_EMBED_DIM,
     ).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    # X32: the two accumulators and the two scoring models. Built after the optimiser and
+    # touching no random stream (deepcopy and zeros draw nothing), so the raw run is the
+    # run the same seed gives with the knob off.
+    avg1 = avgc = avg1_model = avgc_model = None
+    if AVG_WEIGHTS:
+        if any(True for _ in model.buffers()):
+            raise SystemExit("AVG_WEIGHTS=1: the model has buffers (batch statistics?) — an "
+                             "averaged copy would need recalibrating; not registered")
+        avg1, avgc = StepMean(model), StepMean(model)
+        avg1_model, avgc_model = copy.deepcopy(model), copy.deepcopy(model)
+        for _m in (avg1_model, avgc_model):
+            _m.requires_grad_(False)
+            _m.eval()
+            for _sub in _m.modules():
+                if isinstance(_sub, nn.RNNBase):
+                    _sub.flatten_parameters()
     print(
         f"Directional head: {'ON' if DIRECTIONAL_HEAD else 'off'} "
         f"(aux up/down loss weight={DIR_LOSS_WEIGHT})"
@@ -883,6 +915,8 @@ def main():
 
     for epoch in range(1, args.epochs + 1):
         model.train()
+        if avg1 is not None:
+            avg1.reset()  # X32: avg1 is this epoch's own step mean
         tr_loss, tr_n = 0.0, 0
         tr_acc_sum = {h: 0.0 for h in horizon_keys}
 
@@ -912,6 +946,10 @@ def main():
                 )
             loss.backward()
             opt.step()
+            if avg1 is not None:  # X32: read-only on the raw weights
+                avg1.update(model)
+                if epoch >= 2:
+                    avgc.update(model)
             bs = xb.size(0)
             tr_loss += loss.item() * bs
             accs = multi_acc(logits, yb, horizon_keys)
@@ -930,6 +968,18 @@ def main():
         pdir_chunks = []
         pfwd_chunks = []  # primary-horizon realized forward return (cost-aware sel)
         pquant_chunks, pret_chunks = [], []  # primary-horizon quantiles + realized ret
+        # X32: the averaged copies are scored in THIS pass, batch by batch, beside the raw
+        # model — never in a pass of their own (a second iterator over a loader would draw
+        # from the random stream the next epoch's shuffle uses).
+        x32_arms = []
+        if avg1 is not None:
+            avg1.copy_to(avg1_model)
+            x32_arms.append({"tag": "avg1", "model": avg1_model, "steps": avg1.n,
+                             "loss": 0.0, "logits": [], "dir": []})
+            if epoch >= 2:
+                avgc.copy_to(avgc_model)
+                x32_arms.append({"tag": "avgc", "model": avgc_model, "steps": avgc.n,
+                                 "loss": 0.0, "logits": [], "dir": []})
         with torch.no_grad():
             for xb, yb in val_loader:
                 xb = xb.to(device)
@@ -951,6 +1001,12 @@ def main():
                 if quant is not None:
                     pquant_chunks.append(quant[primary_key].cpu())
                     pret_chunks.append(yb[f"ret_{primary_key}"].cpu())
+                for _arm in x32_arms:
+                    _al, _ad, _ = _arm["model"].forward_all(xb, pair_idx)
+                    _arm["loss"] += multi_loss(_al, yb, crits, horizon_keys).item() * bs
+                    _arm["logits"].append(_al[primary_key].cpu())
+                    if _ad is not None:
+                        _arm["dir"].append(_ad[primary_key].cpu())
 
         va_loss /= max(va_n, 1)
         va_acc = {h: va_acc_sum[h] / max(va_n, 1) for h in horizon_keys}
@@ -1064,6 +1120,29 @@ def main():
             f"sel@cov{SEL_COVERAGE:.2f} dir_acc={fc_dir:.3f} lb={fc_lb:.3f} "
             f"n_dir={fc_n} score={score:.4f}{net_str}{q_str}{cls_rate_str}"
         )
+        # X32: the raw weights and the averaged copies on the identical validation rows —
+        # the cov-0.05 Wilson lower bound to five decimals (the line above prints three)
+        # and the mean signed forward return of the top 2 % of bars, gross, in bps.
+        if avg1 is not None and plogits_chunks:
+            def _x32_line(tag, s_logits, extra=""):
+                _fc = fixed_coverage_metrics(s_logits, py, 0.05)
+                _g = fixed_coverage_net_return(s_logits, pfwd, 0.02, 0.0)
+                print(
+                    f"X32 {tag:<4} ep={epoch:02d}{extra} "
+                    f"wlb05={float(_fc.get('dir_acc_wilson_lb') or 0.0):.5f} "
+                    f"acc05={float(_fc.get('dir_acc') or 0.0):.5f} "
+                    f"n05={int(_fc.get('n_true_directional_gated') or 0)} "
+                    f"g02={float(_g.get('gross_per_trade') or 0.0) * 1e4:+.3f} "
+                    f"n02={int(_g.get('n_gated') or 0)}"
+                )
+            _x32_line("raw", score_logits)
+            for _arm in x32_arms:
+                if _arm["dir"]:
+                    _s = dir_logits_to_three_class(torch.cat(_arm["dir"], dim=0))
+                else:
+                    _s = torch.cat(_arm["logits"], dim=0)
+                _x32_line(_arm["tag"], _s,
+                          extra=f" steps={_arm['steps']} va={_arm['loss'] / max(va_n, 1):.4f}")
 
         if sel_score > best_score + 1e-6:
             best_score = sel_score

@@ -255,6 +255,17 @@ SPLIT_EMBARGO = int(os.environ.get("SPLIT_EMBARGO", "0"))
 # never see a mask; the model class is unchanged. 0 = today's loop exactly. Recorded in the
 # checkpoint meta as `col_dropout_p`; printed as the `Col dropout:` line.
 COL_DROPOUT_P = float(os.environ.get("COL_DROPOUT_P", "0"))
+# X32 (NEXT_TRAINING_PLAN §2 X32): two PASSIVE averaged copies of the weights, scored on
+# validation beside the raw weights at every epoch. `avg1` = the arithmetic mean of the
+# weights after every optimiser step of the current epoch (reset at each epoch's start);
+# `avgc` = the same mean over every step from the first step of epoch 2 on. The raw weights
+# train, are selected, saved and early-stopped exactly as with the knob off — the copies
+# never feed back, are scored in the SAME validation pass (no extra pass over a loader, so
+# no extra draw from the random stream), and are not saved. The definitions are the
+# registration's and are constants, not knobs. 0 = today's loop exactly. Recorded in the
+# checkpoint meta as `avg_weights`; printed as the `Avg weights:` line and, per epoch, the
+# `X32 raw` / `X32 avg1` / `X32 avgc` lines.
+AVG_WEIGHTS = int(os.environ.get("AVG_WEIGHTS", "0"))
 # X28 (NEXT_TRAINING_PLAN §2 X28): a market-level model. BASKET=1 trains on ONE series —
 # at each bar the equal-weight mean, over the member pairs, of their per-pair z-scored
 # columns, z-scored once more on the basket's training bars — against ONE label, the fixed
