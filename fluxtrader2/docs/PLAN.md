@@ -1563,6 +1563,10 @@ The options:
 
 *Said about this paragraph (2026-12-31, 11:46 UTC by `date -u`): one run by Claude from the committed script; the numbers are the script's printed rows, the percentages rounded by it. Holidays were not treated (a Friday or Monday holiday makes the true closure longer than the window). "A fifth as much" sets the token's 60 bps against R109's ≈ 200 bps own move — different quantities (a raw move against a hedged own part), said as an order of size only. NOT read: any bar at or after an entry minute; the entry bar's volume; any XAUT or XAU file. Never: this audit re-run with another threshold, half, lead or window; a PAXG, XAUT or XAU bar after an entry minute (no registration followed, so the clause of 08:24 stands whole); `data/raw/external/eu_paxg/` opened by anything but this script (its files hold every hour, the unparsed ones included).*
 
+**EU — Vadim's "hl" (2026-12-31, after gold's audit): "R133" is DRAFTED in §8 (the last block before §9), NOT registered. 13:04 UTC by `date -u`.** (cccxvii) The draft is R109's weekend rule on Hyperliquid `xyz`'s sealed hourly bars — the 27 names and the two index perpetuals as stand-ins for SPY and QQQ, on R109's last weekends (2026-06-13 … 09-12, 14 planned: the 06-06 weekend has five weekdays of history where the beta needs ten) — **gross only** (the venue has no order-book history for those weekends), with two words: IN HYPERLIQUID'S PRICES (G > 0, weekend t ≥ 2.0, shuffle p ≤ 0.05) or NOT DETECTABLE. One change from R109, forced by the venue's hourly bars: in and out at the OPEN of the hour that R109's 5m entry and exit bars sit in (five minutes earlier at each end, the same three-hour hold); the same book at the hours' closes is a described row. **What it can and cannot say:** it is the SAME bet on a third venue's prices, on the weekends the rule was chosen on — no confirmation, no cost, no "pays". Its use is January's venue question: are the positions the rule picks there the same ones as here and on OKX, and how far did Hyperliquid's weekend price stand from this exchange's. Prior of the favourable word: four in five — the gate is weak by construction and the draft says so. **The fact only he has, put by name:** Hyperliquid is not an exchange account but a wallet of his own on a chain, funded in USDC — his custody and keys. "register" is read as "not ruled out" and nothing more (no wallet, no key, no order); if it is ruled out the word is "close" and nothing is lost — sealed bars cannot roll away. **Found while drafting, not resolved:** EM's paragraph says "24 names with bars (21 from 2026-05-30 23:00 …" and lists five later names and three empty ones — 27 less 3 less 5 is 19, not 21. The manifest that settles it (`SEALED.txt`) is inside the sealed root and was not opened; the draft's Cells line gives the rule and a range (320 … 350 cells), and the committed function prints the count from the opening times before any price is parsed. No sealed file was opened for the draft; no code was written; nothing ran but text.
+
+**Needed from Vadim (fluxtrader2): one word — "register"** (R133 as drafted: then the module, its tests, a label-free check read before the read, ONE read on the laptop — about a session) **or "close"** (Hyperliquid ruled out or not worth the look: the draft is closed unregistered, the bars stay sealed). Optional: "mexc"; "push" (skipped: the day's commits stay on the laptop); "register R128"; "key".
+
 **EM2's "seal the rest" — carried out 2026-12-29 13:28 UTC (`date -u`) on Vadim's "Yes go" (his answer to "Want me to seal SP500 and XYZ100 now?", after he asked what the words meant).** (cccx) `scripts/em2_hl_seal_rest.py` (committed before it ran, d948fca; the project's image on the laptop, once) wrote Hyperliquid `xyz`'s raw hourly answers for its two index perpetuals — the stand-ins for SPY and QQQ — to a root of their own, `data/raw/external/hl_xyz_idx_1h_sealed/`: `xyz:SP500` 2,469 bars, first 2026-06-04 03:00 UTC, md5 66866249…; `xyz:XYZ100` 2,467 bars, first 2026-06-04 05:00 UTC, md5 9f202b37…; each file's last bar 2026-09-14 23:00 UTC, no step other than one hour, nothing at or after 2026-09-15 (asserted before the root was made); `MD5SUMS` md5 a282ec08…; read-only; a second copy on the serve host under the same path, both checksums equal. The 2026-05-30 weekend had already rolled off for these two (the API's first served hour that minute was 06-04); the 2026-06-06 weekend and the fourteen after it to 09-12 are kept. The script read each bar's opening time and nothing else; the first root (`hl_xyz_1h_sealed/`, the 27 names) was not touched. **No code may open these files until a registration of his names the root** — the same rule as the first root's. Still NOT sealed and rolling away: `xyz`'s other ≈ 130 markets, funding; bars of 5 or 15 minutes are not served for these dates. Nothing is open for him.
 
 **Decision ET (2026-12-29, written 08:04 UTC by `date -u`) — Vadim's "yes, go" to "Shall I draft the 'asia' registration for your word?": the draft is written ("R131", §8), and pricing it before asking changed the advice. DECIDED 2026-12-29 08:47 UTC (`date -u`): Vadim's "close". R131 stays a draft, CLOSED unregistered; nothing fetched, read or coded; §7's first row. Nothing is open.**
@@ -21752,6 +21756,123 @@ Described, no gate: the fee at 4.0 a side −6.3 / −19.9; the unhedged label's
 ```
 
 *Said about the draft (2026-12-29): written by Claude on Vadim's "yes, go" to drafting it. Nothing of these closures was computed; the count reads listing dates and holidays only. The draft's own arithmetic is the case against registering it now (decision ET): the smallest effect it can see is above every gross on record, and R124's sentence says "before April". His to strike if he registers: the holiday closures in the gate (weekends alone: 24 market-closures, 74 positions); the missing confirmation half.*
+
+### R133 — DRAFT (written 2026-12-31 13:04 UTC on Vadim's "hl", decision EU; NOT registered — no code, both sealed roots unopened; his word registers it. "R132" was the name kept for gold's draft, which the audit made unnecessary: it was never written)
+
+```
+ Question:      The weekend fade pays on this exchange (R109, R124) and carried over to OKX's prices and book (R126, R127).
+                Hyperliquid's `xyz` markets are the largest second book by weekend dollars (EL: 0.29 of this exchange's
+                entry hour against OKX's 0.23) and nothing of their prices has been read. In plain words: on the summer
+                weekends the rule was found on, did Hyperliquid's own prices of the same stocks carry the same fade —
+                and are the positions the rule picks there the same ones?
+ What it is:    an exploration on a third venue's prices, its own registration, NO ledger row, GROSS ONLY: no order book
+                of Hyperliquid exists for these weekends (its history cannot be listed without an AWS key — decision EQ —
+                and the recorder's first weekend is 2027-01-03), so no cost, no net and no size row can be printed. NOT a
+                confirmation of R109, R124 or R126 and not a second sample of the fade: the weekends are R109's own, and
+                OKX's page names Hyperliquid's price as a part of its weekend index. A yes says "the bet was in a third
+                venue's prices", never "the bet is truer" and never "it pays there".
+ His venue:     worth asking only if Vadim would trade there. Hyperliquid is not an exchange account: it is a wallet of
+                his own on a chain, funded in USDC, his custody and his keys. His word on this text is read as "not ruled
+                out" — as "Yes go" was for OKX (decision EM) — and as nothing more: no wallet, no key, no order (DH3-no
+                stands). If it IS ruled out, the word is "close": the bars stay sealed and nothing is lost by it.
+ Hindsight:     the rule, lead, exit and book are R109's, kept because they are the registered text. SEEN: R109, R123,
+                R124, R126 and R127 whole — the sign and size of the fade on these very weekends on two venues, by
+                weekend; EL's count — Hyperliquid's HOURLY DOLLARS of these names on the weekends (a bar's own close was
+                multiplied into its dollars inside one function and dropped there: no price was printed or kept); the
+                sealing scripts' printed lines (bars a name, the first and last opening time). NOT seen: any price, move
+                or return of Hyperliquid, in any number — the sealed files were written raw, read for their opening times
+                alone, and are unopened since; nothing of `hl_xyz_book_live/`.
+ OPENS:         his word names both sealed roots for THIS block: `data/raw/external/hl_xyz_1h_sealed/` (MD5SUMS md5
+                099b89fc…) and `data/raw/external/hl_xyz_idx_1h_sealed/` (a282ec08…). `hl_xyz_book_live/` is NOT named
+                and stays unread.
+ Fold:          none of the project's. R109's closures that the seal holds whole, by `tradfi.closures("EQUITY")` as
+                committed: the Saturdays 2026-06-06 … 2026-09-12 (15; R109's first three are gone from the venue's API).
+                Every sealed bar opens before 2026-09-15 00:00 UTC (asserted when sealed, asserted again): F6 is not
+                touched and R108's sentence is NOT set aside.
+ Cells:         the 27 `xyz` names of the first root (the bases of 27 of the 29 EQUITY rows of
+                `ft2/f5_contract_types.csv`; three of them hold no bar before 2026-09-15) and the two index perpetuals
+                of the second root, `xyz:SP500` and `xyz:XYZ100`, standing in for the two rows the venue does not list
+                (SPY, QQQ) × those weekends; a name whose first sealed bar opens at least a day before the closure. A cell
+                enters as in R109 — a beta (ten New York weekdays of its own hourly returns before the closure: the
+                2026-06-06 weekend has five and gives NO cell, so 14 weekends are planned) and the four bars of the rule
+                — and, as in R123 … R127, only with volume > 0 in the entry bar and in the exit bar (dropped BEFORE the
+                feature). By the RECORDED first bars, not by the files: about 320 … 350 cells, 19 … 28 a weekend, about
+                118 … 128 positions (the record's own lines disagree by two names — "21 from 05-30 / 31" against "24
+                with bars" less the five later ones; the manifest that settles it is inside the sealed root). The
+                registration's number is the committed function's, printed from the opening times BEFORE any price is
+                parsed. No other name is a cell or among "the others".
+ Feature, Rule: R109's, on Hyperliquid's hourly bars alone — the one change is the clock's grain, forced by what the
+                venue served: T0 = the closure's start, T1 = the reopening − 2 h (both fall on the hour). x = the move
+                from the close of the bar that closes at T0 to the close of the bar that closes at T1, less beta × the
+                other cells' mean move; beta = the slope of the name's hourly return on the others' mean hourly return in
+                the open hours of the 20 New York weekdays before the closure (at least 10), clipped to [−4, 4]. Each
+                weekend with n ≥ 10 cells: k = ⌊n / 5⌋ SOLD (the highest x) and k BOUGHT (the lowest), equal size.
+                IN at the OPEN of the hourly bar that opens at T1; OUT at the OPEN of the hourly bar that opens at the
+                reopening + 1 h — the hour's first trade, five minutes before R109's 5m close at each end; the hold is
+                R109's three hours. A position's return = its side × (the name's log move in → out − beta × the others'
+                mean move over the same bars). Book (A) alone. No bar of this exchange or of OKX enters the rule.
+ Pricing:       NONE. Gross only. The venue's fee, the crossing and the funding are in no row; "pays" is not a word this
+                block can say.
+ Statistic:     G = the mean gross return of the rule's positions, bps; t_w = the mean of the weekend means over their
+                standard error; u and p = G's place among 2,000 draws with x shuffled across the names WITHIN each
+                weekend, one-sided, the registered sign; the MDE = 2.8 × the weekend standard error, the median over the
+                shuffles, printed BEFORE G.
+ Bar:           IN HYPERLIQUID'S PRICES: G > 0 with t_w ≥ 2.0 and p ≤ 0.05. Otherwise NOT DETECTABLE, the MDE beside it.
+                Two words, no third: without a cost there is no "under the cost".
+ Described:     no gate, none a candidate — the same book in and out at the CLOSE of the same two bars (an hour later at
+                each end); how many positions are the same name and side as R109's on this exchange and as R126's on OKX,
+                and the rank correlation of x across the venues (R109's and R126's saved cells, md5 91d108f2… and
+                46639653…, read as they are — nothing of theirs recomputed); the gross of the common positions on each
+                venue; Hyperliquid's price against this exchange's at T0 and at T1 and against its entry and exit, in bps
+                (five minutes apart at the last two — a row, not a trade); the DOLLARS of the entry hour and of the exit
+                hour a position (the median, the share under 100,000 USD — the only cost-side fact these files hold); the
+                book without the two index stand-ins; the plain group-mean own part (no beta), with the 2026-06-06
+                weekend in it; the holiday-joined weekends apart; the two halves by date; the by-weekend gross beside
+                OKX's and this exchange's.
+ Validity:      (0) the tree clean, the commit printed; (1) both roots' `MD5SUMS` equal the two md5 above and every file
+                equals its line, BEFORE a file is parsed; (2) the count of bars at or after 2026-09-15 00:00 UTC is
+                printed and must be 0; (3) BEFORE the read, a label-free `check` read by a person: the bars a name, its
+                first and last hour, the hours missing inside; the cells that enter and the positions a weekend; the
+                volume line's drops; the entry and exit hours' dollars — counts, clocks and dollars only, no price, no x,
+                no return; the read refuses without it; (4) the planted tests green — the hourly cell builder against
+                `build_cells` on a planted market where both must agree, the two-word bar, the cut, a draft refused, a
+                second read refused, the check printing no return; (5) at least 12 weekends with ten cells, else NOT
+                READ. A void writes no file and spends nothing.
+ Ledger:        none (exploration; R109's, R123's and R126's kind).
+ Expectation:   the gross, with its source: on these 14 weekends OKX's book made ≈ +69 net a position (the mean of
+                R126's by-weekend nets 06-13 … 09-12), ≈ +93 gross with its 24.5 of costs, and R126 found OKX's gross of
+                the common positions within 2 bps of this exchange's. If Hyperliquid's weekend price moved with theirs:
+                G ≈ +60 … +100. The noise, with its source: R126's weekend standard error was 17.8 on 18 weekends — a
+                weekend mean's sd ≈ 75; on 14 weekends ≈ 20, more if fewer positions a weekend (6 … 10 against 9) or thin
+                names jump: 18 … 28, a t of 2 … 5. Prior IN HYPERLIQUID'S PRICES: four in five. NOT known, and the
+                reason it is not higher: how `xyz` sets its weekend mark (its rule page is not in the record — read
+                before the read, saved, a row of the Result); whether an hour's first trade is a fresh price on its thin
+                names. The gate is weak by construction — the favourable word is the likely one. What the block is for:
+                the two numbers under it — are the positions the same ones (is it one bet), and how far Hyperliquid's
+                weekend price stood from this exchange's.
+ Licenses:      IN HYPERLIQUID'S PRICES → Hyperliquid enters the ≈ 2027-01-19 decision as a second book WITH a history
+                line beside OKX's — gross only, said so; a decision of his may then name `hl_xyz_book_live/` for its COSTS
+                on the paper weekends (as EP1 did for OKX: costs only). Nothing more: no wallet, no order, no size.
+                NOT DETECTABLE → Hyperliquid is parked for this line; the recorder may be stopped on his word. Either way
+                these cells are SPENT: no other lead, exit, grain, fifth, beta, side or stand-in on them, no described
+                row a candidate, no second read; both roots are sealed again after it.
+ Record:        the clauses in its way: R126's and R127's Licenses — "Hyperliquid's sealed bars stay sealed until he
+                says": his "hl" asked for this draft, his word on this text is the saying. R109's "NO variant on these
+                cells" speaks of this exchange's 467 cells: these are another venue's prices on the same weekends, the
+                rule unchanged but for the bar's grain — his word is the yes to that reading, as it was for R126. DW's
+                not-proposed "another venue as a replication of R109": this is not offered as one, and says so. NOT
+                touched: R108, R110 and its amendments, R121, R128's draft, F6's gates and days, the paper book, both
+                recorders and their timers.
+ Not checked:   whether he can use the venue from where he lives; how `xyz` forms its mark and its funding on a closed
+                weekend; what the venue did on an ex-dividend day or a split inside these weeks; whether its hourly bar
+                is built from trades alone; the stand-ins' fit (an index perpetual is not the fund's).
+ Code:          after the word: a module of its own (`ft2/hlwk.py`: `ft2 hlwk check | read`) — `tradfi.closures`,
+                `beta_window`, `betas` and `sides` called as they are, an hourly cell builder of its own, nothing in
+                `tradfi` or `okxwk` edited; the planted tests; the full suite; the check and the ONE read in the
+                project's image on the laptop, where the sealed roots are (no VM; no fetch but the venue's rule page).
+```
+
+*Said about the draft (2026-12-31 13:04 UTC by `date -u`): written by Claude on Vadim's "hl". Opened for it: nothing under either sealed root (their file NAMES and sizes were listed; the two `MD5SUMS` files were hashed, not read; `SEALED.txt` not opened). Read: R109's, R126's and R127's blocks and Results, EM's and EM2's paragraphs, `tradfi.py`'s `closures` and R109's functions, the two sealing scripts, `el_venue_count.py`'s dollar line. The cell estimate is arithmetic on the recorded first-bar DATES (a first day counted as a beta day) and may be off by a weekend a late name. The choice of the hour's OPEN for the gate and its CLOSE for the described row is mine, made before any price: the open keeps R109's clock to five minutes and its three-hour hold; the close moves both ends an hour. OPEN before a registration, his: the text. The Expectation line says plainly that the likeliest word is the favourable one and the gate is weak by construction; the block is worth one session for its two described numbers (one bet or two; the gap between the venues' weekend prices) and only if he would trade there — if he would not, "close" loses nothing: the bars are sealed for good and cannot roll away.*
 
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
