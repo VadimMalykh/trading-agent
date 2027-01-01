@@ -19,16 +19,24 @@ the word is spoken on BTC's hourly series; ETH, SOL, XRP are described beside it
 NOT DEAD only if all four pass; NOT COUNTED if a listing could not be paged (said, with the HTTP answer) - never a guess.
 NOT DEAD is NOT a finding about money: it licenses a registration DRAFT for Vadim's word, nothing else.
 
+CORRECTION after the one-page probe (2027-01-01 23:30 UTC, commit 2c088c3 ran it), made BEFORE the bulk paging, no mark changed:
+(1) a listing page over 50 rows is served gzip only (the HTTP 406 of yesterday) - the header added; (2) a market's `endDate` is NOT
+the end of its hour (the first market: endDate 12:00 UTC, its title's candle 1 AM ET = 05:00 - 06:00 UTC) and no field carries the
+hour - so "their own hour" in G is the candle NAMED IN THE SLUG ("...-may-28-1-am-et-candle", New York time -> UTC, `hour_end()`),
+the window [h_end - 3600 s, h_end); a market is "later" if its endDate OR its candle's end is at or after 2026-09-15; G's sample is
+drawn from the markets whose slug parses, the share that parses printed (under 95 % = NOT COUNTED); (3) the older price-history
+route answers HTTP 410 (retired) - only the documented one is asked.
+
     python3 -I ew_pm_audit.py selftest
     python3 -I ew_pm_audit.py probe <outdir>      # HTTP answers and KEY NAMES only, one page each - before the bulk paging
     python3 -I ew_pm_audit.py count <outdir>      # page the four hourly series, slim rows to <outdir>/ew_pm_markets_<ASSET>.jsonl
     python3 -I ew_pm_audit.py grain <outdir>      # the 60 sampled BTC markets: times of served points and of trades
     python3 -I ew_pm_audit.py table <outdir>      # the marks, the word -> <outdir>/ew_pm_audit.json
 """
-import json, sys, os, re, time, urllib.request, urllib.parse, urllib.error, datetime as dt, statistics as st, hashlib
+import json, sys, os, re, time, gzip, zoneinfo, urllib.request, urllib.parse, urllib.error, datetime as dt, statistics as st, hashlib
 
 GAMMA, DATA, CLOB = "https://gamma-api.polymarket.com", "https://data-api.polymarket.com", "https://clob.polymarket.com"
-UA = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+UA = {"User-Agent": "Mozilla/5.0", "Accept": "application/json", "Accept-Encoding": "gzip"}   # large listing pages are served compressed only (HTTP 406 otherwise)
 UTC = dt.timezone.utc
 F6 = dt.datetime(2026, 9, 15, tzinfo=UTC)
 MIN_MARKETS, MIN_MEDIAN_USD, MAX_FEE_EVEN, MAX_GAP_S, MIN_POINTS, SAMPLE, MIN_SAMPLE_OK = 5000, 10000.0, 0.01, 300, 13, 60, 48
@@ -42,7 +50,9 @@ def get(url, t=40):
     """(status, parsed json or None, short error text). Never raises on an HTTP answer."""
     for k in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=t) as r: return r.status, json.loads(r.read()), ""
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=t) as r:
+                raw = r.read(); raw = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw
+                return r.status, json.loads(raw), ""
         except urllib.error.HTTPError as e:
             if e.code in (429, 502, 503, 504) and k < 2: time.sleep(3 + 5 * k); continue
             return e.code, None, (e.read()[:160].decode("utf-8", "replace") if e.fp else "")
@@ -70,10 +80,26 @@ def template(text):
     s = re.sub(r"\d+", "#", (text or "").lower()); s = re.sub(MONTHS, "MON", s)
     return re.sub(r"\s+", " ", s).strip()
 
+NY = zoneinfo.ZoneInfo("America/New_York")
+SLUG_H = re.compile(r"-(" + MONTHS + r")-(\d{1,2})(?:-(\d{4}))?-(\d{1,2})-?(am|pm)-et")
+
+def hour_end(slug, end):
+    """The end (UTC) of the one-hour candle a slug names, the year taken from the market's end clock. None if the slug does not parse."""
+    g = SLUG_H.search(slug or "")
+    if not g or end is None: return None
+    mon, day, h, ap = MONTHS.split("|").index(g.group(1)) + 1, int(g.group(2)), int(g.group(4)) % 12, g.group(5)
+    best = None
+    for y in ((int(g.group(3)),) if g.group(3) else (end.year - 1, end.year, end.year + 1)):
+        try: t = dt.datetime(y, mon, day, h + (12 if ap == "pm" else 0), tzinfo=NY).astimezone(UTC) + dt.timedelta(hours=1)
+        except ValueError: continue
+        if best is None or abs((t - end).total_seconds()) < abs((best - end).total_seconds()): best = t
+    return best if best is not None and abs((best - end).total_seconds()) <= 14 * 86400 else None
+
 def slim(ev, m):
     """The ONLY reader of a listing row. A market that ended at or after F6: its end clock and fee fields, nothing else."""
     e = iso(m.get("endDate") or ev.get("endDate"))
-    row = dict(event_id=ev.get("id"), end=e.isoformat() if e else None, later=bool(e and e >= F6))
+    h = hour_end(ev.get("slug") or m.get("slug"), e)
+    row = dict(event_id=ev.get("id"), end=e.isoformat() if e else None, later=bool(e and (e >= F6 or (h is not None and h >= F6))))
     row["fee"] = {k: m.get(k) for k in FEE_KEYS if k in m}
     if e is None or row["later"]: return row
     s0 = iso(m.get("eventStartTime") or ev.get("startTime") or m.get("startDate"))
@@ -84,7 +110,7 @@ def slim(ev, m):
     try: tok = json.loads(tok) if isinstance(tok, str) else tok
     except Exception: tok = None
     tp = template(m.get("description") or ev.get("description"))
-    row.update(slug=ev.get("slug"), start=s0.isoformat() if s0 else None, vol=vol, cond=m.get("conditionId"), tokens=tok,
+    row.update(slug=ev.get("slug"), h_end=h.isoformat() if h else None, start=s0.isoformat() if s0 else None, vol=vol, cond=m.get("conditionId"), tokens=tok,
                res=m.get("resolutionSource") or ev.get("resolutionSource") or "", tpl=hashlib.md5(tp.encode()).hexdigest()[:10], _tpl=tp)
     return row
 
@@ -151,18 +177,26 @@ def hist(token, end):
     """Served price points of one token inside its hour: [(source, http, times)] - the documented route, then the older one."""
     a, b = int(end) - 3600, int(end)
     out = []
-    for name, url in (("v2", f"{DATA}/v2/prices-history?token_id={token}&start={a}&end={b}&bucket_seconds=60"),
-                      ("clob", f"{CLOB}/prices-history?market={token}&startTs={a}&endTs={b}&fidelity=1")):
-        code, obj, err = get(url); out.append((name, code, times(obj) if code == 200 else [], err)); time.sleep(0.1)
+    for name, url in (("v2", f"{DATA}/v2/prices-history?token_id={token}&start={a}&end={b}&bucket_seconds=60"),):
+        code, obj, err = get(url); out.append((name, code, times(obj) if code == 200 else [], err or shape(obj))); time.sleep(0.1)
     return out
 
-def trades(cond, end):
-    a, b = int(end) - 3600, int(end)
-    code, obj, err = get(f"{DATA}/v2/trades?condition={cond}&start={a}&end={b}&limit=1000")
-    if code != 200:
-        code2, obj2, err2 = get(f"{DATA}/trades?market={cond}&limit=1000")
-        if code2 == 200: return "v1", code2, times(obj2), ""
-    return "v2", code, times(obj) if code == 200 else [], err
+def shape(obj):
+    """KEY NAMES of an answer and of its first row - for the probe and the log; no value."""
+    rows = unwrap(obj); top = sorted(obj.keys()) if isinstance(obj, dict) else type(obj).__name__
+    return f"top {top} | rows {len(rows)} | row keys {sorted(rows[0].keys()) if rows and isinstance(rows[0], dict) else None}"
+
+def trades(cond, end, pages=6):
+    """Times of the public trades of one market inside its hour, up to `pages` pages of 1,000 by the answer's cursor."""
+    a, b = int(end) - 3600, int(end); ts, cur, code, err, sh = [], None, 0, "", ""
+    for _ in range(pages):
+        code, obj, err = get(f"{DATA}/v2/trades?condition={cond}&start={a}&end={b}&limit=1000" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else ""))
+        if code != 200: break
+        sh = sh or shape(obj); got = times(obj); ts += got
+        cur = (obj.get("next_cursor") or obj.get("cursor")) if isinstance(obj, dict) else None
+        if not cur or len(got) < 1000: break
+        time.sleep(0.1)
+    return "v2", code, sorted(ts), err or sh
 
 def probe(outdir):
     ser = series(); print("hourly series:", ser)
@@ -180,10 +214,16 @@ def probe(outdir):
     r = slim(ev, ms[0]); tpl = r.pop("_tpl", "")
     print("slim row:", {k: (v if k != "tokens" else [str(x)[:12] + "..." for x in (v or [])]) for k, v in r.items()})
     print("rule text, dates and numbers blanked:", tpl[:900])
-    if r.get("later") or not r.get("end"): print("the page's first market is not before F6 - nothing more asked"); return
-    end = iso(r["end"]).timestamp()
-    for name, code, ts, err in hist((r.get("tokens") or [None])[0], end): print("history", name, "HTTP", code, err, "| points", len(ts), "| in the hour:", gap_ok(ts, end))
-    name, code, ts, err = trades(r.get("cond"), end); print("trades", name, "HTTP", code, err, "| rows", len(ts), "| in the hour:", gap_ok(ts, end))
+    if r.get("later") or not r.get("h_end"): print("the page's first market is not before F6 or its slug does not parse - nothing more asked"); return
+    for ev2 in (evs[0], evs[len(evs) // 2], evs[-1]):                      # three markets of the page: times only
+        r = slim(ev2, (ev2.get("markets") or [{}])[0]); r.pop("_tpl", None)
+        if r.get("later") or not r.get("h_end"): print("skipped", r.get("slug")); continue
+        end = iso(r["h_end"]).timestamp(); off = lambda ts: (round(min(ts) - end), round(max(ts) - end)) if ts else None
+        print("\n", r["slug"], "| endDate", r["end"], "| hour end", r["h_end"], "| vol", r["vol"])
+        for name, code, ts, err in hist((r.get("tokens") or [None])[0], end):
+            print("  history", name, "HTTP", code, err, "| points", len(ts), "| first/last s from the hour's end", off(ts), "| in the hour:", gap_ok(ts, end))
+        name, code, ts, err = trades(r.get("cond"), end)
+        print("  trades", name, "HTTP", code, err, "| rows", len(ts), "| first/last s from the hour's end", off(ts), "| in the hour:", gap_ok(ts, end))
 
 def count(outdir):
     os.makedirs(outdir, exist_ok=True); ser = series(); print("hourly series:", ser, flush=True)
@@ -223,14 +263,14 @@ def rows_of(outdir, a):
 
 def before(rows):
     out = [r for r in rows if r.get("end") and not r.get("later")]
-    for r in out: assert iso(r["end"]) < F6, "a market of F6's days among the counted"
+    for r in out: assert iso(r["end"]) < F6 and (not r.get("h_end") or iso(r["h_end"]) < F6), "a market of F6's days among the counted"
     return sorted(out, key=lambda r: r["end"])
 
 def grain(outdir):
-    rows = before(rows_of(outdir, "BTC")); idx = sample_idx(len(rows)); out = []
+    rows = sorted((r for r in before(rows_of(outdir, "BTC")) if r.get("h_end")), key=lambda r: r["h_end"]); idx = sample_idx(len(rows)); out = []
     for i in idx:
-        r = rows[i]; end = iso(r["end"]).timestamp(); assert iso(r["end"]) < F6
-        rec = dict(end=r["end"], event_id=r["event_id"], vol=r.get("vol"))
+        r = rows[i]; end = iso(r["h_end"]).timestamp(); assert iso(r["end"]) < F6 and iso(r["h_end"]) < F6
+        rec = dict(h_end=r["h_end"], end=r["end"], event_id=r["event_id"], vol=r.get("vol"))
         tok = (r.get("tokens") or [None])[0]
         for name, code, ts, err in (hist(tok, end) if tok else []):
             n, g, ok = gap_ok(ts, end); rec["hist_" + name] = dict(http=code, served=len(ts), n=n, gap=g, ok=ok, err=err)
@@ -252,8 +292,10 @@ def table(outdir):
         fp = os.path.join(outdir, f"ew_pm_fails_{a}.json"); fails = json.load(open(fp)) if os.path.exists(fp) else [["no count file"]]
         vols = sorted(r["vol"] for r in b if r.get("vol") is not None)
         bym, volm, latm, fees, lfees, tp, rs, durs = {}, {}, {}, {}, {}, {}, {}, []
+        lag = sorted((iso(r["end"]) - iso(r["h_end"])).total_seconds() for r in b if r.get("h_end"))
+        hours = {r["h_end"] for r in b if r.get("h_end")}
         for r in b:
-            k = r["end"][:7]; bym[k] = bym.get(k, 0) + 1
+            k = (r.get("h_end") or r["end"])[:7]; bym[k] = bym.get(k, 0) + 1
             if r.get("vol") is not None: volm.setdefault(k, []).append(r["vol"])
             fk = json.dumps(r.get("fee"), sort_keys=True); fees[fk] = fees.get(fk, 0) + 1
             tp[r.get("tpl")] = tp.get(r.get("tpl"), 0) + 1; rs[r.get("res")] = rs.get(r.get("res"), 0) + 1
@@ -266,7 +308,8 @@ def table(outdir):
             fs = (json.loads(fk) or {}).get("feeSchedule")
             if isinstance(fs, dict) and fs.get("rate") is not None: rates.append(fee_even(fs["rate"], fs.get("exponent")))
         top = sorted(tp.items(), key=lambda kv: -kv[1])[:3]
-        res["assets"][a] = dict(n_before=len(b), n_later=len(later), failed_pages=fails, first_end=b[0]["end"] if b else None, last_end=b[-1]["end"] if b else None,
+        res["assets"][a] = dict(n_before=len(b), n_later=len(later), n_hour_parsed=len(lag), n_distinct_hours=len(hours),
+                                end_minus_hour_end_s=dict(p10=q(lag, .1), median=q(lag, .5), p90=q(lag, .9), zero=sum(1 for x in lag if x == 0)), failed_pages=fails, first_end=b[0]["end"] if b else None, last_end=b[-1]["end"] if b else None,
                                 vol_n=len(vols), vol_median=st.median(vols) if vols else None, vol_p10=q(vols, .1), vol_p25=q(vols, .25), vol_p75=q(vols, .75), vol_p90=q(vols, .9),
                                 by_month=dict(sorted(bym.items())), vol_median_by_month={k: round(st.median(v)) for k, v in sorted(volm.items())},
                                 later_by_month=dict(sorted(latm.items())), fee_fields_before=fees, fee_fields_later=lfees, fee_even_fields_max=max(rates) if rates else None,
@@ -274,7 +317,7 @@ def table(outdir):
                                 resolution_source=rs, templates=[dict(n=n, text=tpls.get(h, "")[:1200]) for h, n in top], n_templates=len(tp))
     gp = os.path.join(outdir, "ew_pm_grain.json"); g = json.load(open(gp)) if os.path.exists(gp) else []
     src = {}
-    for name in ("hist_v2", "hist_clob", "trades"):
+    for name in ("hist_v2", "trades"):
         got = [x[name] for x in g if name in x]
         src[name] = dict(asked=len(got), http_200=sum(1 for x in got if x["http"] == 200), ok=sum(1 for x in got if x["ok"]),
                          n_median=st.median(x["n"] for x in got) if got else None,
@@ -285,12 +328,13 @@ def table(outdir):
     B = res["assets"]["BTC"]; fee_docs = fee_even(DOCS_RATE); fee = max(fee_docs, B["fee_even_fields_max"] or 0.0)
     marks = dict(N=B["n_before"] >= MIN_MARKETS, V=(B["vol_median"] is not None and B["vol_median"] >= MIN_MEDIAN_USD), F=fee <= MAX_FEE_EVEN,
                  G=any(s["ok"] >= MIN_SAMPLE_OK for s in src.values()))
-    counted = B["n_before"] > 0 and not B["failed_pages"] and len(g) >= min(SAMPLE, B["n_before"])
+    counted = B["n_before"] > 0 and not B["failed_pages"] and len(g) >= min(SAMPLE, B["n_before"]) and B["n_hour_parsed"] >= 0.95 * B["n_before"]
     res["fee_even"] = dict(docs=fee_docs, fields_max=B["fee_even_fields_max"], deciding=fee)
     res["marks"] = marks; res["word"] = "NOT COUNTED" if not counted else ("NOT DEAD" if all(marks.values()) else "DEAD")
     json.dump(res, open(os.path.join(outdir, "ew_pm_audit.json"), "w"), indent=1)
     for a, v in res["assets"].items():
         print(f"\n{a}: before F6 {v['n_before']} ({v['first_end']} .. {v['last_end']}) | later {v['n_later']} | failed pages {v['failed_pages']}")
+        print("   slug hour parsed:", v["n_hour_parsed"], "| distinct hours:", v["n_distinct_hours"], "| endDate - hour end, s:", v["end_minus_hour_end_s"])
         print("   volume USD a market: n", v["vol_n"], "median", v["vol_median"], "p10", v["vol_p10"], "p25", v["vol_p25"], "p75", v["vol_p75"], "p90", v["vol_p90"])
         print("   by month:", v["by_month"]); print("   median volume by month:", v["vol_median_by_month"]); print("   later by month (count only):", v["later_by_month"])
         print("   fee fields before:", v["fee_fields_before"]); print("   fee fields later:", v["fee_fields_later"])
@@ -304,6 +348,13 @@ def selftest():
     r = slim({"id": 2, "slug": "s", "volume": 7}, {"endDate": "2026-09-14T23:00:00Z", "eventStartTime": "2026-09-14T22:00:00Z", "volumeNum": "12.5",
               "outcomePrices": "[\"1\",\"0\"]", "outcomes": "[\"Up\",\"Down\"]", "lastTradePrice": 0.99, "bestBid": 0.98, "clobTokenIds": "[\"11\",\"22\"]",
               "conditionId": "0xc", "description": "Resolves Up if the close on May 27, 3PM is >= the open 1.", "feeSchedule": {"rate": 0.01, "exponent": 1}})
+    assert hour_end("bitcoin-up-or-down-may-28-1-am-et-candle", dt.datetime(2025, 5, 28, 12, tzinfo=UTC)) == dt.datetime(2025, 5, 28, 6, tzinfo=UTC)
+    assert hour_end("bitcoin-up-or-down-december-31-11pm-et", dt.datetime(2026, 1, 1, 5, tzinfo=UTC)) == dt.datetime(2026, 1, 1, 5, tzinfo=UTC)      # EST, the year from the end clock
+    assert hour_end("bitcoin-up-or-down-january-1-12am-et", dt.datetime(2026, 1, 1, 6, tzinfo=UTC)) == dt.datetime(2026, 1, 1, 6, tzinfo=UTC)
+    assert hour_end("bitcoin-up-or-down-july-4-2025-12-pm-et", dt.datetime(2025, 7, 4, 17, tzinfo=UTC)) == dt.datetime(2025, 7, 4, 17, tzinfo=UTC)
+    assert hour_end("bitcoin-up-or-down-hourly", dt.datetime(2025, 7, 4, tzinfo=UTC)) is None and hour_end("x-may-28-1-am-et", None) is None
+    assert slim({"id": 3, "slug": "bitcoin-up-or-down-september-14-8pm-et"}, {"endDate": "2026-09-14T23:59:00Z", "volumeNum": 9}) == \
+        dict(event_id=3, end="2026-09-14T23:59:00+00:00", later=True, fee={}), "a candle that ends at or after F6 is later whatever the end clock"
     assert not r["later"] and r["vol"] == 12.5 and r["tokens"] == ["11", "22"] and r["cond"] == "0xc" and r["start"].startswith("2026-09-14T22")
     assert not any(k in r for k in NEVER) and "0.99" not in json.dumps(r) and "Up\\\"" not in json.dumps({k: v for k, v in r.items() if k != "_tpl"})
     assert r["_tpl"] == "resolves up if the close on MON #, #pm is >= the open #."
@@ -319,6 +370,8 @@ def selftest():
     assert asset_of({"title": "Bitcoin Up or Down - Hourly", "slug": "btc-up-or-down-hourly"}) == "BTC" and asset_of({"title": "XRP Up or Down Hourly"}) == "XRP"
     assert asset_of({"title": "Bitcoin above 100k"}) is None and asset_of({"title": "Ethereum Up or Down"}) == "ETH"
     assert unwrap({"events": [1], "next_cursor": "x"}) == [1] and unwrap([2]) == [2] and unwrap({"a": 1}) == []
+    try: before([dict(end="2026-09-14T00:00:00+00:00", h_end="2026-09-15T00:00:00+00:00", later=False)]); raise SystemExit("the F6 assert did not fire on a candle")
+    except AssertionError: pass
     try: before([dict(end="2026-09-15T00:00:00+00:00", later=False)]); raise SystemExit("the F6 assert did not fire")
     except AssertionError: pass
     print("selftest ok")
