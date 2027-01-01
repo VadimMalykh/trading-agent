@@ -184,7 +184,19 @@ def hist(token, end):
 def shape(obj):
     """KEY NAMES of an answer and of its first row - for the probe and the log; no value."""
     rows = unwrap(obj); top = sorted(obj.keys()) if isinstance(obj, dict) else type(obj).__name__
-    return f"top {top} | rows {len(rows)} | row keys {sorted(rows[0].keys()) if rows and isinstance(rows[0], dict) else None}"
+    pg = obj.get("pagination") if isinstance(obj, dict) else None
+    return (f"top {top} | pagination keys {sorted(pg.keys()) if isinstance(pg, dict) else None} | rows {len(rows)} | "
+            f"row keys {sorted(rows[0].keys()) if rows and isinstance(rows[0], dict) else None}")
+
+def next_cursor(obj):
+    """The cursor of the next page, wherever the answer carries it; None at the last page."""
+    if not isinstance(obj, dict): return None
+    for box in (obj.get("pagination"), obj):
+        if isinstance(box, dict):
+            if box.get("has_more") is False or box.get("hasMore") is False: return None
+            for k in ("next_cursor", "nextCursor", "cursor", "next"):
+                if box.get(k): return box[k]
+    return None
 
 def trades(cond, end, pages=6):
     """Times of the public trades of one market inside its hour, up to `pages` pages of 1,000 by the answer's cursor."""
@@ -193,8 +205,8 @@ def trades(cond, end, pages=6):
         code, obj, err = get(f"{DATA}/v2/trades?condition={cond}&start={a}&end={b}&limit=1000" + (f"&cursor={urllib.parse.quote(str(cur))}" if cur else ""))
         if code != 200: break
         sh = sh or shape(obj); got = times(obj); ts += got
-        cur = (obj.get("next_cursor") or obj.get("cursor")) if isinstance(obj, dict) else None
-        if not cur or len(got) < 1000: break
+        cur = next_cursor(obj)
+        if not cur or not got: break
         time.sleep(0.1)
     return "v2", code, sorted(ts), err or sh
 
@@ -369,6 +381,8 @@ def selftest():
     assert sample_idx(6000) == [i * 100 for i in range(60)] and sample_idx(3) == [0, 1, 2] and len(sample_idx(61)) == 60
     assert asset_of({"title": "Bitcoin Up or Down - Hourly", "slug": "btc-up-or-down-hourly"}) == "BTC" and asset_of({"title": "XRP Up or Down Hourly"}) == "XRP"
     assert asset_of({"title": "Bitcoin above 100k"}) is None and asset_of({"title": "Ethereum Up or Down"}) == "ETH"
+    assert next_cursor({"data": [], "pagination": {"next_cursor": "abc", "has_more": True}}) == "abc" and next_cursor({"pagination": {"next_cursor": "abc", "has_more": False}}) is None
+    assert next_cursor({"next_cursor": "z"}) == "z" and next_cursor({"pagination": {}}) is None and next_cursor([1]) is None
     assert unwrap({"events": [1], "next_cursor": "x"}) == [1] and unwrap([2]) == [2] and unwrap({"a": 1}) == []
     try: before([dict(end="2026-09-14T00:00:00+00:00", h_end="2026-09-15T00:00:00+00:00", later=False)]); raise SystemExit("the F6 assert did not fire on a candle")
     except AssertionError: pass
