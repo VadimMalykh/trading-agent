@@ -19,6 +19,7 @@ raw under data/raw/external/binance_tradfi_rules/):
   ft2 tradfi ingest   → data/tradfi_index_5m.parquet (rows before END only)
   ft2 tradfi audit    the label-free tables → output/tradfi/audit.json, audit_cells.parquet (features to T1 only)
   ft2 tradfi wkaudit  decision DM2 (2026-12-08): the WEEKDAY distance of the stock perpetuals from the vendors' index, label-free → audit_weekday.json
+  ft2 tradfi wkcheck | wkread   R112 (registered 2027-01-02): that distance faded for an hour as a taker — the label-free check, then ONE read. The last section.
   ft2 tradfi read     R109 (read ONCE 2026-12-04; refuses a second run)
   ft2 tradfi confirm  R110: R109's book (A) ONCE on F6's 26 weekends — the last step of `scripts/r91_chain.sh read`, after R106; refuses before
                       the session (2027-04-01 10:00 UTC) and without R106's row. The section at the end of this file.
@@ -4418,3 +4419,350 @@ def wcread() -> None:
 
 
 ACTIONS["wcread"] = wcread
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------
+# R112 (PLAN §8, REGISTERED 2027-01-02 06:05 UTC on Vadim's "register"; drafted 2026-12-08 after decision DM2's audit) — the WEEKDAY
+# distance of a US stock perpetual from the vendors' index, faded for an hour as a taker.
+#   - The feature is the audit's (`weekday_cells`: dist, dev), called as it is; validity (1) sets every row against the audit's file.
+#   - A SIGNAL: |dev| >= 30 at a bar within 300 bps of the index. SELL the rich, BUY the cheap: in at the close of the NEXT bar, out at
+#     the close of the bar that opens 60 minutes after the entry bar; one position a name at a time (the next signal that can open one
+#     is a bar that opens at the signal + 65 min or later); a signal that makes no position takes nothing.
+#   - NO position (label-free data lines, counted in the check): the exit bar opens past the half; the entry or exit bar missing or in a
+#     shut part, untraded, or beyond 300 bps; a dividend settlement from 24 h before the signal to the exit's close; a funding hole.
+#   - `wk_plan` looks up NO price and no distance after the signal (the 300-bps line apart): the check is built from it alone. Prices
+#     enter in `wk_labels`, which only `wkread` calls.
+#   - The first half (signal, entry and exit bars open before 2026-07-01 00:00 UTC) is read from a frame that ENDS there; the held-out
+#     half's returns are computed only when the first half CLEARS.
+REG112 = "R112"
+R112 = OUT / "r112"
+SPLIT112 = pd.Timestamp("2026-07-01", tz="UTC")
+WK_SIGNAL, WK_FAR = 30.0, 300.0
+WK_HOLD, WK_EARLY, WK_BACK = pd.Timedelta(minutes=60), pd.Timedelta(minutes=15), pd.Timedelta(hours=24)
+WK_AUDIT = OUT / "audit_weekday_cells.parquet"
+WK_AUDIT_MD5 = "85e714703787d2a09c96833513a5463b"
+WK_EPS = 1e-9
+T_112 = 2.0
+FEE112_ROW = 4.0                                                 # the fee page of 2026-12-11: described, never the gate
+LEV112 = ("KORUUSDT", "SNXXUSDT", "SOXLUSDT", "SOXSUSDT")        # the audit's (clxxxv) and R129's list: described apart
+WK_WHY = ("the name holds a position", "the exit bar opens past the half", "the entry or exit bar is missing or in a shut part",
+          "the entry or exit bar did not trade", "the entry or exit bar stands beyond 300 bps", "a dividend settlement", "a funding hole")
+WK_COLS = ["symbol", "ts", "te", "tx", "part", "dev", "dist", "g", "side", "ve", "vx", "day"]
+
+
+def _reg112() -> str:
+    import os
+    commit = os.environ.get("FT2_COMMIT", "")
+    if not commit:
+        raise SystemExit(f"{REG112}: FT2_COMMIT is not set — launch from a clean tree with the commit's id (validity (0))")
+    if (R112 / "read.json").exists():
+        raise SystemExit(f"{REG112} is READ — {R112 / 'read.json'} exists; it is read once")
+    if not any(ln.startswith(f"### {REG112} — REGISTERED") for ln in PLAN_MD.read_text().splitlines()):
+        raise SystemExit(f"{REG112}: {PLAN_MD} carries no '### {REG112} — REGISTERED' heading — a draft is not coded against or read")
+    return commit
+
+
+def wk_session(open_time) -> np.ndarray:
+    """The New York session date of a bar — `weekday_part`'s: the next date from 20:00 on."""
+    ny = pd.DatetimeIndex(open_time).tz_convert(NY)
+    m = np.asarray(ny.hour * 60 + ny.minute)
+    return np.asarray((ny.normalize().tz_localize(None) + pd.to_timedelta((m >= 1200).astype(int), unit="D")).date)
+
+
+def wk_frames(cut: pd.Timestamp | None = None) -> tuple:
+    """The 29 names' 5m bars, index bars and funding rows before END; `cut`: no bar that opens at or after it, no funding stamp after it."""
+    nm, perp, fund, _ = wn_frames()
+    index = pd.read_parquet(INDEX, columns=["symbol", "open_time", "close"])
+    index = index.assign(symbol=index.symbol.astype(str))
+    index = index[index.symbol.isin(set(nm.symbol)) & (index.open_time < END)].reset_index(drop=True)
+    if cut is not None:
+        perp, index = perp[perp.open_time < cut].reset_index(drop=True), index[index.open_time < cut].reset_index(drop=True)
+        fund = fund[fund.ts <= cut + WN_TOL].reset_index(drop=True)
+    return nm, perp, index, fund
+
+
+def wk_audit_equal(c: pd.DataFrame, stop: pd.Timestamp | None = None) -> dict:
+    """Validity (1): the cells' dist and dev against the audit's file, row for row (those that open before `stop`), to 1e-9."""
+    import hashlib
+    md5 = hashlib.md5(WK_AUDIT.read_bytes()).hexdigest()
+    a = pd.read_parquet(WK_AUDIT, columns=["symbol", "open_time", "dist", "dev"])
+    a = a.assign(symbol=a.symbol.astype(str))
+    if stop is not None:
+        a = a[a.open_time < stop]
+    m = a.merge(c[["symbol", "open_time", "dist", "dev"]], on=["symbol", "open_time"], how="outer", suffixes=("_a", ""), indicator=True)
+    both = m[m["_merge"] == "both"]
+    nan_off = int((both.dev.isna() != both.dev_a.isna()).sum())
+    d_dist = float((both.dist - both.dist_a).abs().max()) if len(both) else np.nan
+    d_dev = float((both.dev - both.dev_a).abs().max()) if both.dev.notna().any() else 0.0
+    out = {"audit_md5": md5, "audit_md5_is_the_registered": md5 == WK_AUDIT_MD5, "rows_audit": int(len(a)), "rows_now": int(len(c)),
+           "rows_only_in_the_audit": int((m["_merge"] == "left_only").sum()), "rows_only_now": int((m["_merge"] == "right_only").sum()),
+           "dev_missing_on_one_side": nan_off, "max_abs_diff_dist": d_dist, "max_abs_diff_dev": d_dev}
+    out["ok"] = bool(out["audit_md5_is_the_registered"] and len(a) > 0 and len(a) == len(c) == len(both) and nan_off == 0 and d_dist <= WK_EPS and d_dev <= WK_EPS)
+    return out
+
+
+def wk_plan(c: pd.DataFrame, fund: pd.DataFrame, lo: float = WK_SIGNAL, hi: float = np.inf, start: pd.Timestamp | None = None,
+            stop: pd.Timestamp | None = None) -> tuple[pd.DataFrame, dict]:
+    """The rule WITHOUT a price: per name, in time order, each signal (lo <= |dev| < hi at a bar within 300 bps, its bar opening in
+    [start, stop)) either opens a position — entry bar = the next, exit bar = the one that opens 60 min after the entry bar — or is
+    counted under the first reason that stops it (`WK_WHY`, in that order). Returns the positions and the counts."""
+    F = {k: pd.DatetimeIndex(g.ts.sort_values()) for k, g in fund.groupby("symbol")}
+    why = {k: 0 for k in WK_WHY}
+    rows, n_sig = [], 0
+    for s, g in c.groupby("symbol", sort=True):
+        g = g.sort_values("open_time")
+        t = pd.DatetimeIndex(g.open_time)
+        dist, dev, vol, part = g.dist.to_numpy(), g.dev.to_numpy(), g.quote_volume.to_numpy(), g.part.to_numpy()
+        near = np.abs(dist) <= WK_FAR
+        sig = np.flatnonzero(np.isfinite(dev) & (np.abs(dev) >= lo) & (np.abs(dev) < hi) & near)
+        if start is not None:
+            sig = sig[np.asarray(t[sig] >= start)]
+        if stop is not None:
+            sig = sig[np.asarray(t[sig] < stop)]
+        ie_, ix_ = t.get_indexer(t[sig] + BAR), t.get_indexer(t[sig] + BAR + WK_HOLD)
+        f, free = F.get(s), None
+        n_sig += len(sig)
+        for i, ie, ix in zip(sig, ie_, ix_):
+            ts_ = t[i]
+            te, tx = ts_ + BAR, ts_ + BAR + WK_HOLD
+            if free is not None and ts_ < free:
+                why[WK_WHY[0]] += 1
+            elif stop is not None and tx >= stop:
+                why[WK_WHY[1]] += 1
+            elif ie < 0 or ix < 0:
+                why[WK_WHY[2]] += 1
+            elif not (vol[ie] > 0 and vol[ix] > 0):
+                why[WK_WHY[3]] += 1
+            elif not (near[ie] and near[ix]):
+                why[WK_WHY[4]] += 1
+            elif f is not None and wn_dividend(f, ts_ - WK_BACK, tx + BAR):
+                why[WK_WHY[5]] += 1
+            elif f is None or not wn_fund_ok(f, te + BAR, tx + BAR):
+                why[WK_WHY[6]] += 1
+            else:
+                sg = float(np.sign(dev[i]))
+                rows.append({"symbol": s, "ts": ts_, "te": te, "tx": tx, "part": part[i], "dev": float(dev[i]), "dist": float(dist[i]), "g": sg, "side": -sg,
+                             "ve": float(vol[ie]), "vx": float(vol[ix])})
+                free = tx
+    p = pd.DataFrame(rows, columns=WK_COLS[:-1])
+    p["day"] = wk_session(p.te) if len(p) else []
+    return p, {"signals": int(n_sig), "signals_without_a_position": why, "positions": int(len(p))}
+
+
+def wk_price(p: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame) -> pd.DataFrame:
+    """Per position: the two legs' half-spread + impact (`cost_rows` of the entry's and the exit's UTC day; a day without a row takes the
+    name's median, counted in `nocost`) and the funding settled in (entry close, exit close], bps of a LONG's cost. No price is read."""
+    L = legs.set_index(["symbol", "day"]).leg
+    med = legs.groupby("symbol").leg.median()
+    F = {k: g.set_index("ts").rate.sort_index() for k, g in fund.groupby("symbol")}
+    leg, fnd, miss = [], [], []
+    for s, a, z in zip(p.symbol, p.te + BAR, p.tx + BAR):
+        keys = [(s, t.normalize()) for t in (a, z)]
+        miss.append(sum(k not in L.index for k in keys))
+        leg.append(sum(float(L[k]) if k in L.index else float(med.get(s, np.nan)) for k in keys))
+        f = F.get(s)
+        fnd.append(float(f[(f.index > a) & (f.index <= z)].sum()) * 1e4 if f is not None else np.nan)
+    return p.assign(legs=leg, fund=fnd, nocost=miss)
+
+
+def wk_labels(p: pd.DataFrame, c: pd.DataFrame, perp: pd.DataFrame, index: pd.DataFrame) -> pd.DataFrame:
+    """THE LABELS — read only here: the perpetual's and the index's closes at the entry and the exit bar, the perpetual's close at the bar
+    that opens 15 min after the entry bar, the deviation at the entry and the exit bar; r, ri, r15 = the log moves from the entry, bps."""
+    p = p.copy()
+    p["t15"] = p.te + WK_EARLY
+    for col, key, src, val in (("pe", "te", perp, "close"), ("px", "tx", perp, "close"), ("p15", "t15", perp, "close"), ("ie", "te", index, "close"),
+                               ("ix", "tx", index, "close"), ("dev_e", "te", c, "dev"), ("dev_x", "tx", c, "dev")):
+        m = p[["symbol", key]].merge(src[["symbol", "open_time", val]], left_on=["symbol", key], right_on=["symbol", "open_time"], how="left")
+        assert len(m) == len(p)
+        p[col] = m[val].to_numpy()
+    assert len(p) == 0 or (np.isfinite(p[["pe", "px", "ie", "ix"]].to_numpy()).all() and (p[["pe", "px", "ie", "ix"]].to_numpy() > 0).all())
+    p["r"], p["ri"], p["r15"] = np.log(p.px / p.pe) * 1e4, np.log(p.ix / p.ie) * 1e4, np.log(p.p15 / p.pe) * 1e4
+    return p
+
+
+def wk_returns(p: pd.DataFrame, fee: float = FEE_BPS) -> pd.DataFrame:
+    """gross = side × the perpetual's move; net of fee = gross − two fees; net of all = that − the two legs − side × the funding."""
+    gross = p.side * p.r
+    return p.assign(gross=gross, net_fee=gross - 2 * fee, net=gross - 2 * fee - p.legs - p.side * p.fund)
+
+
+def wk_mde(p: pd.DataFrame) -> float:
+    """2.8 × sqrt(Σ d²) / D over the daily means d of the net: the standard error under a zero mean — it needs no sign."""
+    d = p.groupby("day").net.mean()
+    return 2.8 * float(np.sqrt((d ** 2).sum())) / len(d) if len(d) else np.nan
+
+
+def wk_stats(p: pd.DataFrame) -> dict:
+    """The registered numbers of one half, from positions with labels, prices and returns."""
+    gm, gse, _ = _tw(p.gross.to_numpy(), p.day.to_numpy())
+    nm_, nse, nd = _tw(p.net.to_numpy(), p.day.to_numpy())
+    order = sorted(p.day.unique())
+    first = set(order[: (len(order) + 1) // 2])
+    h1 = p.day.isin(first).to_numpy()
+    base = float((p.g * p.dev_e).mean())
+    return {"positions": int(len(p)), "days": nd, "names": int(p.symbol.nunique()), "M_gross": float(p.gross.mean()), "M_fee": float(p.net_fee.mean()), "M_net": float(p.net.mean()),
+            "day_mean_net": nm_, "se_d": nse, "t_d": nm_ / nse if nse and nse > 0 else np.nan,
+            "day_mean_gross": gm, "se_d_gross": gse, "t_d_gross": gm / gse if gse and gse > 0 else np.nan,
+            "half1_gross": float(p.gross[h1].mean()) if h1.any() else np.nan, "half2_gross": float(p.gross[~h1].mean()) if (~h1).any() else np.nan,
+            "decomposition": {"distance_at_entry (g × dev), mean bps": round(base, 2),
+                              "share_closed_by_the_perpetual": round(float((-p.g * p.r).mean()) / base, 3) if base else None,
+                              "share_closed_by_the_index": round(float((p.g * p.ri).mean()) / base, 3) if base else None,
+                              "share_still_open_at_the_exit": round(float((p.g * p.dev_x).mean()) / base, 3) if base and p.dev_x.notna().all() else None}}
+
+
+def verdict112(s: dict) -> str:
+    if s["M_net"] > 0 and s["t_d"] >= T_112 and s["half1_gross"] > 0 and s["half2_gross"] > 0:
+        return "CLEARS"
+    if s["M_gross"] <= 0 and s["t_d_gross"] <= -T_112:
+        return "THE PERPETUAL LEADS"
+    return "NOT DETECTABLE"
+
+
+def wk_counts(p: pd.DataFrame, cnt: dict) -> dict:
+    """Label-free counts on a plan with its cost rows: no price, no return."""
+    out = dict(cnt)
+    if not len(p):
+        return out
+    per_day = p.groupby("day").size()
+    out.update({"days": int(len(per_day)), "names": int(p.symbol.nunique()), "first_signal": str(p.ts.min()), "last_exit_bar": str(p.tx.max()),
+                "positions_a_day_median_max": [float(per_day.median()), int(per_day.max())],
+                "share_of_positions_on_the_ten_busiest_days": round(float(per_day.nlargest(10).sum() / len(p)), 3),
+                "by_part": {k: int(v) for k, v in p.part.value_counts().items()}, "sells_buys": [int((p.side < 0).sum()), int((p.side > 0).sum())],
+                "by_name": {k: int(v) for k, v in p.symbol.value_counts().items()},
+                "abs_dev_at_the_signal_p50_p90": [round(float(p.dev.abs().median()), 1), round(float(p.dev.abs().quantile(0.9)), 1)],
+                "leg_bps_median_p90": [round(float((p.legs / 2).median()), 2), round(float((p.legs / 2).quantile(0.9)), 2)],
+                "legs_on_the_names_median_cost_row": int(p.nocost.sum()), "positions_with_a_settlement_inside_the_hold": int((p.fund != 0).sum()),
+                "entry_bar_usdt_median_p10": [round(float(p.ve.median())), round(float(p.ve.quantile(0.1)))],
+                "exit_bar_usdt_median_p10": [round(float(p.vx.median())), round(float(p.vx.quantile(0.1)))],
+                "share_of_entry_bars_under_the_order": round(float((p.ve < NOTIONAL).mean()), 4),
+                "share_of_exit_bars_under_the_order": round(float((p.vx < NOTIONAL).mean()), 4)})
+    return out
+
+
+def wkcheck() -> None:
+    """R112's label-free check (added at the registration, line 9), read whole before the read; it may be run again. Validity (1) on every
+    row of the audit's file; per half the signals, what each data line removes, the positions and their bars' dollars. No price at or
+    after an entry is looked up: `wk_plan` and `wk_price` alone."""
+    commit = _reg112()
+    R112.mkdir(parents=True, exist_ok=True)
+    nm, perp, index, fund = wk_frames()
+    assert perp.open_time.max() < END and index.open_time.max() < END and fund.ts.max() < END
+    c = weekday_cells(perp, index, nm)
+    v1 = wk_audit_equal(c)
+    legs = cost_rows(perp)
+    print(f"{REG112} check: commit {commit}; {len(nm)} names; bars {len(perp):,} to {perp.open_time.max()}; index bars {len(index):,}; funding rows {len(fund):,}; "
+          f"cells {len(c):,} ({c.open_time.min()} … {c.open_time.max()})", flush=True)
+    halves = {}
+    for h, a, z in (("first", None, SPLIT112), ("held_out", SPLIT112, None)):
+        p, cnt = wk_plan(c, fund, start=a, stop=z)
+        assert not ({"pe", "px", "r", "ri", "gross", "net", "dev_e", "dev_x"} & set(p.columns))                # no label in the frame
+        halves[h] = wk_counts(wk_price(p, legs, fund), cnt)
+    rep = {"registration": REG112, "checked_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit, "split": str(SPLIT112),
+           "names": int(len(nm)), "names_without_bars": sorted(set(nm.symbol) - set(perp.symbol)), "names_without_index_bars": sorted(set(nm.symbol) - set(index.symbol)),
+           "names_without_funding_rows": sorted(set(nm.symbol) - set(fund.symbol)), "cells": int(len(c)), "cells_before_the_split": int((c.open_time < SPLIT112).sum()),
+           "cost_rows": int(len(legs)), "validity_1": v1, "halves": halves}
+    rep["pass"] = bool(v1["ok"] and not rep["names_without_bars"] and not rep["names_without_index_bars"] and not rep["names_without_funding_rows"]
+                       and halves["first"]["positions"] > 0)
+    (R112 / "check.json").write_text(json.dumps(rep, indent=1, default=str))
+    print("the label-free counts:\n" + json.dumps(rep, indent=1, default=str))
+    print(f"\n{REG112} check (no return read): {'PASS' if rep['pass'] else 'NOT PASSED — nothing is spent'}", flush=True)
+
+
+def _wk_row(p: pd.DataFrame) -> dict:
+    if not len(p):
+        return {"positions": 0}
+    m, se, nd = _tw(p.net.to_numpy(), p.day.to_numpy())
+    return {"positions": int(len(p)), "days": nd, "M_gross": round(float(p.gross.mean()), 1), "M_net": round(float(p.net.mean()), 1),
+            "t_d": round(m / se, 2) if se and se > 0 else None}
+
+
+def wk_described(p: pd.DataFrame, c: pd.DataFrame, perp: pd.DataFrame, index: pd.DataFrame, legs: pd.DataFrame, fund: pd.DataFrame,
+                 start: pd.Timestamp | None, stop: pd.Timestamp | None) -> dict:
+    """The Described line on a half that has been read — no gate, none a candidate."""
+    d = {f"net_at_a_fee_of_{FEE112_ROW}_a_side": round(float(p.net.mean() + 2 * (FEE_BPS - FEE112_ROW)), 1),
+         "by_part": {k: _wk_row(p[p.part == k]) for k in PARTS}, "other_signals (each its own chain of positions)": {}}
+    for name, lo, hi in (("20 <= |dev| < 30", 20.0, 30.0), ("|dev| >= 40", 40.0, np.inf)):
+        q, _ = wk_plan(c, fund, lo=lo, hi=hi, start=start, stop=stop)
+        d["other_signals (each its own chain of positions)"][name] = _wk_row(wk_returns(wk_price(wk_labels(q, c, perp, index), legs, fund)))
+    e = p[p.r15.notna()]
+    d["the_holds_first_15_minutes"] = {"positions": int(len(e)), "M_gross_to_15_min": round(float((e.side * e.r15).mean()), 1) if len(e) else None,
+                                       "M_gross_of_the_same_positions": round(float(e.gross.mean()), 1) if len(e) else None}
+    hr = c.assign(hour=c.open_time.dt.floor("h")).groupby(["symbol", "hour"]).quote_volume.sum().groupby("symbol").median()
+    rich = set(hr[hr >= hr.median()].index)
+    d["names_by_median_dollars_a_name_hour"] = {"the_half_with_more": _wk_row(p[p.symbol.isin(rich)]), "the_half_with_fewer": _wk_row(p[~p.symbol.isin(rich)])}
+    d["leveraged_funds (KORU, SNXX, SOXL, SOXS)"] = _wk_row(p[p.symbol.isin(LEV112)])
+    d["the_other_names"] = _wk_row(p[~p.symbol.isin(LEV112)])
+    return d
+
+
+def _wk_half(label: str, p: pd.DataFrame, c: pd.DataFrame, perp: pd.DataFrame, index: pd.DataFrame, fund: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
+    """One half's read from its plan: the labels, the pricing, the MDE BEFORE M, the registered numbers, the word."""
+    legs = cost_rows(perp)
+    p = wk_returns(wk_price(wk_labels(p, c, perp, index), legs, fund))
+    mde = wk_mde(p)
+    print(f"{label}: {len(p)} positions on {p.day.nunique()} days, {p.symbol.nunique()} names; a leg's cost row median {float((p.legs / 2).median()):.1f} bps; "
+          f"the MDE, before M (2.8 × the day standard error under a zero mean — no sign): {mde:.1f} bps a position", flush=True)
+    s = wk_stats(p)
+    s["mde"] = mde
+    s["verdict"] = verdict112(s)
+    print(f"  {label} — **{s['verdict']}**: net of all {s['M_net']:+.1f} bps a position (fee only {s['M_fee']:+.1f}, gross {s['M_gross']:+.1f}); t_d {s['t_d']:+.2f} (se {s['se_d']:.1f}); "
+          f"gross t_d {s['t_d_gross']:+.2f}; halves gross {s['half1_gross']:+.1f} / {s['half2_gross']:+.1f}; the decomposition {json.dumps(s['decomposition'])}", flush=True)
+    return s, p, legs
+
+
+def wkread() -> None:
+    """R112, ONCE: the first half from a frame that ends at 2026-07-01; the held-out half ONLY if the first CLEARS. → output/tradfi/r112/."""
+    commit = _reg112()
+    chk = R112 / "check.json"
+    if not chk.exists() or not json.loads(chk.read_text()).get("pass"):
+        raise SystemExit(f"{REG112}: no passed label-free check at {chk} — run `ft2 tradfi wkcheck` and have it read first")
+    ck = json.loads(chk.read_text())
+    nm, perp, index, fund = wk_frames(SPLIT112)
+    assert perp.open_time.max() < SPLIT112 and index.open_time.max() < SPLIT112 and fund.ts.max() <= SPLIT112 + WN_TOL          # validity (2)
+    c = weekday_cells(perp, index, nm)
+    v1 = wk_audit_equal(c, stop=SPLIT112)
+    print(f"{REG112}: commit {commit}; the check of {ck['checked_at']} (commit {ck['commit']}); the first half's frame ends at {perp.open_time.max()}; "
+          f"validity (1), before any mean: {json.dumps(v1)}", flush=True)
+    if not v1["ok"]:
+        raise SystemExit(f"{REG112}: VOID before M — the cells are not the audit's file (validity (1)); nothing is written, nothing is spent")
+    p, cnt = wk_plan(c, fund, stop=SPLIT112)
+    want = ck["halves"]["first"]["positions"]
+    if len(p) != want:
+        raise SystemExit(f"{REG112}: VOID before M — the first half's plan holds {len(p)} positions, the check {want}; nothing is written, nothing is spent")
+    assert (p.tx < SPLIT112).all() and (p.ts < p.te).all() and (p.te < p.tx).all()                                          # validity (2)
+    R112.mkdir(parents=True, exist_ok=True)
+    first, p, legs = _wk_half("the first half (before 2026-07-01)", p, c, perp, index, fund)
+    rec = {"registration": REG112, "read_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "commit": commit,
+           "check": {"checked_at": ck["checked_at"], "commit": ck["commit"]}, "validity_1": v1, "first": {**first, "counts": cnt}, "verdict": first["verdict"]}
+    (R112 / "read.json").write_text(json.dumps(rec, indent=1, default=str))                       # the read is spent from here on
+    p.to_parquet(R112 / "first_positions.parquet", index=False)
+    rec["first"]["described"] = wk_described(p, c, perp, index, legs, fund, None, SPLIT112)
+    line = first["verdict"]
+    if line == "CLEARS":
+        print("\nthe held-out half — read because the first half CLEARS", flush=True)
+        nm2, perp2, index2, fund2 = wk_frames()
+        assert perp2.open_time.max() < END and index2.open_time.max() < END
+        c2 = weekday_cells(perp2, index2, nm2)
+        v2 = wk_audit_equal(c2)
+        p2, cnt2 = wk_plan(c2, fund2, start=SPLIT112)
+        if not v2["ok"] or len(p2) != ck["halves"]["held_out"]["positions"]:
+            rec["held_out"] = f"NOT READ — validity: the cells against the audit {v2['ok']}, the plan {len(p2)} against the check's {ck['halves']['held_out']['positions']}"
+            line = "CLEARS THE FIRST HALF; THE HELD-OUT HALF VOID BEFORE M"
+        else:
+            assert (p2.ts >= SPLIT112).all()
+            second, p2, legs2 = _wk_half("the held-out half (2026-07-01 … 09-14)", p2, c2, perp2, index2, fund2)
+            p2.to_parquet(R112 / "held_out_positions.parquet", index=False)
+            second["described"] = wk_described(p2, c2, perp2, index2, legs2, fund2, SPLIT112, None)
+            rec["held_out"] = {**second, "counts": cnt2}
+            line = "CLEARS IN BOTH HALVES" if second["verdict"] == "CLEARS" else "CLEARS THE FIRST HALF, NOT THE HELD-OUT"
+    else:
+        rec["held_out"] = "NOT READ — the first half did not clear; no price of the held-out half was looked up"
+        print("\nthe held-out half: NOT READ — the first half did not clear; no price of it was looked up", flush=True)
+    rec["verdict"] = line
+    (R112 / "read.json").write_text(json.dumps(rec, indent=1, default=str))
+    print(f"\n{REG112} READ — the line: **{line}**")
+    print("described (no gate):", json.dumps({"first": rec["first"]["described"], **({"held_out": rec["held_out"]["described"]} if isinstance(rec["held_out"], dict) else {})},
+                                             indent=1, default=str))
+
+
+ACTIONS["wkcheck"], ACTIONS["wkread"] = wkcheck, wkread
