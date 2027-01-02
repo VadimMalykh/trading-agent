@@ -21954,6 +21954,116 @@ In plain words: on the fourteen summer weekends, Hyperliquid's own prices of the
 
 *Said about this Result (2026-12-31, 18:25 UTC by `date -u`): one read by Claude; the numbers are `read.json`'s and the printed log's, rounded. Mine, not the record's: "one bet", "the fit is poor", the comparison with OKX's kept share (R127's rows), every sentence of the scrutiny. Left to the code by the registration and written before any sealed file was opened (the head of `ft2/hlwk.py`): a name's symbol and the mapping to R109's and R126's rows; the plan through `tradfi.cells_plan` with the first sealed bar as the onboarding; an hour's dollars as volume × close; the seed 133; the price rows leaving the two stand-ins out. One row prints twice by construction ("entry hour a position on a name" equals "a position": no position is a stand-in). The rule pages were read by me in their markdown form; the specification index was read for the 29 rows only. NOT done: nothing under `hl_xyz_book_live/` was opened; no price of any venue at or after 2026-09-15; no cost estimate.*
 
+### R134 — REGISTERED 2027-01-02 04:44 UTC on Vadim's "pm go" (the question put to him in the session: is the venue open to him and which line runs now; told beside it — a yes/no bet is so noisy that the judged hours show only a mispricing of about 2 … 4 probability points at mid prices, 1 … 2 past a price of 0.90, and my odds of a confirmed line are one in twenty, not decision EW's one in twelve; his answer "pm go" carries both facts of EW's option: the venue is open to him, and the fee in force is taken as the fee) — the text written after his word and committed BEFORE any price, outcome, size or side of these markets is fetched (decision EW, P8 (cccxxiv)–(cccxxvii); read —)
+
+```
+ Question:      A prediction market lists, every hour, the bet "will Bitcoin's hour candle on Binance close at or above
+                its open". In plain words: half an hour and a quarter of an hour before the hour ends, is the price a
+                taker pays there a fair probability — or does a plain reading of the market's own price and of where
+                the coin stands against the hour's open show bets that pay after the fee?
+ What it is:    an exploration on history, its own registration, NO ledger row. Two halves: the rule's four numbers are
+                fitted on the hours to 2026-01-31 and frozen; the word is spoken on 2026-02-01 … 09-14. Prints, not
+                quotes: the entry is a price a taker PAID, with no book behind it — "pays" here means "paid in the
+                trade list", not "an order of ours would have filled".
+ His venue:     his "pm go" says the venue is open to him (its page lists 39 places close-only, 7 blocked; read again
+                2027-01-02 by a sub-agent). Nothing more is taken from the word: no wallet, no key, no order (DH3-no).
+ Hindsight:     SEEN: the audit's counts — markets a month, the median market's volume by month, the fee fields' three
+                regimes, trade TIMES of 60 markets (several a second), the rule text. NOT seen: any price, outcome,
+                size, side or wallet of these markets; any Binance SPOT bar. The marks, the lag, the floor, the band,
+                the model's form, the margin and the bar below are written blind to all of them.
+ Fold:          none of the project's. Every hour ends at or before 2026-09-15 00:00 UTC; no trade stamped at or after
+                it and no candle at or after it enters a frame. F6 is not touched, R108's sentence not set aside; the
+                2,615 later markets stay unread (end clock and fee fields only, as the audit left them).
+ Cells:         the audit's BTC list (`ew_pm_markets_BTC.jsonl` in `output/ew/ew_pm_markets.tgz`, md5 af0e4513…): the
+                11,358 markets before 2026-09-15 whose slug names an hour; ONE market an hour (of two for one hour the
+                larger volume, then the smaller event id) — 11,343 hours. FIT = the hour ends at or before 2026-02-01
+                00:00 UTC (about 5,930); JUDGED = the hour starts at or after it (about 5,420).
+ Data:          (a) the listing paged again for these markets' `outcomes` and `outcomePrices` — the venue's own
+                resolution, the only new listing fields; (b) each market's public trade list (`data-api …/v2/trades?
+                condition=…&taker_only=true&limit=1000`, by cursor to its end — the route serves a market whole, its
+                `start` / `end` are not honoured on this shape): WRITTEN TO DISK are only the rows stamped inside the
+                two windows below, five fields (stamp, side, outcome index, price, size), and per market the pages, the
+                row count, the count stamped at or after the cut and whether the last page closed the list — no wallet,
+                name or hash; (c) Binance SPOT BTCUSDT one-SECOND candles from the public archive: the monthly files
+                2025-05 … 2026-08 and the DAILY files 2026-09-01 … 09-14 (the monthly 2026-09 file holds days past the
+                cut and is not fetched). All on the work VM.
+ Marks, lag:    M1 = the hour's start + 30 min, M2 = + 45 min. A trade's stamp is its BLOCK time (the venue's page);
+                the match came some seconds before. L = 15 s: for a print stamped t, everything known of the coin is
+                taken at t − 15 s. Window k = the stamps in [Mk + 15 s, Mk + 75 s).
+ Entry print:   for a side S (Up, Down) at mark k: the FIRST row in window k (earliest stamp; within one second the
+                HIGHEST price) that is a taker BUY of S's token with price × size ≥ 20 USD. Its price is a. If a is
+                outside [0.05, 0.95] the side has no row at that mark (no later print is taken in its place).
+ State:         O = the open of the second the hour starts with; P = the close of the second that ends at t − 15 s (the
+                last close at most 5 s older if that second is missing, else no row); T = the seconds from t − 15 s to
+                the hour's end; sigma = the standard deviation of the one-minute log changes over the 24 hours before
+                the hour's start (at least 1,000 of 1,440, else no row), over √60. z = ln(P / O) / (sigma √T), clipped
+                to ±6; z_S = z for Up, −z for Down.
+ Rule:          q = 1 / (1 + exp(−(b0 + b1 · ln(a / (1 − a)) + b2 · z_S + b3 · [k = 2]))) — four numbers, fitted by
+                maximum likelihood on ALL of FIT's rows with the venue's resolution as the outcome, written to a file
+                BEFORE a judged row's outcome is joined, never refitted. A bet: a JUDGED row with
+                e = q − a − fee(a) ≥ 0.02, fee(a) = 0.01 · a · (1 − a) a share — the schedule in force, charged on
+                EVERY bet, also in the months the venue charged nothing or charged otherwise. At most one bet a mark
+                (of two sides the larger e). A bet's result, a share: 1 if the venue resolved S else 0, less a, less
+                fee(a).
+ Statistic:     B = the bets; N = their mean result in probability points (cents a share); se_d = N's standard error
+                with the UTC day of the hour's start as the cluster; t_d = N / se_d. Printed BEFORE N, from the entry
+                prices alone: the MDE = 2.8 × √(Σ a (1 − a)) / B.
+ Bar:           PAYS A TAKER IN HISTORY: B ≥ 200 and N > 0 with t_d ≥ 3.0 and the mean result of the bets on markets
+                that carry the schedule in force (`crypto_fees_v2`) > 0. Otherwise NOT DETECTABLE, the MDE beside it.
+                Two words, no third.
+ Described:     no gate, none a candidate — the four numbers with their standard errors; the same rule on FIT's own
+                rows (in-sample, said so); the return on the money staked (Σ result / Σ a); a calibration table by
+                price tenth and half (rows, mean a, share won); the bets by mark, side, price band (under 0.30, 0.30 …
+                0.70, over 0.70) and month; the schedule-in-force markets alone with their t_d; the frozen rule with
+                the coin read 5 s and 30 s before the stamp (is the result a race?); the dollars of the entry print and
+                of the taker BUYs of the side at or under a in the rest of the window (the only size fact a trade list
+                holds); the bets a day; the hours where the candle's own close ≥ open differs from the resolution.
+ Validity:      (0) the tree clean, the commit printed; (1) the list's md5 as above, before a row is parsed; (2) the
+                count of trade rows and of candles at or after 2026-09-15 00:00 UTC in any frame is printed and must be
+                0; (3) BEFORE the read, a label-free `check` read by a person — by month: the hours, the markets paged
+                to their end, the rows in the windows, the hour-marks with an entry-size print a side, the seconds
+                without a candle, the hours without a sigma; counts and clocks only, no price, no outcome, no result;
+                it PASSES only if at least 99 % of the hours' markets were paged to their end with no failed page, at
+                least 99.9 % of the span's seconds have a candle, and FIT and JUDGED each hold at least 2,000
+                hour-marks with an entry-size print — otherwise NOT READ, nothing spent; the read refuses without it;
+                (4) in the read, before any result: the venue's resolution is present for at least 99 % of the hours
+                and equals the candle's close ≥ open on at least 99 % of those — else VOID; where they differ the
+                venue's stands; (5) the planted tests green — a fair market reads NOT DETECTABLE, a planted long-shot
+                bias PAYS, the coin is read 15 s before the stamp and never after, the cut, a draft refused, a second
+                read refused, the check printing no price.
+ Ledger:        none (exploration).
+ Expectation:   the noise, with its source: a share bought at a pays 1 or 0 — its standard deviation is √(a (1 − a)),
+                0.50 at even, 0.40 at 0.80, 0.30 at 0.90 (arithmetic, not an estimate). So N's standard error is about
+                0.45 / √B: 2.0 points at 500 bets, 1.0 at 2,000, 0.64 at 5,000 — a t of 3 needs a real 3.0 / 1.9
+                points at 2,000 / 5,000 bets; the rule asks 2 points of itself before it bets. B is NOT known (it is
+                the fit's): if the taker's price is fair the fit finds b1 ≈ 1, b2 ≈ 0 and almost no bet — the likeliest
+                reading, NOT DETECTABLE by the B ≥ 200 line. Decision EW's "the largest power this project has had"
+                was wrong in the unit that counts: many hours, each a coin toss. Prior PAYS: one in twenty. What
+                could make it a yes: a crowd that overpays the long shot late in the hour, left there by the makers.
+                What the lag does: 15 s of stale coin adds bets that are no bets (each loses the spread and the fee) —
+                it lowers a true result, it cannot make one.
+ Licenses:      PAYS A TAKER IN HISTORY → nothing is built and no order is placed; a decision for him: one forward
+                question on the later markets (unread since 2026-09-15) and a recorder of the venue's book, each his
+                word. NOT DETECTABLE → the frame is closed, §7's row final. Either way these rows are SPENT: no other
+                mark, lag, floor, band, margin, model, side or coin on them, no described row a candidate, no second
+                read.
+ Record:        the clauses in its way — decision EW's Never ("a price, an outcome, a trade's size / side / wallet
+                before a registration"): this is the registration; §7's row names his "pm go" as its trigger; the
+                audit's printed word DEAD stands as printed — his word takes the fee in force as the fee, it does not
+                re-speak the audit. NOT touched: R108, R110 and its amendments, R121, R128's draft, F6's days, the
+                paper book, every recorder.
+ Not checked:   how long a match waits for its block (the venue's pages do not say; L = 15 s is mine); whether a
+                second order would have filled at a print's price; whether the fee is taken in shares or in dollars on
+                a buy; whether the trade list is complete for old markets; the venue's access from where he lives
+                beyond his word.
+ Code:          `scripts/r134_pm_fetch.py` (the standard library alone: the listing's resolution, the trade windows,
+                the candle files; `selftest`, a one-market `probe` of key names and counts before the bulk run) and
+                `ft2/pm.py` (`ft2 pm check | read`), the planted tests, the full suite; the fetch, the check and the
+                ONE read on the work VM at one commit; `output/pm/` pulled to the laptop, never deleted.
+```
+
+*Said about the registration (2027-01-02, his word 04:44 UTC by `date -u`; the text's commit is its clock): written by Claude in one session after his word. Mine, fixed before any of these markets' prices: the two marks (half an hour: the price still moves on the coin; a quarter: favourites near 0.9, where a long-shot bias would sit — and both away from the last minutes, where the race is in milliseconds), L = 15 s, the 20 USD floor, the [0.05, 0.95] band, the four-number form, the 2-point margin, the 200-bet line, the day as the cluster. Kept from decision EW's outline as he read it: the halves' date, the fee in force on every bet, t ≥ 3, the post-fee months' sign. Changed from the outline, said: one-second candles in place of one-minute ones (a print is set against the coin 15 s before its own stamp, which minute bars cannot give); the "model from our candles" and "the market's own price" are one fitted rule, not two comparisons; the entry is the first taker BUY of the side's own token (a taker SELL of the other token is not read as its mirror). The venue's pages were read 2027-01-02 by a sub-agent (trade list v2: a row's side is its wallet's, `taker_only` defaults to true — each fill once, on its taker side; the stamp is block time; the fee formula and the 0.01 rate for "all other crypto markets"; the hourly series is not named there — the markets' own fee fields carry rate 0.01, exponent 1). The pricing in the Expectation line is arithmetic on a coin toss; the prior is a guess.*
+
 ## 9. Data we could add (Vadim's offer, 2026-09-15: "we can download/build whatever possible")
 
 Ranked by what it unlocks. Indicators are *not* on this list: anything computed from candles is
