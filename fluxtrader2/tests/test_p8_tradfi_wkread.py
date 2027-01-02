@@ -4,6 +4,7 @@ decomposition, the statistic and the bar, a planted comeback that clears both ha
 half is never priced, the voids before any mean, the guards — on planted bars."""
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -335,8 +336,8 @@ def test_the_voids_before_any_mean_and_the_guards(world_lead, monkeypatch, tmp_p
 
 
 def test_the_registration_is_in_the_plan_and_the_constants_are_its():
-    text = tf.PLAN_MD.read_text()
-    assert any(ln.startswith("### R112 — REGISTERED 2027-01-02 06:05 UTC") for ln in text.splitlines())
+    text = (Path(__file__).resolve().parents[1] / "docs" / "PLAN.md").read_text()                  # not `tf.PLAN_MD`: a relative path, and the suite's cwd moves
+    assert any(ln.startswith("### R112 — ") and "REGISTERED 2027-01-02 06:05 UTC" in ln for ln in text.splitlines())
     assert tf.WK_SIGNAL == 30.0 and tf.WK_FAR == 300.0 and tf.WK_HOLD == pd.Timedelta(minutes=60) and tf.SPLIT112 == ts("2026-07-01") and tf.T_112 == 2.0
     assert tf.FEE_BPS == 5.0 and tf.NOTIONAL == 10_000 and tf.WK_AUDIT_MD5.startswith("85e71470")
     assert list(tf.wk_session(pd.DatetimeIndex([ts("2026-06-10 23:55"), ts("2026-06-11 00:00")]))) == [pd.Timestamp("2026-06-10").date(), pd.Timestamp("2026-06-11").date()]
