@@ -210,6 +210,11 @@ def cmd_hlwk(args):
     hlwk.main(args.action)
 
 
+def cmd_pm(args):
+    from . import pm
+    pm.main(args.action)
+
+
 def cmd_notices(args):
     from . import notices
     notices.main(args.action, fetch=args.fetch, tags=tuple(args.tags))
@@ -947,6 +952,8 @@ def main(argv=None):
     okf.add_argument("action", choices=["fetch", "check", "read"])
     hlp = sub.add_parser("hlwk", help="P8, R133: R109's weekend rule on Hyperliquid xyz's SEALED hourly bars (27 names + the two index stand-ins), gross only, two words — an exploration on a third venue's prices, no ledger row; check: label-free (seals, the cut, counts, clocks, dollars); read: ONCE (see ft2/hlwk.py)")
     hlp.add_argument("action", choices=["check", "read"])
+    pmp = sub.add_parser("pm", help="P8, R134: a prediction market's hourly \"Bitcoin Up or Down\" bets — at 30 and 15 minutes before the hour ends, the first taker BUY of each side against a four-number rule fitted on the hours to 2026-01-31; the word on 2026-02-01 … 09-14, two words, no ledger row; check: label-free (counts and clocks); read: ONCE (see ft2/pm.py)")
+    pmp.add_argument("action", choices=["check", "read"])
     ntp = sub.add_parser("notices", help="P8 (decision DN1): the exchange's WARNING NOTICES on a name whose perpetual already trades — the Monitoring Tag extended to its token, the token's spot delisting, the perpetual's own delisting — as a per-name EVENT: the label-free source audit. events (the candidates from binance_events.parquet, the lists to freeze), bars (the windows' bar counts; --fetch the missing months from the VM), audit (the counts a registration needs; no price read)")
     ntp.add_argument("action", choices=["events", "bars", "funding", "audit"])
     ntp.add_argument("--fetch", action="store_true", help="bars: fetch the missing monthly 5m klines of the lists in --tags and re-ingest candles_5m_archive under a fingerprint; funding (decision DO): fetch the monthly fundingRate files of the rows' windows for the lists in --tags and add the settlements funding_archive does not hold (every old row kept to the digit, nothing stamped at or after F5's end) — without --fetch the settlements per row are counted only")
@@ -1053,7 +1060,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     return {"smoke": cmd_smoke, "ingest": cmd_ingest, "inventory": cmd_inventory, "archive": cmd_archive, "tape": cmd_tape,
             "cost": cmd_cost, "costpre": cmd_costpre, "ceiling": cmd_ceiling, "backtest": cmd_backtest, "universe": cmd_universe,
-            "delist": cmd_delist, "roll": cmd_roll, "okxwk": cmd_okxwk, "okxf6": cmd_okxf6, "hlwk": cmd_hlwk, "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "hedgebuy": cmd_hedgebuy, "sector": cmd_sector, "tradfi": cmd_tradfi, "wkpaper": cmd_wkpaper, "daypart": cmd_daypart, "quotefill": cmd_quotefill, "deepbid": cmd_deepbid, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
+            "delist": cmd_delist, "roll": cmd_roll, "okxwk": cmd_okxwk, "okxf6": cmd_okxf6, "hlwk": cmd_hlwk, "pm": cmd_pm, "allgbm": cmd_allgbm, "f5data": cmd_f5data, "f6": cmd_f6, "pooled": cmd_pooled, "queuefill": cmd_queuefill, "predata": cmd_predata, "next60data": cmd_next60data, "third60data": cmd_third60data, "thirdbook": cmd_thirdbook, "squeeze": cmd_squeeze, "trainspan": cmd_trainspan, "hedgebuy": cmd_hedgebuy, "sector": cmd_sector, "tradfi": cmd_tradfi, "wkpaper": cmd_wkpaper, "daypart": cmd_daypart, "quotefill": cmd_quotefill, "deepbid": cmd_deepbid, "supply": cmd_supply, "refitdata": cmd_refitdata, "refit": cmd_refit, "next60": cmd_next60, "cxcost": cmd_cxcost, "cycost": cmd_cycost, "dacost": cmd_dacost, "histbook": cmd_histbook, "histmaker": cmd_histmaker, "allbook": cmd_allbook, "costwide": cmd_costwide, "makercost": cmd_makercost, "serve": cmd_serve, "index": cmd_index, "etf": cmd_etf, "dvol": cmd_dvol, "coinbase": cmd_coinbase, "krw": cmd_krw, "krlist": cmd_krlist, "fundfreq": cmd_fundfreq, "upgrades": cmd_upgrades, "notices": cmd_notices, "noticeevent": cmd_noticeevent, "govlist": cmd_govlist, "cexflow": cmd_cexflow, "fundep": cmd_fundep, "spot": cmd_spot, "wiki": cmd_wiki, "mix": cmd_mix, "hl": cmd_hl, "optsrc": cmd_optsrc, "straddle": cmd_straddle, "varbook": cmd_varbook, "varmonth": cmd_varmonth, "magvolq": cmd_magvolq, "magvol": cmd_magvol, "events": cmd_events, "listing": cmd_listing, "krevent": cmd_krevent, "upgevent": cmd_upgevent, "govevent": cmd_govevent, "cexevent": cmd_cexevent, "fundevent": cmd_fundevent, "screen": cmd_screen, "membersbook": cmd_membersbook, "audit": cmd_audit, "horizon": cmd_horizon, "pool": cmd_pool}[args.cmd](args)
 
 
 if __name__ == "__main__":
